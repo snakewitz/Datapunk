@@ -1,0 +1,29 @@
+// Alle Klänge werden live erzeugt, keine Audiodateien.
+let ctx, master, music, timer; const vol = { sfx: .6, music: .35 };
+const SCALE = [0, 3, 5, 7, 10], hz = n => 220 * 2 ** (n / 12);
+export function start() {
+  if (ctx) return ctx.resume(); ctx = new (window.AudioContext || window.webkitAudioContext)();
+  master = ctx.createGain(); master.gain.value = vol.sfx; const comp = ctx.createDynamicsCompressor(); master.connect(comp); comp.connect(ctx.destination);
+  music = ctx.createGain(); music.gain.value = vol.music; music.connect(comp);
+  // Regen und Lüfterbrummen
+  const buf = ctx.createBuffer(1, ctx.sampleRate * 3, ctx.sampleRate), d = buf.getChannelData(0); let l = 0; for (let i = 0; i < d.length; i++) { l = l * .96 + (Math.random() * 2 - 1) * .04; d[i] = l * 3; }
+  const n = ctx.createBufferSource(), ng = ctx.createGain(); n.buffer = buf; n.loop = true; ng.gain.value = .1; n.connect(ng); ng.connect(music); n.start();
+  const chords = [[-24, -12, -5, 3], [-28, -16, -9, 0], [-21, -9, -2, 7], [-26, -14, -7, 3]]; let i = 0;
+  const step = () => { if (ctx.state !== 'running') return; const t = ctx.currentTime; for (const c of chords[i++ % 4]) { const o = ctx.createOscillator(), f = ctx.createBiquadFilter(), g = ctx.createGain(); o.type = 'sawtooth'; o.frequency.value = hz(c); o.detune.value = Math.random() * 14 - 7; f.type = 'lowpass'; f.frequency.setValueAtTime(180, t); f.frequency.linearRampToValueAtTime(620, t + 4); f.frequency.linearRampToValueAtTime(180, t + 9); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.07, t + 3); g.gain.linearRampToValueAtTime(0, t + 10); o.connect(f); f.connect(g); g.connect(music); o.start(t); o.stop(t + 10.1); }
+    for (let k = 0; k < 5; k++) if (Math.random() < .6) tone(hz(12 + SCALE[Math.floor(Math.random() * 5)]), .9, 'sine', .035, t + 1 + k * 1.5, music); };
+  step(); timer = setInterval(step, 8000);
+}
+export function setVol(k, v) { vol[k] = v; if (ctx) (k === 'sfx' ? master : music).gain.value = v; }
+function tone(f, len, type, g, t, out, to) { const o = ctx.createOscillator(), a = ctx.createGain(); o.type = type; o.frequency.setValueAtTime(f, t); if (to) o.frequency.exponentialRampToValueAtTime(to, t + len); a.gain.setValueAtTime(0, t); a.gain.linearRampToValueAtTime(g, t + .005); a.gain.exponentialRampToValueAtTime(.0001, t + len); o.connect(a); a.connect(out); o.start(t); o.stop(t + len + .02); }
+function noise(len, freq, g, t) { const b = ctx.createBuffer(1, ctx.sampleRate * len, ctx.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length) ** 2; const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), a = ctx.createGain(); s.buffer = b; f.type = 'bandpass'; f.frequency.value = freq; a.gain.value = g; s.connect(f); f.connect(a); a.connect(master); s.start(t); }
+const pent = n => hz(SCALE[n % 5] + 12 * Math.floor(n / 5));
+export function play(name, n = 0) {
+  if (!ctx) return; const t = ctx.currentTime, T = (f, l, ty, g, d = 0, to) => tone(f, l, ty, g, t + d, master, to);
+  ({ tick: () => T(1500, .03, 'square', .04), bend: () => { noise(.04, 2600, .4, t); T(660 + n * 40, .06, 'triangle', .12); },
+    plug: () => { noise(.06, 1800, .9, t); T(180, .1, 'square', .12, .02, 90); [0, 2, 4].slice(0, n).forEach((k, i) => T(pent(k + 5), .35, 'triangle', .13, .06 + i * .06)); },
+    unplug: () => { noise(.08, 900, .7, t); T(240, .1, 'square', .08, 0, 110); }, place: () => { noise(.18, 240, 1.2, t); T(90, .22, 'sine', .5, 0, 45); },
+    mount: () => { noise(.07, 700, .9, t); T(140, .12, 'square', .12, .05, 80); noise(.05, 2200, .6, t + .09); }, harvest: () => { const k = Math.min(n, 18); T(pent(k + 4), .28, 'triangle', .2); T(pent(k + 4) * 2, .2, 'sine', .07, .02); },
+    good: () => { T(pent(Math.min(n, 14) + 4), .22, 'triangle', .2); noise(.03, 3000, .3, t); }, bad: () => T(150, .2, 'sawtooth', .1, 0, 90), cash: () => [5, 7, 9, 12].forEach((k, i) => T(pent(k), .3, 'triangle', .15, i * .07)),
+    level: () => [0, 2, 4, 5, 7, 9, 10].forEach((k, i) => T(pent(k + 3), .6, 'triangle', .16, i * .08)), online: () => { T(110, .7, 'sawtooth', .07, 0, 440); [5, 7, 9].forEach((k, i) => T(pent(k), .5, 'sine', .13, .25 + i * .07)); },
+    alert: () => [0, .18, .36].forEach(d => T(520, .12, 'square', .07, d, 390)), fix: () => { T(300, .25, 'triangle', .15, 0, 900); T(900, .3, 'sine', .12, .22); } })[name]?.();
+}

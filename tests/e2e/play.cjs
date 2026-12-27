@@ -1,0 +1,40 @@
+// Spielt die ersten Minuten mit echten Eingaben. Start: python3 -m http.server 8099, dann node tests/e2e/play.cjs
+const { chromium } = require('playwright'); const assert = require('assert');
+(async () => {
+  const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }), p = await b.newPage({ viewport: { width: 480, height: 270 } }), errs = [];
+  p.on('pageerror', e => errs.push(e.stack)); p.on('console', m => m.type() === 'error' && errs.push(m.text()));
+  await p.addInitScript(() => { if (!localStorage['datapunk.opts']) localStorage['datapunk.opts'] = JSON.stringify({ quality: 0, sfx: 0, music: 0 }); });
+  await p.goto(process.env.URL || 'http://localhost:8099/'); await p.waitForFunction('window.datapunk'); await p.waitForTimeout(500); await p.click('#go');
+  const frames = n => p.evaluate(n => new Promise(r => { const f = () => n-- ? requestAnimationFrame(f) : r(); f(); }), n);
+  const at = async (x, y, z, from) => { await p.evaluate(([t, f]) => { const { pl } = datapunk; if (f) { pl.p.x = f[0]; pl.p.z = f[1]; } const dx = t[0] - pl.p.x, dy = t[1] - pl.p.y, dz = t[2] - pl.p.z; pl.yaw = Math.atan2(-dx, -dz); pl.pitch = Math.atan2(dy, Math.hypot(dx, dz)); }, [[x, y, z], from]); await frames(3); };
+  const click = async (...a) => { if (a.length) await at(...a); await p.mouse.down(); await p.mouse.up(); await frames(2); }, G = .025;
+  const pick = async k => { for (let i = 0; i < 12; i++) { const s = await p.evaluate(() => document.querySelector('#hot .on').textContent); if (s.includes(k)) return; await p.mouse.wheel(0, 100); await frames(2); } throw Error('nicht im Gepäck: ' + k); };
+  const st = f => p.evaluate(f), port = k => p.evaluate(k => datapunk.game.port.get(k).g.map(v => v * .025), k);
+  for (let i = 0; i < 4; i++) await click(5.62, .17, .32, [5.4, 1.9]);
+  assert.equal(await st(() => datapunk.game.s.boxes.length), 0, 'Kisten einpacken');
+  await pick('Rack'); await click(3.6, 0, 3.0, [3.6, 5]); assert.equal(await st(() => datapunk.game.s.ents.length), 1, 'Rack steht');
+  const e = await st(() => datapunk.game.s.ents[0]); const cx = (e.cx + 1) * .6, fz = (e.cz + 1) * .6; const F = [cx, fz + 1.1];
+  await pick('Gehäuse'); await click(cx, 1.52, fz, F); await pick('CPU'); await click(cx, 1.52, fz, F); await pick('RAM'); await click(cx, 1.52, fz, F);
+  const d = await st(() => { const d = datapunk.game.s.ents[0].devs[0]; return d; }); assert.ok(d?.parts.cpu && d.parts.ram, 'Server bestückt');
+  await p.keyboard.press('q');
+  for (const [pt, wall, side] of [['p', 'BRK:o0', -1], ['n', 'UPL:o11', 1]]) {
+    const a = await port(d.id + ':' + pt); await click(...a, F); assert.ok(await st(() => !!datapunk.cab), 'Kabel gestartet');
+    await click(cx + side * .45, 1.95, fz, F); await click(cx + side * .45, 2.2, fz - .3, [cx + side * 1.0, fz + 0.5]).catch(() => {});
+    const w = await port(wall); await at(...w, [w[0] + side * .3, 1.4]); await p.screenshot({ path: (process.env.OUT || '/tmp') + `/kabel-${pt}.png` }); await click();
+    assert.ok(await st(() => !datapunk.cab), 'Kabel fertig ' + pt);
+  }
+  assert.ok(await st(() => datapunk.game.s.ents[0].devs[0].on), 'Server läuft'); console.log('Kabel', await st(() => datapunk.game.s.cables.map(c => [c.type, c.q.score, c.cost])));
+  await st(() => { for (let i = 0; i < 60; i++) datapunk.game.tick(.25); }); const c0 = await st(() => datapunk.game.s.credits);
+  await at(cx, 1.52, fz, F); await p.mouse.down(); await frames(4); await p.mouse.up(); assert.ok(await st(() => datapunk.game.s.credits) > c0 + 5, 'Ernte');
+  // Auftrag annehmen und sortieren
+  await p.keyboard.press('Tab'); await p.click('[data-k=jobs]'); await p.click('[data-a=accept]'); await p.keyboard.press('Tab'); await frames(3);
+  await click(5.62, .17, .32, [5.4, 1.9]); await pick('Daten'); await click(.76, .9, 3.6, [1.5, 3.6]); assert.ok(await st(() => datapunk.game.s.sort), 'Tisch voll');
+  for (let i = 0; i < 12; i++) { const it = await st(() => { const i = datapunk.game.s.sort.items[0]; return { x: .62 + i.x, z: 3.6 + i.z, bin: i.bin }; }); await click(it.x, .94, it.z, [1.5, 3.6]); await click(.27, 1.0, 3.6 - .84 + it.bin * .56, [1.5, 3.6]); }
+  assert.equal(await st(() => datapunk.game.s.sort), null, 'Tisch leer'); assert.equal(await st(() => datapunk.game.s.tut.jobs), 1, 'Auftrag bezahlt');
+  // Störung beheben, Kabel entfernen, Speichern, Laden
+  await st(() => { datapunk.game.s.ents[0].devs[0].fault = true; datapunk.game.update(0); }); await at(cx, 1.52, fz, F); await p.mouse.down(); await p.waitForFunction(() => !datapunk.game.s.ents[0].devs[0].fault, null, { timeout: 15000 }); await p.mouse.up();
+  await p.keyboard.press('Tab'); for (const t of ['shop', 'infra', 'up', 'lager', 'move', 'set']) { await p.click(`[data-k=${t}]`); assert.ok((await p.textContent('#tmain')).length > 60, t); } await p.keyboard.press('Tab');
+  const before = await st(() => [Math.round(datapunk.game.s.credits), datapunk.game.s.cables.length]); await p.reload(); await p.waitForFunction('window.datapunk'); assert.deepEqual(await st(() => [Math.round(datapunk.game.s.credits), datapunk.game.s.cables.length]), before, 'Spielstand');
+  await p.click('#go'); await at(cx, 1.52, fz, F); await p.keyboard.down('x'); await p.waitForFunction(() => !datapunk.game.s.ents[0].devs.length, null, { timeout: 15000 }); await p.keyboard.up('x'); assert.equal(await st(() => datapunk.game.s.cables.length), 0, 'Abbau nimmt Kabel mit');
+  assert.deepEqual(errs, []); console.log('Alles gespielt, keine Fehler.'); await b.close();
+})().catch(e => { console.error(e); process.exit(1); });
