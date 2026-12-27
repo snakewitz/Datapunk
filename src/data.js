@@ -11,10 +11,6 @@ export const ROOMS = [
   { name: 'Kellergewölbe', w: 20, d: 15, cost: 9000, lvl: 4 },
   { name: 'Tower-Etage 88', w: 30, d: 20, cost: 420000, lvl: 8 },
 ];
-export const BREAKER = [
-  { w: 1500, sockets: 12, cost: 0 }, { w: 5000, sockets: 12, cost: 700 }, { w: 15000, sockets: 24, cost: 11000 },
-  { w: 40000, sockets: 24, cost: 150000 }, { w: 110000, sockets: 36, cost: 1800000 },
-];
 export const UPLINK = [
   { c: 80, sockets: 12, cost: 0 }, { c: 400, sockets: 12, cost: 600 }, { c: 2200, sockets: 24, cost: 10000 },
   { c: 11000, sockets: 24, cost: 140000 }, { c: 120000, sockets: 36, cost: 1700000 },
@@ -43,6 +39,15 @@ export const ITEMS = {
   d_vend:  { cat: 'deko', name: 'Nudelautomat', price: 600, lvl: 3, kind: 'deko', h: 1.9, desc: 'Heiß, scharf, rund um die Uhr.' },
   d_game:  { cat: 'deko', name: 'Spielautomat', price: 2400, lvl: 4, kind: 'deko', h: 1.75, desc: 'Der Highscore ist gefälscht.' },
   d_holo:  { cat: 'deko', name: 'Holo-Skulptur', price: 15000, lvl: 6, kind: 'deko', h: 1.7, desc: 'Dreht sich. Bedeutet nichts. Teuer.' },
+  // Stromquellen: care = muss von Hand versorgt werden, dur = Laufzeit in s bei Volllast, refill = Preis einer vollen Ladung
+  g_hand: { cat: 'energie', name: 'Schwungrad', price: 40, lvl: 1, kind: 'gen', h: 1.35, cap: 400, sockets: 4, care: 'Kurbeln', dur: 240, refill: 0, desc: 'Ankurbeln, läuft minutenlang nach. Kostet nur Schweiß.' },
+  g_fuel: { cat: 'energie', name: 'Benzingenerator', price: 120, lvl: 1, kind: 'gen', h: 1.2, cap: 1500, sockets: 6, care: 'Tanken', dur: 600, refill: 12, desc: 'Laut, stinkt, zuverlässig. Will ab und zu Sprit.' },
+  g_rain: { cat: 'energie', name: 'Regenturbine', price: 650, lvl: 2, kind: 'gen', h: 2.1, cap: 2500, sockets: 6, desc: 'Hier regnet es immer. Läuft ganz von allein.' },
+  g_burn: { cat: 'energie', name: 'Müllverbrenner', price: 2500, lvl: 4, kind: 'gen', h: 2.0, cap: 7000, sockets: 8, care: 'Nachlegen', dur: 720, refill: 120, desc: 'Die Stadt liefert den Müll, du legst nach.' },
+  g_geo:  { cat: 'energie', name: 'Geothermie', price: 16000, lvl: 5, kind: 'gen', h: 1.6, cap: 14000, sockets: 10, desc: 'Ein sehr tiefes Loch. Wartungsfrei.' },
+  g_h2:   { cat: 'energie', name: 'Wasserstoffzelle', price: 60000, lvl: 7, kind: 'gen', h: 1.7, cap: 32000, sockets: 12, care: 'Zellen füllen', dur: 900, refill: 2500, desc: 'Leise und stark. Nicht rauchen.' },
+  g_fus:  { cat: 'energie', name: 'Fusionsreaktor', price: 500000, lvl: 9, kind: 'gen', h: 1.9, cap: 80000, sockets: 12, care: 'Plasma justieren', dur: 1200, refill: 0, desc: 'Eine kleine Sonne. Ab und zu nachstellen.' },
+  g_anti: { cat: 'energie', name: 'Singularität', price: 2600000, lvl: 11, kind: 'gen', h: 1.9, cap: 200000, sockets: 12, desc: 'Niemand weiß, warum sie Strom liefert. Sie tut es.' },
   scrap: { cat: 'schrott', name: 'Schrottkiste', price: 90, lvl: 1, desc: '10 gemischte Teile vom Schwarzmarkt. Am Sortiertisch ausleeren.' },
   shards:{ cat: 'job', name: 'Datensplitter-Kiste', price: 0, lvl: 99, desc: 'Kundenauftrag für den Sortiertisch.' },
 };
@@ -66,6 +71,7 @@ export const UPGRADES = {
   sort:   { name: 'Sortier-Reflexe', desc: '+25 % Erlös am Sortiertisch', max: 5, cost: 220, mul: 3.4 },
   ice:    { name: 'Black ICE', desc: 'Störungen treten 20 % seltener auf', max: 4, cost: 600, mul: 4 },
   fan:    { name: 'Turbolüfter', desc: '+25 % passive Kühlung je Rack', max: 4, cost: 350, mul: 4 },
+  tank:   { name: 'Reservetank', desc: 'Stromquellen laufen 30 % länger', max: 4, cost: 200, mul: 3.8 },
   legs:   { name: 'Cyberbeine', desc: '+15 % Lauftempo', max: 3, cost: 300, mul: 4 },
 };
 export const CLIENTS = ['Kurogane Heavy', 'Neon Lotus', 'Helix Mutual', 'Ghostline', 'Vanta & Söhne', 'Sankt Chrom Klinik', 'Hafenbande 9', 'Orbital Nord'];

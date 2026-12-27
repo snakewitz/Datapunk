@@ -26,7 +26,7 @@ Dann `http://localhost:8080` öffnen.
 
 - `npm test` prüft die Spielregeln.
 - `node tests/balance.mjs` schätzt, wie schnell man durch die Level kommt.
-- `node tests/e2e/play.cjs` spielt den Einstieg im Browser durch und `node tests/e2e/esc.cjs` prüft die Esc-Taste (beide brauchen Playwright und einen Server auf Port 8099).
+- `node tests/e2e/play.cjs` spielt den Einstieg im Browser durch `node tests/e2e/esc.cjs` prüft die Esc-Taste und `node tests/e2e/hud.cjs` die Meldungen (alle brauchen Playwright und einen Server auf Port 8099).
 
 Beim Ändern von `src/data.js` die IDs bestehender Gegenstände behalten, sonst laden alte Spielstände nicht mehr.
 
