@@ -11,17 +11,15 @@
 <canvas id="c"></canvas>
 <div id="hud" hidden>
   <div id="money"><b id="cr">0</b><span id="inc"></span></div>
-  <div id="lvl"><span id="lvT"></span><i><u id="lvB"></u></i></div>
-  <div id="bars"></div>
-  <div id="todo"></div>
+  <section id="quest" aria-live="polite"></section>
+  <div id="jobs"></div>
+  <div id="stat"><div id="lvl"><b id="lvT"></b><i><u id="lvB"></u></i></div><div id="bars"></div></div>
   <div id="cross"><svg viewBox="0 0 44 44"><circle cx="22" cy="22" r="18"/></svg></div>
-  <div id="tip"></div><div id="toasts" role="status"></div><div id="float"></div><div id="keys"></div><div id="hot"></div>
+  <div id="way" hidden><svg viewBox="0 0 40 40"><path d="M20 2l15 32-15-8-15 8z"/></svg><b></b></div><div id="tip"></div><div id="float"></div><div id="keys"></div><div id="hot"></div>
 </div>
-<div id="term" hidden><nav id="tnav"></nav><main id="tmain"></main></div>
-<div id="title">
-  <div id="tbox"><h1>DATAPUNK</h1><p id="ttxt">Deine Garage, deine Racks, deine Kabel. Bring Ordnung in die Neonstadt.</p><button id="go">Spiel laden…</button>
-  <dl id="help"></dl></div>
-</div>
+<div id="term" hidden><header id="thead"><h2>Schattennetz</h2><nav id="tnav"></nav><strong id="tcr"></strong><button class="x" data-a="close">Esc</button></header><main id="tmain"></main></div>
+<div id="toasts" role="status"></div><div id="splash" aria-live="assertive"></div>
+<div id="title"><div id="tbox"><h1>DATA<br>PUNK</h1><p id="ttxt">Deine Garage, deine Racks, deine Kabel. Bring Ordnung in die Neonstadt.</p><button id="go">Spiel laden…</button><dl id="help"></dl></div></div>
 <script type="module" src="src/main.js"></script>
 <noscript>DATAPUNK braucht JavaScript.</noscript>
 </body></html>

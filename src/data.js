@@ -22,7 +22,7 @@ export const UPLINK = [
 
 export const ITEMS = {
   rack:  { cat: 'bau', name: 'Rack 16U', price: 110, lvl: 1, desc: '16 Höheneinheiten, Kabelkanäle links und rechts.' },
-  tray:  { cat: 'bau', name: 'Kabeltrasse', price: 12, lvl: 3, desc: 'Hängt auf 2,4 m. Kabel darauf gelten als sauber geführt.' },
+  tray:  { cat: 'bau', name: 'Kabeltrasse', price: 12, lvl: 2, desc: 'Hängt auf 2,4 m. Kabel darauf gelten als sauber geführt.' },
   srv1:  { cat: 'server', name: 'Gehäuse Mk1', price: 90, lvl: 1, u: 2, max: 2, watt: 20, desc: 'Nimmt Teile bis Stufe 2.' },
   srv2:  { cat: 'server', name: 'Gehäuse Mk2', price: 1000, lvl: 4, u: 2, max: 3, watt: 30, boost: 1.1, desc: 'Teile bis Stufe 3, +10 % Leistung.' },
   srv3:  { cat: 'server', name: 'Gehäuse Mk3', price: 16000, lvl: 7, u: 2, max: 5, watt: 50, boost: 1.25, desc: 'Teile bis Stufe 5, +25 % Leistung.' },
@@ -38,7 +38,12 @@ export const ITEMS = {
   chil1: { cat: 'kuehl', name: 'Chiller 5 kW', price: 260, lvl: 2, kind: 'chiller', cap: 5000, watt: 150, desc: 'Steht am Boden, versorgt 4 Kühlmodule.' },
   chil2: { cat: 'kuehl', name: 'Chiller 22 kW', price: 9000, lvl: 6, kind: 'chiller', cap: 22000, watt: 700, desc: 'Steht am Boden, versorgt 4 Kühlmodule.' },
   chil3: { cat: 'kuehl', name: 'Chiller 90 kW', price: 210000, lvl: 10, kind: 'chiller', cap: 90000, watt: 2500, desc: 'Steht am Boden, versorgt 4 Kühlmodule.' },
-  scrap: { cat: 'schrott', name: 'Schrottkiste', price: 90, lvl: 2, desc: '10 gemischte Teile vom Schwarzmarkt. Am Sortiertisch ausleeren.' },
+  d_plant: { cat: 'deko', name: 'Neon-Bonsai', price: 80, lvl: 1, kind: 'deko', h: 1.1, desc: 'Kunstlaub, echte Ruhe.' },
+  d_lamp:  { cat: 'deko', name: 'Lichtsäule', price: 140, lvl: 1, kind: 'deko', h: 1.9, desc: 'Taucht die Ecke in Pink.' },
+  d_vend:  { cat: 'deko', name: 'Nudelautomat', price: 600, lvl: 3, kind: 'deko', h: 1.9, desc: 'Heiß, scharf, rund um die Uhr.' },
+  d_game:  { cat: 'deko', name: 'Spielautomat', price: 2400, lvl: 4, kind: 'deko', h: 1.75, desc: 'Der Highscore ist gefälscht.' },
+  d_holo:  { cat: 'deko', name: 'Holo-Skulptur', price: 15000, lvl: 6, kind: 'deko', h: 1.7, desc: 'Dreht sich. Bedeutet nichts. Teuer.' },
+  scrap: { cat: 'schrott', name: 'Schrottkiste', price: 90, lvl: 1, desc: '10 gemischte Teile vom Schwarzmarkt. Am Sortiertisch ausleeren.' },
   shards:{ cat: 'job', name: 'Datensplitter-Kiste', price: 0, lvl: 99, desc: 'Kundenauftrag für den Sortiertisch.' },
 };
 const TN = ['Rostlaube', 'Straßenware', 'Konzernware', 'Militär', 'Prototyp'];
@@ -51,7 +56,7 @@ part('ram', 'RAM', [[30, 1, .25, 10], [220, 3, .5, 15], [1800, 5, .8, 22], [1700
 part('gpu', 'GPU', [[150, 2, 10, 120], [1000, 4, 26, 200], [7900, 6, 68, 330], [68000, 9, 175, 520], [560000, 11, 460, 800]]);
 
 export const TIER_COLORS = ['#8fa3ad', '#5fe08a', '#38c8ff', '#ffb02e', '#ff4d6d'];
-export const LEVEL_XP = [0, 150, 700, 2600, 9000, 30000, 100000, 340000, 1100000, 3500000, 11000000, 32000000];
+export const LEVEL_XP = [0, 150, 650, 2600, 9000, 30000, 100000, 340000, 1100000, 3500000, 11000000, 32000000];
 
 export const UPGRADES = {
   price:  { name: 'Schwarzmarkt-Kontakte', desc: '+10 % auf alle Datenerlöse', max: 6, cost: 250, mul: 4.2 },

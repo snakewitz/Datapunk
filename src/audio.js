@@ -19,7 +19,10 @@ function noise(len, freq, g, t) { const b = ctx.createBuffer(1, ctx.sampleRate *
 const pent = n => hz(SCALE[n % 5] + 12 * Math.floor(n / 5));
 export function play(name, n = 0) {
   if (!ctx) return; const t = ctx.currentTime, T = (f, l, ty, g, d = 0, to) => tone(f, l, ty, g, t + d, master, to);
-  ({ tick: () => T(1500, .03, 'square', .04), bend: () => { noise(.04, 2600, .4, t); T(660 + n * 40, .06, 'triangle', .12); },
+  ({ hover: () => T(2100, .018, 'sine', .035), tab: () => { T(420, .06, 'square', .05, 0, 840); noise(.03, 3200, .3, t); }, step: () => [4, 7].forEach((k, i) => T(pent(k + 2), .16, 'triangle', .13, i * .06)),
+    buy: () => { noise(.05, 2400, .9, t); T(90, .16, 'sine', .4, 0, 50); [6, 8, 11].forEach((k, i) => T(pent(k), .28, 'triangle', .15, .05 + i * .055)); }, accept: () => { T(120, .2, 'sawtooth', .1, 0, 480); noise(.12, 500, 1, t + .12); T(pent(9), .4, 'triangle', .15, .14); },
+    jackpot: () => { for (let i = 0; i < 12; i++) T(pent(5 + i), .22, 'triangle', .11, i * .045); T(55, .5, 'sine', .4, 0, 40); }, quest: () => { T(55, .6, 'sine', .5, 0, 38); noise(.25, 700, .8, t); [[0, 5], [0, 7], [0, 9], [.16, 7], [.16, 9], [.16, 11], [.34, 10], [.34, 12], [.34, 14]].forEach(([d, k]) => T(pent(k), d > .3 ? 1.1 : .3, 'sawtooth', .05, d)); for (let i = 0; i < 6; i++) T(pent(14 + i), .25, 'sine', .06, .45 + i * .06); },
+    tick: () => T(1500, .03, 'square', .04), bend: () => { noise(.04, 2600, .4, t); T(660 + n * 40, .06, 'triangle', .12); },
     plug: () => { noise(.06, 1800, .9, t); T(180, .1, 'square', .12, .02, 90); [0, 2, 4].slice(0, n).forEach((k, i) => T(pent(k + 5), .35, 'triangle', .13, .06 + i * .06)); },
     unplug: () => { noise(.08, 900, .7, t); T(240, .1, 'square', .08, 0, 110); }, place: () => { noise(.18, 240, 1.2, t); T(90, .22, 'sine', .5, 0, 45); },
     mount: () => { noise(.07, 700, .9, t); T(140, .12, 'square', .12, .05, 80); noise(.05, 2200, .6, t + .09); }, harvest: () => { const k = Math.min(n, 18); T(pent(k + 4), .28, 'triangle', .2); T(pent(k + 4) * 2, .2, 'sine', .07, .02); },

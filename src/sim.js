@@ -1,5 +1,6 @@
 // Reine Spiellogik ohne DOM/3D – läuft auch in Node (siehe tests/).
 import { ITEMS, ROOMS, BREAKER, UPLINK, UPGRADES, LEVEL_XP, CLIENTS, PRICE, BUFFER_S, CELL, U, RACK_U, RACK_BASE, RACK_H, TRAY_Y, G, CABLE_COST } from './data.js';
+import { questAt, QUESTS } from './quests.js';
 
 export const baseId = k => k.split('|')[0];
 export const info = k => ITEMS[baseId(k)];
@@ -7,23 +8,27 @@ export const isServer = d => d.item.startsWith('srv');
 const vkey = (x, y, z) => (z * 128 + y) * 1024 + x;
 // Rack-Ausrichtung: u = quer, n = Front-Normale (x,z)
 export const DIRS = [{ u: [1, 0], n: [0, 1] }, { u: [0, -1], n: [1, 0] }, { u: [-1, 0], n: [0, -1] }, { u: [0, 1], n: [-1, 0] }];
-export const footprint = (cx, cz, rot) => rot % 2 ? [[cx, cz], [cx, cz + 1]] : [[cx, cz], [cx + 1, cz]];
-export const centerOf = e => e.rot % 2 ? [e.cx * CELL + 12, e.cz * CELL + 24] : [e.cx * CELL + 24, e.cz * CELL + 12];
-export const boundsOf = e => { const [x, z] = centerOf(e), a = e.rot % 2 ? 12 : 24, b = e.rot % 2 ? 24 : 12;
-  return { x0: x - a, x1: x + a, z0: z - b, z1: z + b, y1: e.kind === 'rack' ? RACK_H : 56 }; };
+export const footprint = (cx, cz, rot, one) => one ? [[cx, cz]] : rot % 2 ? [[cx, cz], [cx, cz + 1]] : [[cx, cz], [cx + 1, cz]];
+export const centerOf = e => e.kind === 'deko' ? [e.cx * CELL + 12, e.cz * CELL + 12] : e.rot % 2 ? [e.cx * CELL + 12, e.cz * CELL + 24] : [e.cx * CELL + 24, e.cz * CELL + 12];
+export const boundsOf = e => { const [x, z] = centerOf(e), D = e.kind === 'deko', a = D ? 11 : e.rot % 2 ? 12 : 24, b = D ? 11 : e.rot % 2 ? 24 : 12;
+  return { x0: x - a, x1: x + a, z0: z - b, z1: z + b, y1: e.kind === 'rack' ? RACK_H : D ? Math.round(info(e.item).h / G) : 56 }; };
 export const pointOn = (e, u, y, out = 13) => { const [x, z] = centerOf(e), d = DIRS[e.rot]; return [x + d.u[0] * u + d.n[0] * out, y, z + d.u[1] * u + d.n[1] * out]; };
 export const PANEL = { BRK: 108, UPL: 168 };
 const RESERVED = [[0, 0, 3, 2], [3, 0, 8, 1], [9, 0, 10, 1], [0, 3, 2, 8]]; // Terminal, Wandpanels, Lieferpad, Sortiertisch
 
+const MESS = [[1, 9], [3, 8], [10, 8], [8, 9], [10, 5], [5, 9], [8, 3], [10, 3], [3, 2]];
+const spawnMess = (cells, v) => cells.map(([cx, cz], i) => ({ id: 'm' + v + '_' + i, cx, cz, t: i % 5, a: (i * 2.4) % 6.3, v }));
 export function newState(chrome = 0, stats) {
   return { v: 1, credits: 150 + chrome * 60, xp: 0, level: 1, room: 0, breaker: 0, uplink: 0, up: {}, inv: {},
     boxes: [{ id: 1, item: 'rack', n: 1 }, { id: 2, item: 'srv1', n: 1 }, { id: 3, item: 'cpu1', n: 1 }, { id: 4, item: 'ram1', n: 1 }],
-    ents: [], cables: [], offers: [], jobs: [], offerT: 0, nextEvent: 150, mainTrip: false, nextId: 10, sort: null, runEarned: 0, chrome,
+    ents: [], cables: [], offers: [], jobs: [], offerT: 0, nextEvent: 150, mainTrip: false, nextId: 10, sort: null, quest: 0, mess: spawnMess(MESS, 12), runEarned: 0, chrome,
     tut: { harvested: 0, jobs: 0 }, stats: stats || { earned: 0, harvests: 0, cables: 0, sorted: 0, repairs: 0, time: 0, moves: 0 } };
 }
 
 export class Game {
-  constructor(state) { this.s = state || newState(); this.listeners = {}; this.rnd = Math.random; this.acc = 0; this.rebuild(); if (!this.s.offers.length) this.rollOffers(); }
+  constructor(state) { this.s = state || newState(); this.listeners = {}; this.rnd = Math.random; this.acc = 0; const s = this.s; s.mess ||= []; this.rebuild();
+    if (s.quest === undefined) { s.quest = 1; while (s.quest < QUESTS.length && this.questP()[0] >= this.questP()[1]) s.quest++; } // alter Spielstand: Erledigtes überspringen
+    if (!this.s.offers.length) this.rollOffers(); }
   on(t, f) { (this.listeners[t] ||= []).push(f); }
   emit(t, d) { (this.listeners[t] || []).forEach(f => f(d)); }
   id() { return this.s.nextId++; }
@@ -32,14 +37,14 @@ export class Game {
 
   // ---------- Struktur ----------
   rebuild() {
-    this.dev = new Map(); this.ent = new Map(); this.cells = new Map(); this.trays = new Set(); this.ports = [];
+    this.dev = new Map(); this.ent = new Map(); this.messAt = new Map(this.s.mess.map(m => [m.cx + ',' + m.cz, m])); this.cells = new Map(); this.trays = new Set(); this.ports = [];
     const add = (uid, port, type, io, g, n, role) => this.ports.push({ key: uid + ':' + port, uid, port, type, io, g, n, role });
     const panel = (uid, type, count) => { for (let i = 0; i < count; i++) add(uid, 'o' + i, type, 'out', [PANEL[uid] - 11 + (i % 12) * 2, [66, 54, 60][Math.floor(i / 12)], 1], [0, 0, 1], 'main'); };
     panel('BRK', 'power', BREAKER[this.s.breaker].sockets); panel('UPL', 'net', UPLINK[this.s.uplink].sockets);
     for (const e of this.s.ents) {
       this.ent.set(e.id, e);
       if (e.kind === 'tray') { this.trays.add(e.cx + ',' + e.cz); continue; }
-      for (const [x, z] of footprint(e.cx, e.cz, e.rot)) this.cells.set(x + ',' + z, e);
+      for (const [x, z] of footprint(e.cx, e.cz, e.rot, e.kind === 'deko')) this.cells.set(x + ',' + z, e); if (e.kind === 'deko') continue;
       const n = [DIRS[e.rot].n[0], 0, DIRS[e.rot].n[1]];
       if (e.kind === 'chiller') { add(e.id, 'in', 'power', 'in', pointOn(e, -14, 40), n, 'mainonly'); for (let i = 0; i < 4; i++) add(e.id, 'o' + i, 'cool', 'out', pointOn(e, 2 + i * 4, 40), n, 'dist'); }
       else for (const d of e.devs) {
@@ -161,9 +166,9 @@ export class Game {
   give(k, n = 1) { this.s.inv[k] = (this.s.inv[k] || 0) + n; this.emit('inv'); }
   take(k) { if (!this.s.inv[k]) return false; if (!--this.s.inv[k]) delete this.s.inv[k]; this.emit('inv'); return true; }
   canPlace(k, cx, cz, rot) {
-    const r = this.room, isTray = baseId(k) === 'tray', cells = isTray ? [[cx, cz]] : footprint(cx, cz, rot);
+    const r = this.room, isTray = baseId(k) === 'tray', cells = isTray ? [[cx, cz]] : footprint(cx, cz, rot, info(k).kind === 'deko');
     return cells.every(([x, z]) => x >= 0 && z >= 0 && x < r.w && z < r.d && (isTray ? !this.trays.has(x + ',' + z)
-      : !this.cells.has(x + ',' + z) && !RESERVED.some(([a, b, c, d]) => x >= a && x <= c && z >= b && z <= d)));
+      : !this.cells.has(x + ',' + z) && !this.messAt.has(x + ',' + z) && !RESERVED.some(([a, b, c, d]) => x >= a && x <= c && z >= b && z <= d)));
   }
   place(k, cx, cz, rot) {
     if (!this.s.inv[k] || !this.canPlace(k, cx, cz, rot)) return null; this.take(k);
@@ -262,7 +267,22 @@ export class Game {
     s.offerT -= dt; if (s.offerT <= 0) this.rollOffers();
     for (const j of s.jobs) j.t = Math.max(0, j.t - dt);
     this.acc += dt; if (this.acc > 1) { this.acc = 0; this.checkRackJobs(); }
+    this.questT = (this.questT || 0) + dt; if (this.questT > 1.2) this.checkQuest();
   }
+  // ---------- Quests, Müll, Stil ----------
+  get quest() { return questAt(this, this.s.quest); }
+  questP() { const [a, b] = this.quest.p(this); return [Math.min(a, b), b]; }
+  checkQuest() {
+    const [a, b] = this.questP(); if (a < b) return false; const q = this.quest; this.s.quest++; this.questT = 0; if (q.c) this.earn(q.c);
+    if (q.items) { for (const k of q.items) this.addBox(k); this.emit('boxes', q.items[0]); } this.emit('quest', q); return true;
+  }
+  addBox(k, n = 1) { const b = this.s.boxes.find(b => b.item === k); if (b) b.n += n; else this.s.boxes.push({ id: this.id(), item: k, n }); }
+  clean(id) {
+    const m = this.s.mess.find(m => m.id === id); if (!m) return null; this.s.mess = this.s.mess.filter(x => x !== m); this.messAt.delete(m.cx + ',' + m.cz);
+    const st = this.s.stats, v = Math.round(m.v * (.7 + this.rnd() * .8)); st.cleaned = (st.cleaned || 0) + 1; this.earn(v);
+    let item = null; if (m.t === 3 || (m.t === 1 && this.rnd() < .5)) this.give(item = m.t === 3 ? 'ram1' : 'cpu1'); this.emit('mess'); return { v, item };
+  }
+  styles() { return new Set(this.s.ents.filter(e => e.kind === 'deko').map(e => e.item)).size; }
   fault(d, t) { d.fault = true; this.emit('alert', { t, bad: 1 }); }
   repair(uid) {
     if (uid === 'BRK') this.s.mainTrip = false; else { const d = this.dev.get(uid).d; d.fault = false; d.hack = 0; d.trip = false; }
@@ -280,7 +300,7 @@ export class Game {
   }
   buy(k, n = 1) {
     const it = ITEMS[k], cost = this.cost(k) * n; if (this.s.level < it.lvl || this.s.credits < cost) return false; this.s.credits -= cost;
-    const b = this.s.boxes.find(b => b.item === k); if (b) b.n += n; else this.s.boxes.push({ id: this.id(), item: k, n }); this.emit('boxes', k); return true;
+    this.addBox(k, n); this.emit('boxes', k); return true;
   }
   scrapTier() { const l = this.s.level; return l >= 10 ? 4 : l >= 8 ? 3 : l >= 5 ? 2 : l >= 3 ? 1 : 0; }
   cost(k) { return k === 'scrap' ? [90, 600, 4600, 42000, 350000][this.scrapTier()] : ITEMS[k].price; }
@@ -292,7 +312,9 @@ export class Game {
   buyInfra(which) {
     const L = { breaker: BREAKER, uplink: UPLINK, room: ROOMS }[which], n = L[this.s[which] + 1]; if (!n || this.s.credits < n.cost || (n.lvl && this.s.level < n.lvl)) return false;
     if (which === 'room') { const W = this.room.w * CELL - 1, D = this.room.d * CELL - 1; this.removeCables(this.s.cables.filter(c => c.pts.some(p => p[0] >= W || p[2] >= D)), true); }
-    this.s.credits -= n.cost; this.s[which]++; this.rebuild(); this.emit(which === 'room' ? 'room' : 'panel'); this.emit('cables'); return true;
+    this.s.credits -= n.cost;
+    if (which === 'room') { const r = this.room, c = []; for (let i = 0; c.length < 12 && i < 400; i++) { const x = Math.floor(this.rnd() * n.w), z = Math.floor(this.rnd() * n.d); if ((x >= r.w || z >= r.d) && !c.some(q => q[0] === x && q[1] === z)) c.push([x, z]); } this.s.mess.push(...spawnMess(c, n.cost / 60)); }
+    this.s[which]++; this.rebuild(); this.emit(which === 'room' ? 'room' : 'panel'); this.emit('cables'); return true;
   }
 
   // ---------- Aufträge ----------
@@ -316,7 +338,7 @@ export class Game {
   jobProgress(type, n) { for (const j of [...this.s.jobs]) if (j.type === type) { j.have += n; if (j.have >= j.need) this.finish(j); if (type === 'sort') break; } this.emit('jobs'); }
   rackOrder(e) { const ids = new Set(e.devs.map(d => '' + d.id)), c = this.s.cables.filter(c => ids.has(c.b.split(':')[0])); return c.length ? c.reduce((a, c) => a + c.q.score, 0) / c.length : 0; }
   checkRackJobs() { for (const j of [...this.s.jobs]) if (j.type === 'rack' && this.s.ents.some(e => e.kind === 'rack' && e.devs.filter(d => isServer(d) && d.on).length >= j.n && this.rackOrder(e) >= j.q)) { this.finish(j); this.emit('jobs'); } }
-  finish(j) { const fast = j.t > 0, v = Math.round(j.pay * (fast ? 1.5 : 1)); this.s.jobs = this.s.jobs.filter(x => x !== j); this.s.tut.jobs++; this.earn(v); this.emit('jobdone', { j, v, fast }); if (!this.s.offers.length) this.rollOffers(); }
+  finish(j) { const fast = j.t > 0, v = Math.round(j.pay * (fast ? 1.5 : 1) * (1 + .03 * this.styles())); this.s.jobs = this.s.jobs.filter(x => x !== j); this.s.tut.jobs++; this.earn(v); this.emit('jobdone', { j, v, fast }); if (!this.s.offers.length) this.rollOffers(); }
 
   // ---------- Sortiertisch ----------
   startSort(k) {
@@ -336,12 +358,12 @@ export class Game {
     S.combo++; S.best = Math.max(S.best, S.combo); S.items = S.items.filter(i => i !== it); this.s.stats.sorted++;
     const f = 1 + .25 * this.up('sort'); let v = 0;
     if (it.item) this.give(it.item); else { v = (S.kind === 'scrap' ? this.cost('scrap') * .05 : 3 * 1.6 ** (this.s.level - 1)) * f * (1 + Math.min(1, S.combo * .08)); this.earn(v); }
-    let done = null; if (!S.items.length) { this.s.sort = null; done = { perfect: S.miss === 0 }; if (done.perfect) { done.bonus = (S.kind === 'scrap' ? this.cost('scrap') * .2 : 20 * 1.6 ** (this.s.level - 1)) * f; this.earn(done.bonus); } if (S.kind === 'shards') this.jobProgress('sort', 1); this.emit('sort'); }
+    let done = null; if (!S.items.length) { this.s.sort = null; done = { perfect: S.miss === 0 }; if (done.perfect) { done.bonus = (S.kind === 'scrap' ? this.cost('scrap') * .2 : 20 * 1.6 ** (this.s.level - 1)) * f; this.earn(done.bonus); } if (S.kind === 'shards') this.jobProgress('sort', 1); else this.s.stats.scrap = (this.s.stats.scrap || 0) + 1; this.emit('sort'); }
     return { ok: true, v, combo: S.combo, done, item: it.item };
   }
 
   // ---------- Neustart ----------
   chromeGain() { return Math.floor(Math.sqrt(this.s.runEarned / 500000)); }
   canMove() { return this.s.level >= 8 && this.chromeGain() > 0; }
-  relocate() { if (!this.canMove()) return false; const st = this.s.stats; st.moves++; this.s = newState(this.s.chrome + this.chromeGain(), st); this.rebuild(); this.rollOffers(); return true; }
+  relocate() { if (!this.canMove()) return false; const st = this.s.stats; st.moves++; this.s = newState(this.s.chrome + this.chromeGain(), st); this.s.quest = QUESTS.findIndex(q => q.id === 'four'); this.s.mess = this.s.mess.slice(0, 5); this.rebuild(); this.rollOffers(); return true; }
 }
