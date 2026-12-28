@@ -7,6 +7,7 @@ import { Crate } from './crategame.js';
 import { Spray } from './spraygame.js';
 import { Boss } from './bossgame.js';
 import { Mine } from './minegame.js';
+import { Route } from './routegame.js';
 import { LOOKS } from './look.js';
 import { Spark, Arcade } from './sparkgame.js';
 import { SHAPE, DX, DY, puzzle, flow } from './puzzle.js';
@@ -24,6 +25,7 @@ export const FIX = {
   crate: { t: 'Beutekiste', d: 'Schlag dreimal zu, wenn der Zeiger in der gelben Mitte steht. Jeder Volltreffer bringt mehr Glück.', win: 'Geplündert' },
   spray: { t: 'Graffiti', d: 'Wähl ein Motiv und halt die Maus, um jede Schablone voll auszusprühen. Wer danebensprüht, verschwendet Farbe.', win: 'Gesprüht' },
   boss: { t: 'Endgegner', d: 'Greif die Bomben mit gedrückter Maus und wirf sie mit Schwung zurück. Drei Schilde schützen deinen Kern.', win: 'Besiegt' },
+  route: { t: 'Netzknacker', d: 'Klick dreht ein Leitungsstück. Bring den Strom aus der Mitte zu jeder Lampe, kein Stück darf übrig bleiben.', win: 'Netz geknackt' },
   mine: { t: 'Datenmine', d: 'Deck Platten auf. Die Zahl sagt, wie viele Fallen direkt danebenliegen. Finde alle vier Datenwürfel, dann tauch tiefer oder bring die Beute heim.', win: 'Aufgetaucht' },
   arcade: { t: 'Funkenflug', d: 'Halten steigt, loslassen sinkt. Drei Leben, kein Ziel. Wie weit kommst du?', win: 'Highscore' },
 };
@@ -157,7 +159,7 @@ class Virus {
 }
 
 // ---------- Bühne ----------
-const CLS = { short: Short, load: Load, heat: Heat, virus: Virus, get melt() { return Melt; }, get crank() { return Crank; }, get spark() { return Spark; }, get arcade() { return Arcade; }, get crate() { return Crate; }, get spray() { return Spray; }, get boss() { return Boss; }, get mine() { return Mine; } }, WORD = { S: 'Makellos', A: 'Stark', B: 'Läuft wieder', C: 'Gerade so' };
+const CLS = { short: Short, load: Load, heat: Heat, virus: Virus, get melt() { return Melt; }, get crank() { return Crank; }, get spark() { return Spark; }, get arcade() { return Arcade; }, get crate() { return Crate; }, get spray() { return Spray; }, get boss() { return Boss; }, get mine() { return Mine; }, get route() { return Route; } }, WORD = { S: 'Makellos', A: 'Stark', B: 'Läuft wieder', C: 'Gerade so' };
 export class FixGame {
   // h: sound(name, n), done(uid, kind, rank, bonus) → [Zeilen], save(), at(uid) → Weltpunkt des Geräts
   constructor(world, game, h) { Object.assign(this, { world, game, h, on: false, k: 0, cur: { x: 0, y: 0 }, down: false, shake: 0, glitch: 0, arcI: 0, focus: 0, G: {} }); this.time = { value: 0 }; this.el = document.getElementById('sort'); this.pw = document.getElementById('pows'); this.heat = this.slam = 0; }
@@ -177,7 +179,7 @@ export class FixGame {
   press() { if (this.k < 1) return; if (this.end) { if (this.end.t > .5) this.leave(); return; } this.down = true; this.tap = 1; this.g.press(this.at()); this.paint(true); }
   release() { this.down = false; }
   pow(p, a, b, cls, slot) { comic(this.screen(p), a, b, cls, slot); }
-  finish(rank) { if (this.end) return; this.end = { t: 0, rank }; const L = this.h.done(this.uid, this.kind, rank, this.g.bonus || 0); this.el.innerHTML = rankCard(rank, this.kind === 'melt' ? { S: 'Meisterstück', A: 'Prachtstück', B: 'Gutes Teil', C: 'Hält schon' }[rank] : this.kind === 'crank' ? { S: 'Volle Power', A: 'Läuft rund', B: 'Springt an', C: 'Hustet, aber läuft' }[rank] : this.kind === 'spark' ? { S: 'Blitzsauber', A: 'Heißer Takt', B: 'Schneller', C: 'Angesengt' }[rank] : this.kind === 'arcade' ? { S: 'Automatenlegende', A: 'Highscore-Jäger', B: 'Nicht übel', C: 'Noch ein Versuch' }[rank] : this.kind === 'mine' ? { S: 'Tiefseelegende', A: 'Ganz weit unten', B: 'Fette Beute', C: this.g.dead ? 'Untergegangen' : 'Nasse Füße' }[rank] : this.kind === 'boss' ? { S: 'Ohne einen Kratzer', A: 'Starker Kampf', B: 'Knappe Kiste', C: 'Nächstes Mal' }[rank] : this.kind === 'spray' ? { S: 'Straßenlegende', A: 'Starkes Stück', B: 'Kann bleiben', C: 'Hat Charakter' }[rank] : this.kind === 'crate' ? { S: 'Meisterhaft geknackt', A: 'Fette Beute', B: 'Gute Beute', C: 'Offen ist offen' }[rank] : WORD[rank], L.join('<br>')); this.el.className = 'fin'; this.pw.textContent = ''; this.h.sound(rank === 'S' ? 'jackpot' : 'cash'); this.dust.burst(V(0, 0, .3), rank === 'S' ? '#ffd92e' : '#12dfff', 70, 1.3, .009, { k: 2.5 }); }
+  finish(rank) { if (this.end) return; this.end = { t: 0, rank }; const L = this.h.done(this.uid, this.kind, rank, this.g.bonus || 0); this.el.innerHTML = rankCard(rank, this.kind === 'melt' ? { S: 'Meisterstück', A: 'Prachtstück', B: 'Gutes Teil', C: 'Hält schon' }[rank] : this.kind === 'crank' ? { S: 'Volle Power', A: 'Läuft rund', B: 'Springt an', C: 'Hustet, aber läuft' }[rank] : this.kind === 'spark' ? { S: 'Blitzsauber', A: 'Heißer Takt', B: 'Schneller', C: 'Angesengt' }[rank] : this.kind === 'arcade' ? { S: 'Automatenlegende', A: 'Highscore-Jäger', B: 'Nicht übel', C: 'Noch ein Versuch' }[rank] : this.kind === 'mine' ? { S: 'Tiefseelegende', A: 'Ganz weit unten', B: 'Fette Beute', C: this.g.dead ? 'Untergegangen' : 'Nasse Füße' }[rank] : this.kind === 'route' ? { S: 'Meisterknacker', A: 'Flinke Finger', B: 'Sauber gelöst', C: 'Strom ist Strom' }[rank] : this.kind === 'boss' ? { S: 'Ohne einen Kratzer', A: 'Starker Kampf', B: 'Knappe Kiste', C: 'Nächstes Mal' }[rank] : this.kind === 'spray' ? { S: 'Straßenlegende', A: 'Starkes Stück', B: 'Kann bleiben', C: 'Hat Charakter' }[rank] : this.kind === 'crate' ? { S: 'Meisterhaft geknackt', A: 'Fette Beute', B: 'Gute Beute', C: 'Offen ist offen' }[rank] : WORD[rank], L.join('<br>')); this.el.className = 'fin'; this.pw.textContent = ''; this.h.sound(rank === 'S' ? 'jackpot' : 'cash'); this.dust.burst(V(0, 0, .3), rank === 'S' ? '#ffd92e' : '#12dfff', 70, 1.3, .009, { k: 2.5 }); }
   paint(force) { if (!this.on || this.end) return; const F = FIX[this.kind], [a, b, f] = this.g.hud(), intro = this.t < 2.4, n = Math.round(f * 12), key = intro ? 'i' : a + b + n + (this.heat > .5); if (key === this.hk) return; this.hk = key; this.el.className = intro ? 'box' : this.heat > .5 ? 'hot' : ''; this.el.innerHTML = intro ? `<h3>${F.t}</h3><p>${F.d}</p>` : `<div class="ser">${a}</div><div class="pips">${Array.from({ length: 12 }, (_, i) => `<i class="${i < n ? 'on' : ''}"></i>`).join('')}</div><div class="rk"><span>${b}</span></div>`; }
   hint(k) { return this.end ? k('Klick', 'Weiter') : this.g.hint(k) + (this.g.alt ? '' : k('Rechtsklick', 'Abbrechen')); }
   moveHand(dt, t, p) { // zeigt mit dem Zeigefinger auf den Mauspunkt, Rückhand zur Kamera

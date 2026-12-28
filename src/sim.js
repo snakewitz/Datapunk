@@ -31,7 +31,7 @@ export function newState(chrome = 0, stats) {
 }
 
 const OC = .08; // Leistung je Taktstufe
-const NEWQ = ['bundle', 'tie', 'rankB', 'rankA', 'rankS', 'melt', 'ghost', 'drone', 'oc', 'crate', 'spray', 'boss', 'mine', 'look']; // Quests nach Version 0.99, für alte Spielstände ohne Questkennung
+const NEWQ = ['bundle', 'tie', 'rankB', 'rankA', 'rankS', 'melt', 'ghost', 'drone', 'oc', 'crate', 'spray', 'boss', 'mine', 'look', 'route']; // Quests nach Version 0.99, für alte Spielstände ohne Questkennung
 export class Game {
   constructor(state) { this.s = state || newState(); this.listeners = {}; this.rnd = Math.random; this.acc = 0; const s = this.s; s.mess ||= [];
     for (const j of [...s.jobs, ...s.offers]) if (j.type === 'neat') j.text = j.text.replace('Note A oder besser', 'drei Sternen');
@@ -367,7 +367,7 @@ export class Game {
   questP() { const [a, b] = this.quest.p(this); return [Math.min(a, b), b]; }
   checkQuest(force) {
     const [a, b] = this.questP(); if (a < b && !force) return false; const q = this.quest; this.s.quest++; this.questT = 0; if (q.c) this.earn(q.c);
-    for (const k of q.items || []) this.give(k); this.emit('quest', q); return true;
+    for (const k of q.items || []) this.give(k); this.emit('quest', q); if (this.quest.id === 'route' && ![...this.s.offers, ...this.s.jobs].some(j => j.type === 'route')) this.rollOffers(); return true;
   }
   clean(id) {
     const m = this.s.mess.find(m => m.id === id); if (!m) return null; this.s.mess = this.s.mess.filter(x => x !== m); this.messAt.delete(m.cx + ',' + m.cz);
@@ -429,11 +429,12 @@ export class Game {
   // ---------- Aufträge ----------
   rollOffers() {
     const s = this.s, R = Math.max(110 * 1.9 ** (s.level - 1), (this.gross || 0) * 60) * this.mod('job'), pick = a => a[Math.floor(this.rnd() * a.length)], servers = [...this.dev.values()].filter(x => isServer(x.d)).length;
-    const kinds = ['sort', ...(servers ? ['harvest'] : []), ...(servers > 1 ? ['neat'] : []), ...(servers > 2 ? ['rack'] : [])];
+    const kinds = ['sort', ...(servers ? ['harvest'] : []), ...(servers > 1 ? ['neat'] : []), ...(servers > 2 ? ['rack'] : []), ...(s.level > 1 ? ['route'] : [])], fresh = s.level > 1 && !s.stats.routes && !s.jobs.some(j => j.type === 'route');
     s.offerT = 240; s.offers = Array.from({ length: 3 }, (_, i) => {
-      const type = i === 0 ? 'sort' : pick(kinds), o = { id: this.id(), type, client: pick(CLIENTS), have: 0, t: 300 };
+      const type = i === 0 ? 'sort' : i === 1 && fresh ? 'route' : pick(kinds), o = { id: this.id(), type, client: pick(CLIENTS), have: 0, t: 300 };
       if (type === 'sort') Object.assign(o, { need: 1, pay: R * .8, text: 'Kiste mit Datensplittern nach Farben sortieren', t: 180 });
       if (type === 'harvest') { const need = Math.max(200, Math.ceil(this.rate * 130 / 50) * 50); Object.assign(o, { need, pay: Math.max(R * .7, need * PRICE * .7), text: `${need.toLocaleString('de-DE')} TB Daten ernten und liefern` }); }
+      if (type === 'route') Object.assign(o, { need: 1, pay: R * .85, text: 'Netz knacken: Leitungen drehen, bis jede Lampe Strom hat', t: 240 });
       if (type === 'neat') { const need = 2 + Math.floor(this.rnd() * 3); Object.assign(o, { need, pay: R * (.4 + need * .12), text: `${need} Kabel mit drei Sternen verlegen` }); }
       if (type === 'rack') { const need = Math.min(6, 2 + Math.floor(s.level / 2)); Object.assign(o, { need: 1, n: need, q: 80, pay: R * 1.6, text: `Ein Rack mit ${need} laufenden Servern und mindestens 80 % Ordnung`, t: 480 }); }
       o.pay = Math.round(o.pay); return o; });
@@ -447,7 +448,7 @@ export class Game {
   jobProgress(type, n) { for (const j of [...this.s.jobs]) if (j.type === type) { j.have += n; if (j.have >= j.need) this.finish(j); if (type === 'sort') break; } this.emit('jobs'); }
   rackOrder(e) { const ids = new Set(e.devs.map(d => '' + d.id)), c = this.s.cables.filter(c => ids.has(c.b.split(':')[0])); return c.length ? c.reduce((a, c) => a + c.q.score, 0) / c.length : 0; }
   checkRackJobs() { for (const j of [...this.s.jobs]) if (j.type === 'rack' && this.s.ents.some(e => e.kind === 'rack' && e.devs.filter(d => isServer(d) && d.on).length >= j.n && this.rackOrder(e) >= j.q)) { this.finish(j); this.emit('jobs'); } }
-  finish(j) { this.s.stats.jobs = (this.s.stats.jobs || 0) + 1; const fast = j.t > 0, v = Math.round(j.pay * (fast ? 1.5 : 1) * (1 + .03 * this.styles()) * (1 + .04 * this.loyal(j.client)) * this.bonus('job')); { const a = this.loyal(j.client); this.s.rep[j.client] = (this.s.rep[j.client] || 0) + 1; if (this.loyal(j.client) > a) this.emit('loyal', { c: j.client, n: a + 1 }); } this.train('job', 1); this.s.jobs = this.s.jobs.filter(x => x !== j); this.s.tut.jobs++; this.earn(v); this.emit('jobdone', { j, v, fast }); if (!this.s.offers.length) this.rollOffers(); }
+  finish(j) { this.s.stats.jobs = (this.s.stats.jobs || 0) + 1; const fast = j.t > 0, v = Math.round(j.pay * (fast ? 1.5 : 1) * (1 + .03 * this.styles()) * (1 + .04 * this.loyal(j.client)) * this.bonus('job')); { const a = this.loyal(j.client); this.s.rep[j.client] = (this.s.rep[j.client] || 0) + 1; if (this.loyal(j.client) > a) this.emit('loyal', { c: j.client, n: a + 1 }); } this.train('job', 1); this.s.jobs = this.s.jobs.filter(x => x !== j); this.s.tut.jobs++; this.earn(v); this.emit('jobdone', { j, v, fast }); if (!this.s.offers.length) this.rollOffers(); return v; }
 
   // ---------- Sortiertisch ----------
   startSort(k) {

@@ -7,6 +7,7 @@ import { DUEL, BOSSB } from './boss.js';
 import { CHAT } from './people.js';
 import { DIVE } from './mine.js';
 import { LOOK } from './look.js';
+import { ROUTE } from './route.js';
 
 export { BOSSB };
 import { WALLART, SPRAYB } from './graffiti.js';
@@ -26,7 +27,7 @@ export const DRONES = {
   boost: { name: 'Kernverstärker', max: Infinity, cost: n => 4 + 2 * n, desc: 'Jede Stufe gibt für immer +3 % auf alle Datenerlöse. Ohne Obergrenze.', stat: n => `+${n * 3} % Erlös` },
 };
 export const GROW = {
-  ...ALBUM, ...HUNT, ...TOWN, ...WALLART, ...DUEL, ...CHAT, ...DIVE, ...LOOK,
+  ...ALBUM, ...HUNT, ...TOWN, ...WALLART, ...DUEL, ...CHAT, ...DIVE, ...LOOK, ...ROUTE,
   grow() { const s = this.s; s.cores ??= 0; s.skill ||= {}; s.drone ||= {}; s.rep ||= {}; s.ghostT ??= 160; s.courT ??= 280; s.stick ||= {}; s.hunt ||= []; s.done ||= {}; s.gal ||= {}; s.arts ||= []; s.peakC ??= s.cables.length; s.chat ||= {}; s.brain ||= {}; s.look ||= { own: {} }; },
   skill(k) { return this.s.skill[k]?.l || 0; },
   skillNeed(k, l = this.skill(k)) { return Math.round(SKILLS[k].base * 1.24 ** l); },

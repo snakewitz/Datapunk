@@ -26,6 +26,7 @@ export const QUESTS = [
   Q('cmd', 'Übernimm die Kommandozentrale', 'Die große Monitorwand links neben dem Uplink. Klick sie an und gib einem Projekt einen Teil deiner Rechenleistung.', g => yes(Object.values(g.s.share).some(v => v)), 200, 'cmd'),
   Q('deko', 'Mach es dir gemütlich', 'Kauf ein Stück Einrichtung. Jedes verschiedene Teil bringt 3 % mehr Lohn, Kunden mögen Stil.', g => [g.s.ents.filter(e => e.kind === 'deko').length, 1], 150, 'term'),
   Q('crate', 'Knack eine Beutekiste', 'Tablet, Aufträge: Drei Kopfgelder laufen immer nebenbei. Jedes bringt eine Kiste. Nimm sie in die Hand und schlag zu.', g => [g.s.stats.crates || 0, 1], 200),
+  Q('route', 'Knack ein Netz', 'Tablet, Aufträge: Nimm das Angebot „Netz knacken“ an und drück Loslegen. Klick dreht ein Leitungsstück, der Strom kommt aus der Mitte.', g => [g.s.stats.routes || 0, 1], 200, 'term'),
   Q('order', 'Halt 80 % Ordnung bei zehn Kabeln', 'Schlechte Kabel mit X abnehmen, das Geld kommt zurück. Dann sauber neu ziehen.', g => [g.order >= 80 ? Math.min(10, g.s.cables.length) : Math.min(9, g.s.cables.length), 10], 250, 'rack', ['cool1']),
   Q('rankB', 'Bring ein Rack auf Rang B', 'Zwei laufende Server und 75 % Ordnung in einem Rack. Jeder Rang bringt einmal Geld und dauerhaft mehr Leistung.', g => yes(racks(g).some(e => e.best >= 1)), 250, 'rack', ['bridge', 'bridge', 'bridge']),
   Q('spray', 'Besprüh ein Rack', 'Stell dich an die Seite oder die Rückwand eines Racks und klick mit leerer Hand. Jedes Bild bringt dauerhaft mehr Leistung.', g => [g.s.stats.sprays || 0, 1], 250, 'rack'),
