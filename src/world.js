@@ -7,6 +7,8 @@ import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { G, CELL, U, RACK_U, RACK_BASE, ITEMS, TIER_COLORS, CABLE, UPLINK } from './data.js';
 import { City } from './city.js';
+import { Street } from './street.js';
+import { Life } from './life.js';
 import { patchLamps, FloorMirror } from './light.js';
 import { info, isServer, baseId, centerOf, DIRS, PANEL } from './sim.js';
 
@@ -16,6 +18,7 @@ export const TABLE = { x0: 0, x1: 1.05, z0: 2.45, z1: 4.75, y: .9, zc: 3.6 };
 export const BINS = [0, 1, 2, 3].map(i => ({ x: .27, z: TABLE.zc - .84 + i * .56 }));
 export const sortPos = it => V(.62 + it.x, TABLE.y + .04, TABLE.zc + it.z);
 patchLamps();
+const SOFT = new THREE.Color('#cdbcff'), BLITZ = new THREE.Color('#c8ceff'), WAL = new THREE.Color('#4fd8ff');
 const std = o => new THREE.MeshStandardMaterial(o);
 const box = (w, h, d, x = 0, y = 0, z = 0) => new THREE.BoxGeometry(w, h, d).translate(x, y, z);
 function canvasTex(w, h, draw, repeat) { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 16; if (repeat) { t.wrapS = t.wrapT = THREE.RepeatWrapping; } return t; }
@@ -24,12 +27,13 @@ const font = (s, b = 700) => `${b} ${s}px "Chakra Petch", sans-serif`;
 export class World {
   constructor(canvas, game) {
     this.g = game; const r = this.r = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
-    r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.15; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap; r.shadowMap.autoUpdate = false;
+    r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.2; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap; r.shadowMap.autoUpdate = false;
     this.scene = new THREE.Scene(); this.scene.background = new THREE.Color('#0c0b16'); this.cam = new THREE.PerspectiveCamera(72, 1, .04, 700); this.cam.rotation.order = 'YXZ'; this.scene.add(this.cam);
     const rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4 }); this.comp = new EffectComposer(r, rt); this.comp.addPass(new RenderPass(this.scene, this.cam));
-    this.bloom = new UnrealBloomPass(new THREE.Vector2(4, 4), .36, .62, .95); this.comp.addPass(this.bloom); this.comp.addPass(new OutputPass());
+    this.bloom = new UnrealBloomPass(new THREE.Vector2(4, 4), .5, 0, 1); this.bloom.compositeMaterial.uniforms.bloomFactors.value = [.75, .5, .24, .07, .015]; this.comp.addPass(this.bloom); // enger Lichthof um die Röhren, kein Schleier über dem Bild
+    this.comp.addPass(new OutputPass());
     this.grade = new ShaderPass({ uniforms: { tDiffuse: { value: null }, t: { value: 0 }, hit: { value: 0 } }, vertexShader: 'varying vec2 u; void main(){u=uv; gl_Position=vec4(position.xy,0.,1.);}', // Vignette, feines Korn, Farbsaum bei Treffern
-      fragmentShader: 'uniform sampler2D tDiffuse; uniform float t,hit; varying vec2 u; void main(){vec2 q=u-.5; float r=dot(q,q); vec2 o=q*r*(.006+hit*.03); vec3 c=vec3(texture2D(tDiffuse,u+o).r,texture2D(tDiffuse,u).g,texture2D(tDiffuse,u-o).b); float l=dot(c,vec3(.3,.6,.1)); c=mix(vec3(l),c,1.18); c=mix(c*vec3(.93,.95,1.1),c*vec3(1.05,1.,.96),smoothstep(0.,.7,l)); c*=1.-r*.85; c+=(fract(sin(dot(u*vec2(917.,613.)+t,vec2(12.98,78.23)))*43758.5)-.5)*.022; gl_FragColor=vec4(c,1.);}' }); this.comp.addPass(this.grade); this.quality = 1;
+      fragmentShader: 'uniform sampler2D tDiffuse; uniform float t,hit; varying vec2 u; void main(){vec2 q=u-.5; float r=dot(q,q); vec2 o=q*r*(.006+hit*.03); vec3 c=vec3(texture2D(tDiffuse,u+o).r,texture2D(tDiffuse,u).g,texture2D(tDiffuse,u-o).b); float l=dot(c,vec3(.3,.6,.1)); c=mix(vec3(l),c,1.18); c=mix(c*vec3(1.,.93,1.1),c*vec3(1.05,1.,.96),smoothstep(0.,.7,l)); c*=1.-r*.85; c+=(fract(sin(dot(u*vec2(917.,613.)+t,vec2(12.98,78.23)))*43758.5)-.5)*.022; gl_FragColor=vec4(c,1.);}' }); this.comp.addPass(this.grade); this.quality = 1;
     this.time = { value: 0 }; this.ents = new Map(); this.cableM = new Map(); this.mats = new Map(); this.faces = new Map(); this.sortM = new Map();
     this.softT = canvasTex(128, 128, x => { const g = x.createRadialGradient(64, 64, 0, 64, 64, 64); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(.5, 'rgba(255,255,255,.45)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 128, 128); }); this.messM = new Map(); this.thumbs = {};
     this.mirror = new FloorMirror(); this.refl = 1; this.makeEnv(); this.makeShared(); this.roomG = new THREE.Group(); this.scene.add(this.roomG); this.makeCity(); this.makeFixtures(); this.makeHelpers();
@@ -122,7 +126,7 @@ export class World {
     const quad = (c, a, x, z, qw, qd, add2, tex) => { const q = add(new THREE.PlaneGeometry(qw, qd).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: tex || this.softT, color: c, transparent: true, opacity: a, depthWrite: false, blending: add2 ? THREE.AdditiveBlending : THREE.NormalBlending }), false); this.tint(q.material.color, c, 1); q.position.set(x, .004 + (add2 ? .003 : 0), z); return q; };
     for (const [x, z, a, b] of [[W / 2, 0, W * 1.1, 1.5], [W / 2, D, W * 1.1, 1.5], [W, D / 2, 1.5, D * 1.1]]) quad('#000008', .75, x, z, a, b); quad(CY, .07, W / 2, .6, W, 1.8, 1); quad(PINK, .07, W / 2, D - .6, W, 1.8, 1);
     this.beamT ||= canvasTex(256, 64, (x, w, h) => { const g = x.createLinearGradient(0, 0, w, 0); g.addColorStop(0, 'rgba(255,255,255,.55)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, w, h); const v = x.createLinearGradient(0, 0, 0, h); v.addColorStop(0, 'rgba(0,0,0,1)'); v.addColorStop(.5, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,1)'); x.globalCompositeOperation = 'destination-out'; x.fillStyle = v; x.fillRect(0, 0, w, h); }); for (let i = 0; i < panes; i++) { const z = (bars[i] + bars[i + 1]) / 2; const m = add(new THREE.PlaneGeometry(3.4, 1), new THREE.MeshBasicMaterial({ map: this.beamT, color: PINK, transparent: true, opacity: .05, blending: THREE.AdditiveBlending, depthWrite: false, side: 2 }), false); this.tint(m.material.color, PINK, 1); m.position.set(1.55, 1.35, z); m.rotation.set(.9, 0, -.5); }
-    for (const l of this.lights || []) this.scene.remove(l, l.target); const L = this.lights = [], hemi = new THREE.HemisphereLight('#7f90ff', '#3a1430', .26), sun = new THREE.DirectionalLight('#ffdcb4', 2.3), city = this.cityL = new THREE.DirectionalLight('#8fb4ff', 3.4);
+    for (const l of this.lights || []) this.scene.remove(l, l.target); const L = this.lights = [], hemi = new THREE.HemisphereLight('#7f90ff', '#6a3a78', .95), sun = new THREE.DirectionalLight('#ffdcb4', 2.3), city = this.cityL = new THREE.DirectionalLight('#8fb4ff', 3.4);
     city.position.set(-11, 7.2, D / 2 + 3.4); city.target.position.set(1.2, .6, D / 2); city.castShadow = !!this.quality; city.shadow.mapSize.set(4096, 4096); city.shadow.bias = -.0005; city.shadow.normalBias = .025; city.shadow.radius = 2.5; { const R2 = D / 2 + 3; Object.assign(city.shadow.camera, { left: -R2, right: R2, top: 7, bottom: -W * .55 - 3, near: 2, far: W + 20 }); }
     sun.position.set(W / 2 + 1.2, 9, D / 2 + 1.8); sun.target.position.set(W / 2, 0, D / 2); sun.castShadow = true; sun.shadow.mapSize.set(4096, 4096); sun.shadow.bias = -.0006; sun.shadow.normalBias = .02; const R = Math.max(W, D) / 2 + 1; Object.assign(sun.shadow.camera, { left: -R, right: R, top: R, bottom: -R, near: 5.9, far: 14 });
     const p = (c, i, x, y, z, d2) => { const l = new THREE.PointLight(c, i, d2, 1.7); l.position.set(x, y, z); this.tint(l.color, c, 1); L.push(l); return l; }; L.push(hemi, sun, city); this.winL = p(PINK, 6, .7, 1.5, D / 2, 8); p(CY, 5, W - .5, 2.5, D / 2, 8); p(CY, 4.5, W / 2 + .8, 2.6, .5, 7); p(PINK, 5, W / 2, 2.5, D - .5, 8); p(CY, 3.5, 1.85, 1.5, 1, 3.5); for (const l of L) l.userData.i = l.intensity; for (const l of L) this.scene.add(l, ...(l.target ? [l.target] : [])); this.applyLight(); this.shadows();
@@ -131,10 +135,11 @@ export class World {
   tint(col, c, i) { const w = ['#ff2f6d', '#12dfff', '#fff0d8'].indexOf(c); if (w < 0) return col.set(c).multiplyScalar(i); (this.fixing ? this.neonF ||= [] : this.neon).push([col, w, i]); return col.set(c).multiplyScalar(i); }
   applyLight(t = 0) {
     const l = this.g.s.light, C = this.lc ||= [new THREE.Color(), new THREE.Color(), new THREE.Color()], v = l.v, k = l.fx === 'atmen' ? .72 + .28 * Math.sin(t * 1.4) : 1; C[0].set(l.a); C[1].set(l.b); C[2].set('#fff0d8').multiplyScalar(v); if (l.fx === 'wandern') { C[0].offsetHSL(t * .025 % 1, 0, 0); C[1].offsetHSL(t * .025 % 1, 0, 0); }
-    for (const [col, w, i] of [...this.neon, ...this.neonF || []]) col.copy(C[w]).multiplyScalar(w === 2 ? i : i * k * (.4 + .6 * v)); for (const q of this.lights) q.intensity = q.userData.i * v * (q.isPointLight ? k : 1); this.lightK = v * k; this.scene.environmentIntensity = .9 * (.35 + .65 * v); if (this.coneU) this.coneU.k.value = v; if (!t) this.envT = .35;
+    for (const [col, w, i] of [...this.neon, ...this.neonF || []]) col.copy(C[w]).multiplyScalar(w === 2 ? i : i * k * (.4 + .6 * v)); for (const q of this.lights) { q.intensity = q.userData.i * v * (q.isPointLight ? k : 1); if (q.isPointLight) q.color.lerp(SOFT, q === this.winL ? .2 : .5); } // Neon färbt die Wände, tränkt sie aber nicht
+    this.lightK = v * k; this.scene.environmentIntensity = .9 * (.35 + .65 * v); if (this.coneU) this.coneU.k.value = v; if (!t) this.envT = .35;
   }
   drawSign() { this.neonT ||= canvasTex(1024, 256, () => {}); const x = this.neonT.image.getContext('2d'), t = (this.g.s.firm || 'DATAPUNK').toUpperCase(); x.clearRect(0, 0, 1024, 256); let f = 170; do x.font = font(f); while (x.measureText(t).width > 980 && (f -= 6) > 40); x.textAlign = 'center'; x.lineWidth = 9; x.strokeStyle = '#ffd92e'; x.strokeText(t, 512, 185); x.fillStyle = 'rgba(255,217,46,.25)'; x.fillText(t, 512, 185); this.neonT.needsUpdate = true; }
-  makeCity() { this.city = new City(); this.scene.add(this.city.g); this.captureCity(); }
+  makeCity() { this.city = new City(); new Street(this.city); this.city.life = new Life(this.city); this.scene.add(this.city.g); this.captureCity(); }
 
   // ---------- Feste Einrichtung ----------
   makeFixtures() {
@@ -330,7 +335,7 @@ export class World {
     const pa = this.pts.geometry.attributes; this.pp.forEach((q, i) => { if (q.l <= 0) return; q.l -= dt; q.v.y -= dt * 2.2; q.p.addScaledVector(q.v, dt); if (q.l <= 0) q.p.y = -9; const f = Math.max(0, q.l / q.L); pa.position.setXYZ(i, q.p.x, q.p.y, q.p.z); pa.color.setXYZ(i, q.c.r * f * 2, q.c.g * f * 2, q.c.b * f * 2); }); pa.position.needsUpdate = pa.color.needsUpdate = true;
     this.city.update(t); if (this.envT > 0 && (this.envT -= dt) <= 0) this.captureEnv();
     // Das Stadtlicht wechselt langsam mit den Werbewänden
-    this.winL.intensity = (5 + Math.sin(t * .7) * 1.2) * this.lightK; this.cityL.color.set('#86a8ff').lerp(this.lc[0], .42 + .34 * Math.sin(t * .21)); this.cityL.intensity = this.cityL.userData.i * this.lightK * (.9 + .1 * Math.sin(t * 1.1) * Math.sin(t * .37));
+    this.winL.intensity = (5 + Math.sin(t * .7) * 1.2) * this.lightK; this.cityL.color.set('#86a8ff').lerp(this.lc[0], .42 + .34 * Math.sin(t * .21)); this.cityL.intensity = this.cityL.userData.i * this.lightK * (.9 + .1 * Math.sin(t * 1.1) * Math.sin(t * .37)); { const c = this.city, f = c.flash, w = c.life.near; if (w > .01) this.cityL.color.lerp(WAL, w * .6); if (f > .004) { this.cityL.color.lerp(BLITZ, Math.min(1, f * 2)); this.cityL.intensity += f * 7; } }
     if ((this.scrTm = (this.scrTm || 0) - dt) <= 0) { this.scrTm = 1; this.drawCommand(Math.floor(t)); } if (this.g.s.light.fx !== 'ruhig') this.applyLight(t);
     for (const r of this.ents.values()) if (r.spin) { r.spin.rotation.y = t * .5; r.spin.rotation.x = Math.sin(t * .4) * .4; } this.sign.material.color.setScalar(Math.sin(t * 1.3) > .97 && t * 20 % 2 < 1 ? .7 : 2.4);
     this.way.visible = !!this.wayP; if (this.wayP) { this.way.position.copy(this.wayP); this.way.position.y += Math.sin(t * 3) * .06; this.way.rotation.y = t * 1.8; this.wayR.position.set(this.wayP.x, .012, this.wayP.z); this.wayR.scale.setScalar(.6 + (t * .8 % 1) * .9); this.wayR.material.opacity = .8 * (1 - t * .8 % 1); } this.wayR.visible = !!this.wayP;

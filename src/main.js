@@ -8,13 +8,13 @@ import { VERSION, G, CELL, U, RACK_U, RACK_BASE, RACK_H, ITEMS, CABLE, CABLE_COS
 
 const KEY = 'datapunk.save', BACK = 'datapunk.backup', OKEY = 'datapunk.opts', V = (x, y, z) => new THREE.Vector3(x, y, z);
 const read = k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
-const opts = { sens: 1, fov: 72, all: 1, sfx: .6, music: .3, rain: .3, hum: .25, quality: 1, refl: 1, fx: 1, hud: 1, inv: 0, bob: 1, ...read(OKEY) };
+const opts = { sens: 1, fov: 72, all: 1, sfx: .6, music: .3, rain: .3, hum: .25, quality: 1, refl: 1, flash: 1, fx: 1, hud: 1, inv: 0, bob: 1, ...read(OKEY) };
 let saved = read(KEY), game; try { game = new Game(saved?.v ? saved : undefined); } catch (e) { console.error('Spielstand defekt, Kopie liegt unter datapunk.broken', e); localStorage.setItem('datapunk.broken', localStorage.getItem(KEY)); saved = null; game = new Game(); }
 await Promise.all([500, 700].map(w => document.fonts.load(`${w} 20px "Chakra Petch"`))).catch(() => {});
 const world = new World($('c'), game), cam = world.cam;
 const pl = { p: V(3.6, 1.66, 4.6), yaw: 0, pitch: -.06, bob: 0 }, keys = {}; let playing = false, noSave = false, marked = null;
 const save = () => { if (!noSave) localStorage.setItem(KEY, JSON.stringify(game.s, (k, v) => k === 'q' ? undefined : v)); };
-const applyOpts = () => { cam.fov = opts.fov; world.quality = opts.quality; world.refl = opts.refl; world.resize(); for (const k of ['all', 'sfx', 'music', 'rain', 'hum']) snd.setVol(k, opts[k]); document.documentElement.style.setProperty('--hs', opts.hud); world.grade.enabled = !!opts.fx; };
+const applyOpts = () => { cam.fov = opts.fov; world.quality = opts.quality; world.refl = opts.refl; world.city.flashK = opts.flash ? 1 : .12; world.resize(); for (const k of ['all', 'sfx', 'music', 'rain', 'hum']) snd.setVol(k, opts[k]); document.documentElement.style.setProperty('--hs', opts.hud); world.grade.enabled = !!opts.fx; };
 
 const labReset = () => { cancel(); heldSort = world.heldSort = null; pl.p.set(3.6, 1.66, 4.6); pl.yaw = 0; world.syncAll(); sel = 'hand'; drawHot(); ui.fresh(); save(); };
 const ui = new UI(game, { opts, canBack: () => !!game.s.lab?.scene && !!read(BACK), lab(a, k) { game.s.lab ||= {};
@@ -40,7 +40,7 @@ let sel = 'hand', rot = 0; const ORDER = ['energie', 'bau', 'deko', 'server', 'i
 const bar = () => ['hand', ...Object.keys(game.s.inv).sort((a, b) => ORDER.indexOf(info(a).cat) - ORDER.indexOf(info(b).cat) || (a < b ? -1 : 1))];
 const select = k => { if (sel !== k) { cancel(); sel = k; S('tick'); } drawHot(); };
 function drawHot() { const b = bar(); if (!b.includes(sel)) sel = 'hand'; const i = b.indexOf(sel), from = Math.max(0, Math.min(i - 4, b.length - 9)); $('hot').innerHTML = b.slice(from, from + 9).map((k, j) => `<div class="${k === sel ? 'on' : ''}">${from + j + 1}${k === 'hand' ? '<svg viewBox="0 0 60 60"><path d="M14 30V14h6v12h2V6h7v20h2V8h7v18h2V14h6v24c0 10-6 16-15 16-8 0-12-4-17-14l-6-10 5-3z"/></svg><span>Hand</span>' : `<b>×${game.s.inv[k]}</b><img src="${world.thumb(baseId(k))}" alt=""><span>${info(k).name}${k.includes('|') ? ' +' : ''}</span>`}</div>`).join(''); world.setHand(sel); }
-game.on('inv', drawHot);
+game.on('inv', drawHot); game.on('city', k => { world.city.show(k); ui.toast('Schau aus dem Fenster', 'good', 1800); }); world.city.sound = snd.city;
 
 // ---------- Zielen ----------
 const REACH = 3.2; let aim = {}, cab = null, hold = 0, holdOn = null, down = false, dragPort = false, heldSort = null, ringsDirty = true, moving = null, xT = 0, vT = 0, vId = null, combo = 0, comboT = 0, shake = 0;

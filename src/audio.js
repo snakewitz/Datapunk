@@ -1,5 +1,5 @@
 // Alle Klänge werden live erzeugt, keine Audiodateien.
-let ctx, master, music, timer; const vol = { all: 1, sfx: .6, music: .3, rain: .3, hum: .25 }; let out, rainG, humG;
+let ctx, master, music, timer; const vol = { all: 1, sfx: .6, music: .3, rain: .3, hum: .25 }; let out, rainG, humG, wetG;
 const SCALE = [0, 3, 5, 7, 10], hz = n => 220 * 2 ** (n / 12);
 export function start() {
   if (ctx) return ctx.resume(); ctx = new (window.AudioContext || window.webkitAudioContext)();
@@ -8,7 +8,7 @@ export function start() {
   music = ctx.createGain(); music.gain.value = vol.music; music.connect(comp);
   // Regen und Lüfterbrummen
   const buf = ctx.createBuffer(1, ctx.sampleRate * 3, ctx.sampleRate), d = buf.getChannelData(0); let l = 0; for (let i = 0; i < d.length; i++) { l = l * .96 + (Math.random() * 2 - 1) * .04; d[i] = l * 3; }
-  const n = ctx.createBufferSource(), ng = ctx.createGain(); n.buffer = buf; n.loop = true; ng.gain.value = 1; n.connect(ng); ng.connect(rainG); n.start();
+  const n = ctx.createBufferSource(), ng = ctx.createGain(); n.buffer = buf; n.loop = true; ng.gain.value = 1; n.connect(ng); ng.connect(rainG); n.start(); wetG = ng;
   for (const [f, a] of [[55, .5], [110.4, .28], [221, .07]]) { const o = ctx.createOscillator(), q = ctx.createGain(); o.type = 'triangle'; o.frequency.value = f; q.gain.value = a; o.connect(q); q.connect(humG); o.start(); } const hn = ctx.createBufferSource(), hf = ctx.createBiquadFilter(); hn.buffer = buf; hn.loop = true; hf.type = 'bandpass'; hf.frequency.value = 420; hn.connect(hf); hf.connect(humG); hn.start(.7);
   const chords = [[-24, -12, -5, 3], [-28, -16, -9, 0], [-21, -9, -2, 7], [-26, -14, -7, 3]]; let i = 0;
   const step = () => { if (ctx.state !== 'running') return; const t = ctx.currentTime; for (const c of chords[i++ % 4]) { const o = ctx.createOscillator(), f = ctx.createBiquadFilter(), g = ctx.createGain(); o.type = 'sawtooth'; o.frequency.value = hz(c); o.detune.value = Math.random() * 14 - 7; f.type = 'lowpass'; f.frequency.setValueAtTime(180, t); f.frequency.linearRampToValueAtTime(620, t + 4); f.frequency.linearRampToValueAtTime(180, t + 9); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.07, t + 3); g.gain.linearRampToValueAtTime(0, t + 10); o.connect(f); f.connect(g); g.connect(music); o.start(t); o.stop(t + 10.1); }
@@ -18,6 +18,15 @@ export function start() {
 let humLevel = 0;
 export function setVol(k, v) { vol[k] = v; if (!ctx) return; if (k === 'hum') return hum(humLevel); ({ all: out, sfx: master, music, rain: rainG })[k].gain.value = k === 'rain' ? v * .3 : v; }
 export function hum(n) { humLevel = n; if (ctx) humG.gain.setTargetAtTime(Math.min(1, n) * vol.hum * .22, ctx.currentTime, .6); } // Technik im Raum: lauter, je mehr läuft
+export function rain(v) { if (ctx) wetG.gain.setTargetAtTime(.12 + v * .88, ctx.currentTime, 1.5); } // Wetter vor dem Fenster
+// Ferne Klänge der Stadt laufen über den Regler „Regen und Stadt“
+function rumble(len, f0, f1, g, env) { const t = ctx.currentTime, b = ctx.createBuffer(1, ctx.sampleRate * len, ctx.sampleRate), d = b.getChannelData(0); let l = 0; for (let i = 0; i < d.length; i++) { l = l * .985 + (Math.random() * 2 - 1) * .015; d[i] = l * 9 * env(i / d.length); } const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), a = ctx.createGain(); s.buffer = b; f.type = 'lowpass'; f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(f1, t + len); a.gain.value = g; s.connect(f); f.connect(a); a.connect(rainG); s.start(t); }
+export function city(name, v = 1) {
+  if (!ctx) return; if (name === 'rain') return rain(v); const t = ctx.currentTime;
+  if (name === 'thunder') { const q = Math.random() * 6; rumble(5.5, 700 * v, 90, 5 * v, x => Math.min(1, x * 30) * (1 - x) ** 2 * (.55 + .45 * Math.sin(x * 22 + q) * Math.sin(x * 9))); }
+  if (name === 'train') rumble(9, 260, 420, 1.6, x => Math.sin(x * Math.PI) ** 3 * (.8 + .2 * Math.sin(x * 260)));
+  if (name === 'whale') [[196, 131, 0, 3.4], [147, 220, 3.1, 3], [165, 98, 6.6, 4.2]].forEach(([a, b, d, len]) => { for (const m of [1, 1.503, 2.004]) { const o = ctx.createOscillator(), g = ctx.createGain(), l = ctx.createOscillator(), lg = ctx.createGain(); o.type = 'sine'; o.frequency.setValueAtTime(a * m, t + d); o.frequency.exponentialRampToValueAtTime(b * m, t + d + len); l.frequency.value = 5; lg.gain.value = 3 * m; l.connect(lg); lg.connect(o.frequency); g.gain.setValueAtTime(0, t + d); g.gain.linearRampToValueAtTime(.32 / m ** 2, t + d + len * .35); g.gain.linearRampToValueAtTime(0, t + d + len); o.connect(g); g.connect(rainG); for (const q of [o, l]) { q.start(t + d); q.stop(t + d + len + .1); } } });
+}
 export function mute(m) { if (ctx) m ? ctx.suspend() : ctx.resume(); }
 function tone(f, len, type, g, t, out, to) { const o = ctx.createOscillator(), a = ctx.createGain(); o.type = type; o.frequency.setValueAtTime(f, t); if (to) o.frequency.exponentialRampToValueAtTime(to, t + len); a.gain.setValueAtTime(0, t); a.gain.linearRampToValueAtTime(g, t + .005); a.gain.exponentialRampToValueAtTime(.0001, t + len); o.connect(a); a.connect(out); o.start(t); o.stop(t + len + .02); }
 function noise(len, freq, g, t) { const b = ctx.createBuffer(1, ctx.sampleRate * len, ctx.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length) ** 2; const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), a = ctx.createGain(); s.buffer = b; f.type = 'bandpass'; f.frequency.value = freq; a.gain.value = g; s.connect(f); f.connect(a); a.connect(master); s.start(t); }

@@ -20,6 +20,8 @@ Dann `http://localhost:8080` öffnen.
 | `src/lab.js` | Testlabor: Szenen, Ereignisse und Schalter, Taste T im Spiel |
 | `src/world.js` | 3D-Welt (Three.js) |
 | `src/city.js` | Stadt vor dem Fenster: Hochhäuser, Werbung, Verkehr, Kanal, Regen |
+| `src/street.js` | Nachbarschaft vor dem Fenster: Häuser mit Zimmern, Neonschilder, Nudelbar, nasse Gasse |
+| `src/life.js` | Schwebebahn, Hologramm-Wal, Blitze |
 | `src/light.js` | Lampenkegel und Spiegelboden |
 | `src/main.js` | Steuerung, Zielen, Hauptschleife |
 | `src/ui.js` | Tablet, Kommandozentrale und Anzeigen |
