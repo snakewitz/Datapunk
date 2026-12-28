@@ -24,9 +24,9 @@ export class Field {
 const t = (f, i) => f.t.has(i);
 export const DIVE = { // Methoden für die Simulation. s.dive = { n Vorrat, t letzte Ladung, best tiefste Schicht }
   diveOpen() { return (this.s.stats.harvests || 0) >= 10 && this.s.level >= 2; },
-  diveSync() { const q = this.s.dive ||= { n: DIVES, t: this.s.stats.time, best: 0 }, T = this.s.stats.time; if (q.n >= DIVES) q.t = T; while (q.n < DIVES && T - q.t >= DIVET) { q.n++; q.t += DIVET; } return q; },
-  diveWait() { const q = this.diveSync(); return q.n >= DIVES ? 0 : Math.max(0, DIVET - (this.s.stats.time - q.t)); },
-  diveStart() { const q = this.diveSync(); if (!this.diveOpen() || q.n < 1) return false; if (q.n >= DIVES) q.t = this.s.stats.time; q.n--; return true; },
+  diveSync() { const M = this.diveMax, q = this.s.dive ||= { n: M, t: this.s.stats.time, best: 0 }, T = this.s.stats.time; if (q.n >= M) q.t = T; while (q.n < M && T - q.t >= DIVET) { q.n++; q.t += DIVET; } return q; },
+  diveWait() { const q = this.diveSync(); return q.n >= this.diveMax ? 0 : Math.max(0, DIVET - (this.s.stats.time - q.t)); },
+  diveStart() { const q = this.diveSync(); if (!this.diveOpen() || q.n < 1) return false; if (q.n >= this.diveMax) q.t = this.s.stats.time; q.n--; return true; },
   diveUnit(d) { return this.huntPay() * .2 * (1 + .3 * (d - 1)); }, // Wert eines Datenwürfels in Schicht d
   diveGift(d) { return { core: d % 3 === 0 ? Math.min(4, d / 3) : 0, crate: d % 5 === 0 ? 1 : 0 }; }, // Bonus für eine ganze Schicht
   // Auftauchen: alles behalten. Untergehen: die Hälfte vom Geld und den Kernen, Kisten sinken.

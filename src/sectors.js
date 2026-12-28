@@ -11,7 +11,7 @@ export const SECTORS = {
 export const MASTER = .08, STARS = 3; // jeder Stern gibt für immer mehr Erlös, drei Sterne je Sektor
 export const TOWN = { // Methoden für die Simulation
   sector() { return SECTORS[this.s.sector] || SECTORS.s7; },
-  mod(k) { return this.sector().m[k] ?? 1; },
+  mod(k) { return (this.sector().m[k] ?? 1) * (k === 'luck' && this.br('luck') ? 1.25 : 1); },
   mastered() { return Object.values(this.s.done || {}).reduce((a, b) => a + b, 0); },
   sectorOffers() { const s = this.s; if (!(s.next?.length === 3)) { const L = Object.keys(SECTORS).filter(k => k !== (s.sector || 's7') && k !== 's7'), st = k => s.done?.[k] || 0, min = Math.min(...L.map(st)), fresh = L.filter(k => st(k) === min), out = []; while (out.length < 3) { const P = (fresh.some(k => !out.includes(k)) ? fresh : L).filter(k => !out.includes(k)); out.push(P[Math.floor(this.rnd() * P.length)]); } s.next = out; } return s.next; },
 };

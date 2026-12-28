@@ -6,6 +6,7 @@ import { TOWN } from './sectors.js';
 import { DUEL, BOSSB } from './boss.js';
 import { CHAT } from './people.js';
 import { DIVE } from './mine.js';
+
 export { BOSSB };
 import { WALLART, SPRAYB } from './graffiti.js';
 export { SPRAYB };
@@ -25,7 +26,7 @@ export const DRONES = {
 };
 export const GROW = {
   ...ALBUM, ...HUNT, ...TOWN, ...WALLART, ...DUEL, ...CHAT, ...DIVE,
-  grow() { const s = this.s; s.cores ??= 0; s.skill ||= {}; s.drone ||= {}; s.rep ||= {}; s.ghostT ??= 160; s.courT ??= 280; s.stick ||= {}; s.hunt ||= []; s.done ||= {}; s.gal ||= {}; s.arts ||= []; s.peakC ??= s.cables.length; s.chat ||= {}; },
+  grow() { const s = this.s; s.cores ??= 0; s.skill ||= {}; s.drone ||= {}; s.rep ||= {}; s.ghostT ??= 160; s.courT ??= 280; s.stick ||= {}; s.hunt ||= []; s.done ||= {}; s.gal ||= {}; s.arts ||= []; s.peakC ??= s.cables.length; s.chat ||= {}; s.brain ||= {}; },
   skill(k) { return this.s.skill[k]?.l || 0; },
   skillNeed(k, l = this.skill(k)) { return Math.round(SKILLS[k].base * 1.24 ** l); },
   bonus(k) { return 1 + SKILLS[k].per * this.skill(k); },
@@ -33,7 +34,7 @@ export const GROW = {
     const q = this.s.skill[k] ||= { l: 0, x: 0 }; q.x += n * (this.friend('mika') ? 1.25 : 1); let up = 0; while (q.x >= this.skillNeed(k)) { q.x -= this.skillNeed(k); q.l++; up++; if (q.l % 5 === 0) this.addCores(2); }
     if (up) this.emit('skill', { k, l: q.l, name: SKILLS[k].name, core: q.l % 5 === 0 }); return up;
   },
-  sRank() { this.addCores(1); this.s.stats.srank = (this.s.stats.srank || 0) + 1; },
+  sRank() { this.addCores(1 + this.br('gold')); this.s.stats.srank = (this.s.stats.srank || 0) + 1; },
   addCores(n) { this.s.cores += n; this.emit('cores', n); },
   // Drohnen
   droneLv(k) { return this.s.drone[k] || 0; },
@@ -77,7 +78,7 @@ export const GROW = {
   petCat() { if (!this.ready('cat', 150)) return 0; const v = Math.round(this.huntPay() * .4); this.earn(v); return v; },
   botGift() { if (!this.ready('bot', 280)) return null; const q = this.rnd() < .5 ? ['bridge', 1] : ['tray', 2]; this.give(...q); return { k: q[0], n: q[1] }; },
   // Nachtschicht: solange das Spiel zu ist, läuft alles gedrosselt weiter, höchstens vier Stunden
-  awayPay(sec) { if (!(sec > 300)) return 0; this.update(0); return Math.round((this.gross || 0) * Math.min(sec, 14400) * (.08 + .01 * this.droneLv('bee'))); },
+  awayPay(sec) { if (!(sec > 300)) return 0; this.update(0); return Math.round((this.gross || 0) * Math.min(sec, this.br('night') ? 43200 : 14400) * (this.br('night') ? 2 : 1) * (.08 + .01 * this.droneLv('bee'))); },
   // Kurierdrohne: lässt ein Paket mit Teilen, Geld und manchmal Kernen da
   courierTick(dt) { const s = this.s; if (this.ghostOn || this.courierOn || this.busy || s.stats.harvests < 12) return; s.courT -= dt * this.mod('luck'); if (s.courT <= 0) this.callCourier(); },
   callCourier() { this.courierOn = true; this.s.courT = 330 + this.rnd() * 260; this.emit('courier'); return true; },
