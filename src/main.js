@@ -43,7 +43,7 @@ function drawHot() { const b = bar(); if (!b.includes(sel)) sel = 'hand'; const 
 game.on('inv', drawHot);
 
 // ---------- Zielen ----------
-const REACH = 3.2; let aim = {}, cab = null, hold = 0, holdOn = null, down = false, dragPort = false, heldSort = null, ringsDirty = true, xT = 0, vT = 0, vId = null, combo = 0, comboT = 0, shake = 0;
+const REACH = 3.2; let aim = {}, cab = null, hold = 0, holdOn = null, down = false, dragPort = false, heldSort = null, ringsDirty = true, moving = null, xT = 0, vT = 0, vId = null, combo = 0, comboT = 0, shake = 0;
 function rayBox(o, d, b) { let t0 = -1e9, t1 = 1e9, ax = 0; const O = [o.x, o.y, o.z], D = [d.x, d.y, d.z]; for (let i = 0; i < 3; i++) { if (Math.abs(D[i]) < 1e-8) { if (O[i] < b[i] || O[i] > b[i + 3]) return null; continue; } let a = (b[i] - O[i]) / D[i], c = (b[i + 3] - O[i]) / D[i]; if (a > c) [a, c] = [c, a]; if (a > t0) { t0 = a; ax = i; } t1 = Math.min(t1, c); } if (t0 > t1 || t0 < 0) return null; const n = [0, 0, 0]; n[ax] = -Math.sign(D[ax]); return { t: t0, n }; }
 const entBox = e => { const b = boundsOf(e); return [b.x0 * G, 0, b.z0 * G, b.x1 * G, b.y1 * G, b.z1 * G]; };
 const STATIC = [{ k: 'term', b: [.3, 0, 0, 1.9, 1.56, .78] }, { k: 'table', b: [TABLE.x0, 0, TABLE.z0, TABLE.x1, TABLE.y, TABLE.z1] }];
@@ -69,7 +69,7 @@ function snap(a) { // Blickpunkt auf das Kabelraster legen
 
 // ---------- Kabel ----------
 function startCable(p) { cab = { port: p, pts: [p.g], cur: p.g, prev: null, alt: 0, color: opts['col_' + p.type] || 0, stack: [] }; ringsDirty = true; S('bend'); }
-function cancel() { cab = null; world.setPreview(null); world.dot.visible = false; ringsDirty = true; }
+function cancel() { cab = null; moving = null; world.setPreview(null); world.dot.visible = false; ringsDirty = true; }
 function planCable() {
   const end = aim.port, s = end ? { g: end.g } : snap(aim), k = s ? s.g + '|' + (end?.key || '') + '|' + cab.alt + '|' + cab.cur + '|' + keys.ShiftLeft : ''; if (k === cab.k) return; cab.k = k; cab.plan = null; if (!s) { world.setPreview(cab.pts.length > 1 ? cab.pts : null, cab.port.type, '#9fb4bb'); return; }
   let g = s.g; const kA = cab.port.key, kB = end?.key;
@@ -100,7 +100,7 @@ function harvest(d) {
   for (const x of list) if (game.canHarvest(x)) { v += game.harvest(x, combo); world.burst(devPos(x), '#ffe14d', 9, .7); } if (v) { S('harvest', combo); combo++; comboT = 1.6; ui.float('+' + cr(Math.max(1, v)) + (combo > 2 ? '  ×' + combo : ''), combo > 5); }
 }
 function press() {
-  down = true; aim = look(); if (cab) return clickCable(); const P = plan();
+  down = true; aim = look(); if (cab) return clickCable(); if (moving) { down = false; return drop(); } const P = plan();
   if (P) { if (!P.ok) { S('bad'); if (P.type === 'part' && isServer(P.dev)) ui.toast(game.install(P.dev, sel).err || '', 'bad'); if (P.type === 'sort') ui.toast('Erst den Tisch leer sortieren.', 'bad'); return; }
     if (P.type === 'place') { game.place(sel, P.cx, P.cz, rot); S('place'); world.burst(P.ghost.pos.clone().setY(.1), '#9fdcf0', 20, .8); } if (P.type === 'mount') { game.mount(aim.e, sel, P.slot); S('mount'); }
     if (P.type === 'part') { const on = onCount(); game.install(P.dev, sel); S('mount'); world.burst(devPos(P.dev), '#3dff9e', 10, .5); if (onCount() > on) S('online'); } if (P.type === 'sort') { game.startSort(sel); S('place'); sel = 'hand'; } drawHot(); save(); return; }
@@ -116,9 +116,19 @@ function dismantle(full) {
   if (aim.dev) game.unmount(aim.dev); else if (aim.e) game.removeEnt(aim.e); else return false; S('unplug'); S('mount'); save(); return true;
 }
 
+// F: Gerät im Rack greifen, F oder Klick setzt es ab. Besetzter Platz heißt tauschen.
+function moveTarget() { if (!moving || !aim.reach || aim.kind !== 'rack' || !aim.front) return null; const d = moving, e = aim.e, u = info(d.item).u, o = aim.dev, s = o ? o.slot : Math.max(0, Math.min(RACK_U - u, aim.slot - aim.slot % 2)); return { e, slot: s, o: o === d ? null : o, self: o === d, ok: o === d || (o ? info(o.item).u === u : game.slotFree(e, s, u)), ghost: { ...devBox(e, s, u), ok: true } }; }
+function grab() {
+  if (moving) return drop(); if (cab || heldSort != null || !aim.reach || !aim.dev) return; if (sel !== 'hand') select('hand'); moving = aim.dev; S('unplug');
+}
+function drop() {
+  const t = moveTarget(), d = moving; if (!t) return S('bad'); if (t.self) { moving = null; return S('tick'); } const on = onCount(), r = t.ok && game.moveDev(d, t.e, t.slot); if (!r) return S('bad');
+  moving = null; S('mount'); world.burst(devPos(d), '#12dfff', 18, .7); if (r.swapped) { world.burst(devPos(r.swapped), '#ff2f6d', 18, .7); ui.float('Getauscht'); } if (onCount() > on) S('online'); save();
+}
+
 // V halten: verkauft das Teil in der Hand oder das anvisierte (Kabel werden erstattet)
 function sellTarget() {
-  if (cab || heldSort != null) return null; if (sel !== 'hand') { const v = game.sellValue(sel); return v ? { id: sel, k: sel, v, t: .4, pos: null } : null; }
+  if (cab || moving || heldSort != null) return null; if (sel !== 'hand') { const v = game.sellValue(sel); return v ? { id: sel, k: sel, v, t: .4, pos: null } : null; }
   if (!aim.reach || aim.port || aim.cable) return null; const d = aim.dev, e = aim.e; if (!d && !e) return null; if (!d && e.devs?.length) return { id: e.id, no: 'Erst das Rack leer räumen.' };
   const k = d ? game.packed(d) : e.item || e.kind; return { id: (d || e).id, k, v: game.sellValue(k), t: .8, d, e: d ? null : e };
 }
@@ -135,6 +145,7 @@ function rules(q) { // Die drei Kabelregeln im Klartext, mit Tipp bei jedem verl
   return starRow(q.stars) + R.map(([a, b], i) => q.ok[i] ? `<span class="rule ok">✓ ${a}</span>` : `<span class="rule bad">✗ ${b}</span>`).join('');
 }
 function tip() {
+  if (moving) { const t = moveTarget(); return `<b>${info(moving.item).name}</b>` + (!t ? '<em>Auf einen Platz im Rack zeigen</em>' : t.self ? '<em>Hier war es schon</em>' : t.o ? `<span class="ok">Tauschen mit ${info(t.o.item).name}</span>` : '<span class="ok">Hierher verschieben</span>'); }
   if (cab) { const p = cab.plan; if (!p) return `<b>${CABLE[cab.port.type].name}</b><em>Auf Rack, Wand, Boden oder Trasse zeigen</em>`; return rules(p.q) + `<em>${p.q.len.toFixed(1).replace('.', ',')} m, ${cr(Math.max(1, Math.ceil(p.q.len * CABLE_COST)))}</em>`; }
   if (aim.item || aim.bin != null) return ''; if (aim.mess) return `<b>${['Müllsäcke', 'Alte Kartons', 'Kabelsalat', 'Kaputter Rechner', 'Nudelreste'][aim.mess.t]}</b><em>Maus gedrückt halten</em>`; if (!aim.reach && !aim.port) return '';
   if (aim.port) { const p = aim.port, c = game.used.get(p.key); return `<b>${CABLE[p.type].name}-${p.io === 'out' ? 'Ausgang' : 'Eingang'}</b>` + (c ? `<em>Belegt, ${starTxt(c.q.stars)}\nKlick zum Umstecken</em>` : `<em>Klick, um ein Kabel zu ziehen</em>`); }
@@ -148,8 +159,8 @@ function tip() {
   if (aim.kind === 'term') return '<b>Terminal</b><em>Klick zum Öffnen</em>'; if (aim.kind === 'deko' && aim.e) return `<b>${info(aim.e.item).name}</b><em>Lohn +${3 * game.styles()} %</em>`; if (aim.kind === 'table') return game.s.sort ? '' : '<b>Sortiertisch</b><em>Kiste in die Hand nehmen und hier ausleeren</em>'; return '';
 }
 const sellHint = k => { const q = sellTarget(); return q?.v ? k('V halten', 'Verkaufen +' + cr(q.v)) : ''; };
-function keysHint() { const k = (a, b) => `<span><kbd>${a}</kbd>${b}</span>`; if (cab) return k('Klick', 'Punkt setzen') + k('R', 'Weg wechseln') + k('C', 'Farbe') + k('Shift', 'ohne Magnet') + k('Rechtsklick', 'zurück'); if (heldSort != null || game.s.sort && aim.kind === 'table') return k('Klick', heldSort != null ? 'in die passende Kiste' : 'Teil greifen'); if (sel !== 'hand') { const t = info(sel); return (sel === 'rack' || t.kind === 'chiller' || t.kind === 'gen' || t.kind === 'deko' ? k('R', 'Drehen') : '') + k('Klick', t.part ? 'in Server einbauen' : t.u ? 'ins Rack schieben' : t.cat === 'job' || sel === 'scrap' ? 'am Sortiertisch ausleeren' : 'Aufstellen') + sellHint(k) + k('Q', 'Hand'); }
-  if (aim.cable) return k('X', 'Kabel entfernen') + k('C', 'Umfärben'); if (aim.dev && aim.reach) return (isServer(aim.dev) ? k('Maus halten', 'Daten ernten') : '') + k('X halten', 'Ausbauen') + sellHint(k); if (aim.e && aim.reach) return (aim.kind === 'gen' && info(aim.e.item).care ? k('Maus halten', info(aim.e.item).care) : '') + k('X halten', 'Komplett abbauen') + sellHint(k); return k('Tab', 'Terminal') + k('Mausrad', 'Gepäck') + k('Rechtsklick', 'Zoom'); }
+function keysHint() { const k = (a, b) => `<span><kbd>${a}</kbd>${b}</span>`; if (moving) return k('Klick', moveTarget()?.o ? 'Tauschen' : 'Absetzen') + k('Rechtsklick', 'Abbrechen'); if (cab) return k('Klick', 'Punkt setzen') + k('R', 'Weg wechseln') + k('C', 'Farbe') + k('Shift', 'ohne Magnet') + k('Rechtsklick', 'zurück'); if (heldSort != null || game.s.sort && aim.kind === 'table') return k('Klick', heldSort != null ? 'in die passende Kiste' : 'Teil greifen'); if (sel !== 'hand') { const t = info(sel); return (sel === 'rack' || t.kind === 'chiller' || t.kind === 'gen' || t.kind === 'deko' ? k('R', 'Drehen') : '') + k('Klick', t.part ? 'in Server einbauen' : t.u ? 'ins Rack schieben' : t.cat === 'job' || sel === 'scrap' ? 'am Sortiertisch ausleeren' : 'Aufstellen') + sellHint(k) + k('Q', 'Hand'); }
+  if (aim.cable) return k('X', 'Kabel entfernen') + k('C', 'Umfärben'); if (aim.dev && aim.reach) return (isServer(aim.dev) ? k('Maus halten', 'Daten ernten') : '') + k('F', 'Verschieben') + k('X halten', 'Ausbauen') + sellHint(k); if (aim.e && aim.reach) return (aim.kind === 'gen' && info(aim.e.item).care ? k('Maus halten', info(aim.e.item).care) : '') + k('X halten', 'Komplett abbauen') + sellHint(k); return k('Tab', 'Terminal') + k('Mausrad', 'Gepäck') + k('Rechtsklick', 'Zoom'); }
 function waypoint() { // Wo spielt die aktuelle Quest?
   const s = game.s, q = game.quest, m = q.m, r = s.ents.filter(e => e.kind === 'rack'), mid = (e, y) => { const [x, z] = centerOf(e); return V(x * G, y, z * G); }, near = L => L.sort((a, b) => a.distanceTo(pl.p) - b.distanceTo(pl.p))[0] || null, gen = () => near(game.gens.map(e => mid(e, info(e.item).h + .3))), upl = V(4.2, 2.1, .15);
   if (cab) return cab.port.io === 'out' || cab.port.type === 'cool' || cab.port.role === 'dist' || q.id === 'two' ? null : cab.port.type === 'power' ? gen() : upl;
@@ -172,7 +183,7 @@ $('opt').onclick = () => { $('title').hidden = true; paused = false; openTerm('s
 function closeTerm() { ui.close(); resume(); }
 $('go').onclick = resume; document.addEventListener('pointerlockchange', () => { if (document.pointerLockElement) { everLocked = true; lockAsked = -1e9; if (!playing) document.exitPointerLock(); } else if (playing) pause(); });
 addEventListener('mousemove', e => { if (!playing) return; const k = .0021 * opts.sens * cam.fov / opts.fov; if (Math.abs(e.movementX) > 400 || Math.abs(e.movementY) > 400) return; pl.yaw -= e.movementX * k; pl.pitch = Math.max(-1.5, Math.min(1.5, pl.pitch - e.movementY * k * (opts.inv ? -1 : 1))); });
-$('c').addEventListener('mousedown', e => { if (!playing) return; if (!document.pointerLockElement) { lock(); if (everLocked) return; } if (e.button === 0) press(); if (e.button === 2) { if (cab) { const s = cab.stack.pop(); if (s) { Object.assign(cab, s, { k: '', alt: 0 }); S('tick'); } else { cancel(); S('unplug'); } } else keys.zoom = true; } });
+$('c').addEventListener('mousedown', e => { if (!playing) return; if (!document.pointerLockElement) { lock(); if (everLocked) return; } if (e.button === 0) press(); if (e.button === 2) { if (moving) { moving = null; S('tick'); } else if (cab) { const s = cab.stack.pop(); if (s) { Object.assign(cab, s, { k: '', alt: 0 }); S('tick'); } else { cancel(); S('unplug'); } } else keys.zoom = true; } });
 addEventListener('mouseup', e => { if (e.button === 0) release(); if (e.button === 2) keys.zoom = false; }); addEventListener('contextmenu', e => { if (e.target.id !== 'sv') e.preventDefault(); });
 addEventListener('wheel', e => { if (!playing) return; const b = bar(), i = b.indexOf(sel); select(b[(i + Math.sign(e.deltaY) + b.length) % b.length]); }, { passive: true });
 addEventListener('keydown', e => {
@@ -183,7 +194,8 @@ addEventListener('keydown', e => {
   if (!playing || e.ctrlKey || e.metaKey) return; if (!document.pointerLockElement && !e.repeat) lock(); if (!e.repeat) keys[e.code] = true; else return; if (/^(Space|Arrow)/.test(e.code)) e.preventDefault();
   if (/^Digit[1-9]$/.test(e.code)) { const b = bar(), from = Math.max(0, Math.min(b.indexOf(sel) - 4, b.length - 9)), k = b[from + +e.code[5] - 1]; if (k) select(k); } if (e.code === 'KeyQ') select('hand'); if (e.code === 'KeyR') { if (cab) { cab.alt++; cab.k = ''; } else rot = (rot + 1) % 4; S('tick'); } if (e.code === 'KeyE') { press(); down = false; }
   if (e.code === 'KeyC') { const n = 4; if (cab) { cab.color = (cab.color + 1) % n; opts['col_' + cab.port.type] = cab.color; localStorage.setItem(OKEY, JSON.stringify(opts)); ui.toast(`<span style="color:${CABLE[cab.port.type].colors[cab.color]}">Kabelfarbe ${cab.color + 1}</span>`, '', 1200); } else if (aim.cable) { aim.cable.color = (aim.cable.color + 1) % n; world.slow = 1; } S('tick'); }
-  if (e.code === 'KeyX') { xT = 0; keys.xDone = dismantle(false); }
+  if (e.code === 'KeyF') { aim = look(); grab(); }
+  if (e.code === 'KeyX') { moving = null; xT = 0; keys.xDone = dismantle(false); }
 });
 addEventListener('keyup', e => { keys[e.code] = false; if (e.code === 'Escape' && escArmed) { escArmed = false; if (ui.isOpen) closeTerm(); else if (paused) resume(); else if (playing) pause(); } }); addEventListener('blur', () => { for (const k in keys) keys[k] = false; down = false; }); addEventListener('resize', () => world.resize()); addEventListener('beforeunload', save); document.addEventListener('visibilitychange', () => { if (document.hidden) save(); snd.mute(document.hidden); });
 
@@ -204,7 +216,7 @@ function frame(now) {
   requestAnimationFrame(frame); const dt = Math.max(0, Math.min(.1, (now - last) / 1000)); last = now; T += dt; const active = playing || ui.isOpen;
   if (active) { simT += dt; while (simT >= .25) { simT -= .25; for (let i = game.s.lab?.speed || 1; i--;) { game.tick(.25); labTick(game); } } if ((saveT += dt) > 10) { saveT = 0; save(); } }
   if (playing) {
-    move(dt); aim = look(); if (cab) planCable(); const P = cab ? null : plan(); world.setGhost(P?.ghost); const hot = P?.type === 'part' ? P.dev : sel === 'hand' && !cab && aim.reach && !aim.port && !aim.cable && aim.dev; world.setHL(hot ? devBox(game.dev.get(hot.id).e, hot.slot, info(hot.item).u) : aim.bin != null && heldSort != null ? { pos: V(BINS[aim.bin].x, 1, BINS[aim.bin].z), size: V(.42, .22, .52) } : aim.item ? { pos: sortPos(aim.item), size: V(.15, .08, .15) } : null, P?.type === 'part' && !P.ok ? '#ff5367' : '#ffe14d');
+    move(dt); aim = look(); if (cab) planCable(); if (moving && !game.dev.has(moving.id)) moving = null; const P = cab || moving ? null : plan(), mt = moveTarget(); world.setGhost(mt && !mt.self ? { ...mt.ghost, ok: mt.ok } : P?.ghost); const hot = moving ? moving : P?.type === 'part' ? P.dev : sel === 'hand' && !cab && aim.reach && !aim.port && !aim.cable && aim.dev; world.setHL(hot ? devBox(game.dev.get(hot.id).e, hot.slot, info(hot.item).u) : aim.bin != null && heldSort != null ? { pos: V(BINS[aim.bin].x, 1, BINS[aim.bin].z), size: V(.42, .22, .52) } : aim.item ? { pos: sortPos(aim.item), size: V(.15, .08, .15) } : null, moving ? '#12dfff' : P?.type === 'part' && !P.ok ? '#ff5367' : '#ffe14d');
     const ring = cab ? game.ports.filter(p => game.compatible(cab.port, p)) : aim.port ? [aim.port] : [], rk = (cab ? 'c' : 'h') + (aim.port?.key || '') + ring.length; if (ringsDirty || rk !== world.rk) { world.rk = rk; ringsDirty = false; world.setRings(ring, aim.port); }
     wayMark();
     // Halten: reparieren oder ernten
@@ -216,5 +228,5 @@ function frame(now) {
   } else { if (ui.isOpen && (hudT -= dt) <= 0) { hudT = .5; ui.live(); } if (!ui.isOpen && !saved && !frame.played) { cam.position.set(5.9 + Math.sin(T * .12) * .3, 1.6, 5.1); cam.rotation.set(-.03, 1.32 + Math.sin(T * .1) * .06, 0); } }
   ui.roll(dt); if (playing) frame.played = true; if (!ui.isOpen) world.update(dt, T); // das Terminal deckt alles ab
 }
-$('help').innerHTML = [['W A S D', 'Laufen, Shift rennt'], ['Maus', 'Umsehen, Klick benutzt, Rechtsklick zoomt'], ['Halten', 'Über Server streichen und Daten ernten'], ['Mausrad', 'Gepäck durchschalten, Q leert die Hand'], ['Tab', 'Terminal: kaufen, Aufträge, Ausbau'], ['R / C / X', 'Drehen, Kabelfarbe, Abbauen'], ['V halten', 'Teil verkaufen für 60 %'], ['T', 'Testmenü'], ['Esc', 'Pause öffnen und schließen, Terminal schließen']].map(([a, b]) => `<dt><kbd>${a}</kbd></dt><dd>${b}</dd>`).join('');
+$('help').innerHTML = [['W A S D', 'Laufen, Shift rennt'], ['Maus', 'Umsehen, Klick benutzt, Rechtsklick zoomt'], ['Halten', 'Über Server streichen und Daten ernten'], ['Mausrad', 'Gepäck durchschalten, Q leert die Hand'], ['Tab', 'Terminal: kaufen, Aufträge, Ausbau'], ['R / C / X', 'Drehen, Kabelfarbe, Abbauen'], ['F', 'Gerät im Rack verschieben oder tauschen'], ['V halten', 'Teil verkaufen für 60 %'], ['T', 'Testmenü'], ['Esc', 'Pause öffnen und schließen, Terminal schließen']].map(([a, b]) => `<dt><kbd>${a}</kbd></dt><dd>${b}</dd>`).join('');
 move(0); applyOpts(); drawHot(); ui.hud(); ui.roll(.01); if (game.migrated) ui.say('<b>Neu: eigener Strom</b>Der Wandkasten ist weg. Stromquellen und Lieferungen liegen im Gepäck.', 'lvl', 9000); $('go').textContent = saved ? 'Weiterspielen' : 'Spiel starten'; window.datapunk = { game, world, pl, get aim() { return aim; }, get cab() { return cab; } }; requestAnimationFrame(frame);

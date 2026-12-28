@@ -198,6 +198,20 @@ export class Game {
     const { e } = this.dev.get(d.id); this.removeCables(this.cablesOf(d.id), true); this.give(this.packed(d));
     e.devs = e.devs.filter(x => x !== d); if (!quiet) { this.rebuild(); this.emit('ent', e); this.emit('cables'); }
   }
+  // Gerät im Rack verschieben oder mit dem am Ziel tauschen. Gleichartige Geräte: Kabel bleiben am Platz. Sonst ziehen sie im selben Rack mit.
+  moveDev(d, to, slot) {
+    const from = this.dev.get(d.id)?.e, u = info(d.item).u; if (!from || !to?.devs) return null; const o = to.devs.find(q => slot < q.slot + info(q.item).u && q.slot < slot + u); if (o === d) return null;
+    if (o ? info(o.item).u !== u : !this.slotFree(to, slot, u)) return null; const kind = q => isServer(q) ? 'srv' : info(q.item).kind, old = d.slot, same = o && kind(o) === kind(d), uid = k => +k.split(':')[0];
+    const dy = new Map([[d.id, ((o ? o.slot : slot) - old) * U]]); if (o) dy.set(o.id, (old - o.slot) * U);
+    if (same) { const sw = k => uid(k) === d.id ? k.replace(d.id, o.id) : uid(k) === o.id ? k.replace(o.id, d.id) : k; for (const c of this.s.cables) { c.a = sw(c.a); c.b = sw(c.b); } }
+    else if (from !== to) this.removeCables(this.s.cables.filter(c => dy.has(uid(c.a)) || dy.has(uid(c.b))), true);
+    else this.s.cables = this.s.cables.map(c => { const A = dy.get(uid(c.a)) || 0, B = dy.get(uid(c.b)) || 0; if (!A && !B) return c; let pts = c.pts.map(p => p.slice());
+      for (const [end, v] of [[0, A], [1, B]]) { if (!v) continue; if (end) pts.reverse(); const y = pts[0][1], n = pts.findIndex(p => p[1] !== y);
+        if (n < 0) { const p = pts[0].slice(); p[1] += v; pts = this.routes(null, p, pts.at(-1), c.type, c.a, c.b)[0].pts.map(p => p.slice()); } else for (let i = 0; i < n; i++) pts[i][1] += v; if (end) pts.reverse(); }
+      return { ...c, id: this.id(), pts: Game.simplify(pts) }; });
+    from.devs = from.devs.filter(x => x !== d); if (o) { to.devs = to.devs.filter(x => x !== o); d.slot = o.slot; o.slot = old; from.devs.push(o); } else d.slot = slot; to.devs.push(d);
+    this.rebuild(); this.emit('ent', from); if (to !== from) this.emit('ent', to); this.emit('cables'); return { swapped: o || null };
+  }
   removeEnt(e) {
     if (e.kind === 'rack') for (const d of [...e.devs]) this.unmount(d, true);
     this.removeCables(this.cablesOf(e.id), true); this.give(e.item || e.kind); this.s.ents = this.s.ents.filter(x => x !== e);
