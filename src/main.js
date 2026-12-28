@@ -19,6 +19,7 @@ import { ART, SPRAYB } from './graffiti.js';
 import { BOSSB } from './boss.js';
 import * as snd from './audio.js';
 import { SCENES, ACTIONS, WEATHER, labTick } from './lab.js';
+import { practice } from './minis.js';
 import { VERSION, G, CELL, U, RACK_U, RACK_BASE, RACK_H, ITEMS, CABLE, CABLE_COST } from './data.js';
 
 const KEY = 'datapunk.save', BACK = 'datapunk.backup', OKEY = 'datapunk.opts', V = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -31,10 +32,11 @@ const pl = { p: V(3.6, 1.66, 4.6), yaw: 0, pitch: -.06, bob: 0, low: false, duck
 const save = () => { game.s.at = Date.now(); if (!noSave) localStorage.setItem(KEY, JSON.stringify(game.s, (k, v) => k === 'q' ? undefined : v)); };
 const applyOpts = () => { cam.fov = opts.fov; world.quality = opts.quality; world.refl = opts.refl; world.city.flashK = opts.flash ? 1 : .12; world.resize(); for (const k of ['all', 'sfx', 'music', 'rain', 'hum']) snd.setVol(k, opts[k]); snd.station(opts.station || 0); document.documentElement.style.setProperty('--hs', opts.hud); world.grade.enabled = !!opts.fx; };
 
-const labReset = () => { cancel(); if (courier.on) courier.stop(); pl.low = false; sg.leave(); fx.leave(true); pl.p.set(3.6, 1.66, 4.6); pl.yaw = 0; relook(); world.syncAll(); sel = 'hand'; drawHot(); ui.fresh(); save(); };
+const labReset = () => { cancel(); if (courier.on) courier.stop(); pl.low = false; sg.leave(true); fx.leave(true); pl.p.set(3.6, 1.66, 4.6); pl.yaw = 0; relook(); world.syncAll(); sel = 'hand'; drawHot(); ui.fresh(); save(); };
 const ui = new UI(game, { opts, canBack: () => !!game.s.lab?.scene && !!read(BACK), lab(a, k, v) { game.s.lab ||= {};
     if (a === 'scene') { const lab = game.s.lab; if (!lab.scene) { save(); localStorage.setItem(BACK, localStorage.getItem(KEY)); } game.s = SCENES[k][2](); game.s.lab = { ...lab, scene: 1 }; // eigener Stand wird vor der ersten Szene gesichert
       game.rebuild(); if (!game.s.offers.length) game.rollOffers(); labReset(); closeTerm(); ui.say(`<b>${SCENES[k][0]}</b>${SCENES[k][1]}`, 'lvl', 2200); return true; }
+    if (a === 'mlv') { game.s.lab.mlv = k; return true; } if (a === 'mini') { tryMini(k.slice(2)); return true; }
     if (a === 'back') { const r = read(BACK); if (!r) return 'Es gibt keinen gesicherten Stand.'; game.s = new Game(r).s; game.rebuild(); labReset(); closeTerm(); ui.say('<b>Willkommen zurück</b>Dein eigener Stand ist wieder da', 'lvl', 2200); return true; }
     if (a === 'speed') { game.s.lab.speed = +k; return true; } if (a === 'wx') { game.s.lab.wx = WEATHER.find(w => w[0] === k)[1]; world.look(game.s.lab); return true; } if (a === 'look') { game.s.lab[k] = v; world.look(game.s.lab); return true; } if (a === 'sw') { const o = game.s.lab; o[k] = o[k] ? 0 : 1; labTick(game); return true; } if (a === 'quest') { game.s.quest = +k; game.questT = -3; return true; }
     for (const G of Object.values(ACTIONS)) if (G[k]) { const r = G[k][1](game); save(); return r; } }, look(t) { relook(t); fresh = t; }, sound: snd.play, img: k => world.thumb(baseId(k)), spin: (k, a) => world.photo(baseId(k), a), close: () => closeTerm(), light: () => world.applyLight(), firm: () => { world.drawSign(); world.scrTm = 0; }, find(id) { marked = id; closeTerm(); ui.toast('Der gelbe Marker führt dich hin', 'good', 2200); }, place(k) { closeTerm(); select(k); }, setting(k, v, el) { opts[k] = v; localStorage.setItem(OKEY, JSON.stringify(opts)); applyOpts(); },
@@ -181,6 +183,7 @@ function tellDex(ok) { if (!ok || game.s.seen.hi) return; game.s.seen.hi = 1; ui
 game.on('level', l => tellDex(l.level > 1));
 let routeId = 0; function route(id) { if (!game.s.jobs.some(j => j.id === id && j.type === 'route')) return false; ui.close?.(); resume(); down = false; stand(); routeId = id; fx.open(0, 'route'); return true; }
 function dive() { if (!game.diveStart()) return false; ui.close?.(); resume(); down = false; stand(); fx.open(0, 'mine'); return true; }
+function tryMini(k) { const y = $('tmain').scrollTop, back = () => { escArmed = false; openTerm('lab'); $('tmain').scrollTop = y; }, g = practice(game, game.s.lab?.mlv); cancel(); ui.close?.(); resume(); down = false; stand(); if (k === 'sort') sg.practice(g, back); else fx.open(0, k, { game: g, back }); }
 function duel() { ui.close?.(); resume(); down = false; stand(); fx.open(0, 'boss'); }
 game.on('boss', B => { S('alert'); ui.say(`<b>${B.n} fordert dich heraus</b>Tablet, Aufträge, Endgegner`, 'bad', 3600); if (ui.isOpen) ui.render(true); });
 function openCrate() { down = false; if (!game.s.inv.crate) return; stand(); if (opts.mini) return fx.open(0, 'crate'); const L = game.openCrate(1); S('jackpot'); bang(aim.p, 'AUFGEKNACKT!', '', 'gold sm'); ui.say(`<b>Beute</b>${L.map(q => q.v ? cr(q.v) : q.core ? q.core + ' ◈' : (q.n > 1 ? q.n + ' × ' : '') + itemName(q.k)).join(', ')}`, 'good', 3600); drawHot(); save(); }
@@ -275,8 +278,8 @@ let lockAsked = -1e9; // nie zwei Anfragen gleichzeitig
 const lock = () => { if (document.pointerLockElement || performance.now() - lockAsked < 800) return; lockAsked = performance.now(); try { const p = $('c').requestPointerLock(); p?.catch?.(() => { lockAsked = -1e9; }); } catch { lockAsked = -1e9; } };
 document.addEventListener('pointerlockerror', () => { lockAsked = -1e9; });
 function resume() { snd.start(); $('title').hidden = true; $('hud').hidden = false; playing = true; paused = false; lock(); payNight(); }
-function pause() { if (!playing) return; stand(); shot.leave(); sg.leave(); fx.leave(true); playing = false; down = false; for (const k in keys) keys[k] = false; if (ui.isOpen) return; paused = true; pausedAt = performance.now(); document.exitPointerLock?.(); $('title').hidden = false; $('hud').hidden = true; $('go').textContent = 'Weiterspielen'; $('ttxt').textContent = 'Pause. Dein Spielstand ist gesichert.'; save(); }
-function openTerm(t) { cancel(); stand(); shot.leave(); sg.leave(); fx.leave(true); playing = false; down = false; for (const k in keys) keys[k] = false; ui.open(t); $('hud').hidden = true; document.exitPointerLock?.(); S('tick'); }
+function pause() { if (!playing) return; stand(); shot.leave(); sg.leave(true); fx.leave(true); playing = false; down = false; for (const k in keys) keys[k] = false; if (ui.isOpen) return; paused = true; pausedAt = performance.now(); document.exitPointerLock?.(); $('title').hidden = false; $('hud').hidden = true; $('go').textContent = 'Weiterspielen'; $('ttxt').textContent = 'Pause. Dein Spielstand ist gesichert.'; save(); }
+function openTerm(t) { cancel(); stand(); shot.leave(); sg.leave(true); fx.leave(true); playing = false; down = false; for (const k in keys) keys[k] = false; ui.open(t); $('hud').hidden = true; document.exitPointerLock?.(); S('tick'); }
 const openLab = () => { $('title').hidden = true; paused = false; openTerm('lab'); }; $('mode').onclick = openLab; const openChat = () => { ui.who = Object.keys(game.s.chat).find(k => game.s.chat[k].new) || ui.who; openTerm('chat'); }; labTick(game);
 $('opt').onclick = () => { $('title').hidden = true; paused = false; openTerm('set'); };
 let fresh = ''; // was in der Werkstatt neu angebracht wurde: beim Schließen einmal vorführen

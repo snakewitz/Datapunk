@@ -33,6 +33,7 @@ Dann `http://localhost:8080` öffnen.
 | `src/brain.js`, `src/brainview.js` | Chromhirn: dauerhafte Fähigkeiten für Chrom |
 | `src/look.js`, `src/skin.js` | Werkstatt: Aussehen für Kabel, Racks und Hand |
 | `src/route.js`, `src/routegame.js` | Netzknacker: Leitungsrätsel für Aufträge |
+| `src/minis.js` | Alle Minispiele zum Üben im Testmenü, Test: `tests/e2e/minis.cjs` |
 | `src/rent.js`, `src/sign.js` | Mieter: Wünsche, Miete und das Schild auf dem Rack |
 | `src/foto.js`, `src/camera.js` | Kabelfotos: Sucher, Bewertung und Fans |
 | `src/explore.js` | Entdecken: Liste aller Aktivitäten |

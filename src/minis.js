@@ -1,0 +1,28 @@
+// Minispiele zum Ausprobieren: jedes startet mit einem Übungsstand, der eigene Spielstand bleibt unberührt.
+import { Game, newState } from './sim.js';
+import { ITEMS } from './data.js';
+import { drawn, exArt } from './explore.js';
+// n: Name, d: was man tut, c: Farbe, art: Zeichnung oder ex: Bild von der Entdecken-Seite
+export const MINIS = {
+  route: { n: 'Netzknacker', d: 'Leitungen drehen', ex: 'route' },
+  sort: { n: 'Sortiertisch', d: 'Teile einwerfen', ex: 'sort' },
+  virus: { n: 'Virus', d: 'Eindringlinge wegklicken', c: '#3dff9e', art: '<path d="M30 14a16 16 0 100 32 16 16 0 000-32zM27 4h6v9h-6zM27 47h6v9h-6zM4 27h9v6H4zM47 27h9v6h-9zM10 14l4-4 7 7-4 4zM39 43l4-4 7 7-4 4zM10 46l7-7 4 4-7 7zM39 17l7-7 4 4-7 7zM22 25v7h6v-7zM32 25v7h6v-7z" fill-rule="evenodd"/>' },
+  short: { n: 'Kurzschluss', d: 'Leiterbahnen schließen', c: '#ffd92e', art: '<path d="M20 5v12h-7v14a17 17 0 0013 16v9h8v-9a17 17 0 0013-16V17h-7V5h-7v12h-6V5zM33 22l-9 12h6l-2 9 9-12h-6z" fill-rule="evenodd"/>' },
+  heat: { n: 'Überhitzung', d: 'Glut kühlen', c: '#ff7a4d', art: '<path d="M31 4c3 11 17 16 17 33a18 18 0 01-36 0c0-8 5-12 7-18 4 3 5 6 5 10 5-6 8-14 7-25zM30 34c-4 5-7 8-7 12a7 7 0 0014 0c0-4-3-7-7-12z" fill-rule="evenodd"/>' },
+  load: { n: 'Überlastung', d: 'Im grünen Bereich klicken', c: '#19d8e8', art: '<path d="M5 44a25 25 0 0150 0v6H5zM30 27a17 17 0 00-17 16h12l15-16-7 17h14a17 17 0 00-17-17z" fill-rule="evenodd"/>' },
+  spark: { n: 'Übertakten', d: 'Funken durchlenken', ex: 'oc' },
+  crank: { n: 'Anlasser', d: 'Maus im Kreis drehen', ex: 'crank' },
+  melt: { n: 'Schmelze', d: 'Pumpen und schmieden', ex: 'melt' },
+  crate: { n: 'Beutekiste', d: 'Dreimal zuschlagen', ex: 'crate' },
+  spray: { n: 'Graffiti', d: 'Schablonen aussprühen', ex: 'spray' },
+  arcade: { n: 'Funkenflug', d: 'Spiel vom Automaten', ex: 'arcade' },
+  mine: { n: 'Datenmine', d: 'Würfel finden, tauchen', ex: 'mine' },
+  boss: { n: 'Endgegner', d: 'Bomben zurückwerfen', ex: 'boss' },
+};
+export const HARD = { own: 'Meine Stufe', easy: 'Leicht', mid: 'Mittel', high: 'Schwer' }, LV = { easy: 2, mid: 6, high: 12 };
+export const miniArt = k => MINIS[k].ex ? exArt(MINIS[k].ex) : drawn(MINIS[k].art, MINIS[k].c);
+// Übungsstand: genug von allem, was ein Spiel verbraucht. Nichts davon kommt zurück.
+export function practice(own, hard = 'own', rnd = Math.random) {
+  const s = newState(), o = own.s, me = !LV[hard]; Object.assign(s, { level: me ? o.level : LV[hard], credits: 1e12, hi: o.hi || 0, light: { ...o.light }, gal: { ...o.gal }, look: structuredClone(o.look), boss: me ? o.boss || 0 : { easy: 0, mid: 3, high: 9 }[hard] + Math.floor(rnd() * 3), inv: { crate: 1, shards: 1 } });
+  if (me) Object.assign(s, { up: { ...o.up }, brain: structuredClone(o.brain || {}) }); for (const k in ITEMS) if (/^(cpu|ram|gpu)\d$/.test(k)) s.inv[k] = 3; return new Game(s);
+}

@@ -200,9 +200,15 @@ test('Werkstatt: freischalten, tragen, Bonus, Umzug', () => {
   for (let i = 0; i < 40; i++) assert.ok(LOOKS.rack.L[mixOf(i)]); g.s.level = 9; g.s.runEarned = 5e6; assert.ok(g.relocate('hafen')); assert.ok(g.lookHas('cable', 'candy')); assert.equal(g.lookN(), 1);
 });
 import { Net, SIZES, sizeAt, rankOf, parOf } from '../src/route.js';
+import { MINIS, HARD, practice } from '../src/minis.js';
+test('Übungsstand: hat alles für jedes Minispiel und lässt den eigenen Stand in Ruhe', () => {
+  const g = new Game(SCENES.klein[2]()); g.s.hi = 7; const was = JSON.stringify(g.s); assert.equal(Object.keys(MINIS).length, 14);
+  for (const h in HARD) for (let i = 0; i < 5; i++) { const p = practice(g, h); assert.ok(p.meltList().some(m => m.ok), h); assert.equal(p.sprayPicks().length, 3); assert.ok(p.boss().hp > 0); assert.equal(p.s.hi, 7); assert.ok(p.openCrate(2).length); assert.ok(p.startSort('shards')); p.crack(); p.crack(); p.crack(); while (p.s.sort) { const it = p.s.sort.items[0]; p.sortInto(it.id, it.bin, 1); } }
+  assert.equal(JSON.stringify(g.s), was);
+});
 test('Netzknacker: jedes Brett ist lösbar, startet verdreht, Schrauben sitzen richtig, Auftrag zahlt nach Rang', () => {
   for (const [w, h] of SIZES) for (let i = 0; i < 60; i++) { const n = new Net(w, h, Math.random, i % 5); assert.equal(n.solved, false); for (const k of n.lock) { assert.equal(n.r[k], n.good[k]); assert.equal(n.turn(k), false); } n.r = [...n.good]; assert.ok(n.solved); const j = [...Array(n.n).keys()].find(k => n.leaf(k) && !n.lock.has(k)); if (j !== undefined) { n.turn(j); assert.equal(n.solved, false); n.turn(j, -1); assert.ok(n.solved); } }
-  assert.deepEqual(sizeAt(1), [3, 3]); assert.deepEqual(sizeAt(12), [8, 5]); assert.equal(rankOf(parOf(9), parOf(9)), 'S'); assert.equal(rankOf(999, 20), 'C');
+  assert.deepEqual(sizeAt(1), [3, 3]); assert.deepEqual(sizeAt(3), [3, 3]); assert.deepEqual(sizeAt(99), [5, 4]); for (let i = 0; i < 40; i++) { const n = new Net(5, 4, Math.random, 7); for (let k; (k = n.hint()) >= 0;) { while (n.hint() === k) assert.ok(n.turn(k)); } assert.ok(n.solved, 'die Hilfe führt immer zum Ziel'); } assert.equal(rankOf(parOf(9), parOf(9)), 'S'); assert.equal(rankOf(999, 20), 'C');
   const g = new Game(SCENES.klein[2]()); g.s.level = 3; g.s.jobs = []; g.rollOffers(); const o = g.s.offers.find(o => o.type === 'route'); assert.ok(o, 'das erste Angebot kommt sicher'); g.accept(o.id); const c = g.s.credits, k = g.s.cores, v = g.routeDone(o.id, 'S'); assert.ok(v >= o.pay); assert.equal(g.s.credits, c + v); assert.ok(g.s.cores > k); assert.equal(g.s.stats.routes, 1); assert.equal(g.routeDone(o.id, 'S'), 0);
 });
 import { WISH } from '../src/rent.js';

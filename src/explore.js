@@ -25,7 +25,8 @@ export const EXPLORE = {
   move: { n: 'Neuer Sektor', how: 'Zieh um und nimm Chrom, Kerne und Können mit.', lv: 8, ok: st('moves'), to: 'move', art: 'moves', c: '#ff8a1f' },
   brain: { n: 'Chromhirn', how: 'Setz dein Chrom nach dem ersten Umzug unter Umzug ein.', lv: 1, on: g => g.s.stats.moves > 0, ok: g => any(g.s.brain), to: 'move', art: '<path d="M28 8c-6-3-12 1-12 6-6 1-8 8-5 12-4 4-2 12 4 13 0 7 8 11 13 7zm4 0c6-3 12 1 12 6 6 1 8 8 5 12 4 4 2 12-4 13 0 7-8 11-13 7z"/>', c: '#e3b4ff' },
 };
-export const exArt = k => { const a = EXPLORE[k].art, c = EXPLORE[k].c; return STICKERS[a] ? sticker(a, 1) : `<svg viewBox="-6 -6 72 72" aria-hidden="true"><g stroke-linejoin="round"><g fill="#fff" stroke="#fff" stroke-width="15">${a}</g><g fill="#0b0914" stroke="#0b0914" stroke-width="7">${a}</g><g fill="${c}">${a}</g></g></svg>`; };
+export const drawn = (a, c) => `<svg viewBox="-6 -6 72 72" aria-hidden="true"><g stroke-linejoin="round"><g fill="#fff" stroke="#fff" stroke-width="15">${a}</g><g fill="#0b0914" stroke="#0b0914" stroke-width="7">${a}</g><g fill="${c}">${a}</g></g></svg>`;
+export const exArt = k => { const a = EXPLORE[k].art; return STICKERS[a] ? sticker(a, 1) : drawn(a, EXPLORE[k].c); };
 export const EXPL = {
   exState(k) { const E = EXPLORE[k]; return this.s.seen[k] ? 'done' : E.ok(this) ? 'new' : this.s.level < E.lv || E.on && !E.on(this) ? 'lock' : 'open'; },
   exNew() { return Object.keys(EXPLORE).filter(k => this.exState(k) === 'new').length; },
