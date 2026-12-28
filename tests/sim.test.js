@@ -141,3 +141,7 @@ test('Beutekiste: drei Karten, mindestens eine seltene, spätestens die achte is
 test('Nachtschicht: erst ab fünf Minuten, höchstens vier Stunden, Biene hilft', () => {
   const g = new Game(SCENES.klein[2]()); assert.equal(g.awayPay(200), 0); assert.equal(g.awayPay(NaN), 0); const a = g.awayPay(3600); assert.ok(a > 0); assert.ok(Math.abs(g.awayPay(7200) - 2 * a) <= 1); assert.equal(g.awayPay(1e7), g.awayPay(14400)); g.s.drone.bee = 5; assert.ok(g.awayPay(3600) > a * 1.5); assert.equal(fresh(0, 1).awayPay(9999), 0);
 });
+test('Klänge: kein Name doppelt, jeder benutzte Klang existiert', async () => {
+  const { readFileSync, readdirSync } = await import('node:fs'), at = new URL('../src/', import.meta.url), src = readFileSync(new URL('audio.js', at), 'utf8'), body = src.slice(src.indexOf('export function play')), names = [...body.matchAll(/(?:[{,]\s*|^\s+)([a-zA-Z]\w*): \(\) =>/gm)].map(m => m[1]); assert.ok(names.length > 40);
+  assert.deepEqual(names.filter((n, i) => names.indexOf(n) !== i), []); const miss = new Set(); for (const f of readdirSync(at)) for (const m of readFileSync(new URL(f, at), 'utf8').matchAll(/(?:\bS|h\.sound)\('(\w+)'/g)) if (!names.includes(m[1])) miss.add(f + ': ' + m[1]); assert.deepEqual([...miss], []);
+});
