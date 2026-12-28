@@ -20,7 +20,7 @@ Dann `http://localhost:8080` öffnen.
 | `src/lab.js` | Testlabor: Szenen, Ereignisse und Schalter, Taste T im Spiel |
 | `src/world.js` | 3D-Welt (Three.js) |
 | `src/main.js` | Steuerung, Zielen, Hauptschleife |
-| `src/ui.js` | Terminal und Anzeigen |
+| `src/ui.js` | Tablet, Kommandozentrale und Anzeigen |
 | `src/audio.js` | Live erzeugte Klänge |
 
 ## Tests

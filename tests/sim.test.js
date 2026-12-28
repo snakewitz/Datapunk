@@ -1,3 +1,4 @@
+import { QUESTS } from '../src/quests.js';
 import test from 'node:test'; import assert from 'node:assert/strict';
 import { Game, newState, isServer } from '../src/sim.js';
 import { ITEMS } from '../src/data.js'; import { SCENES, ACTIONS } from '../src/lab.js';
@@ -50,3 +51,8 @@ test('Geräte im Rack verschieben und tauschen: Kabel bleiben dran', () => { con
   const [a, b] = [sv[0].slot, sv[3].slot], stars = g.s.cables.map(c => c.q.stars).join(); const r = g.moveDev(sv[0], e, b); assert.equal(r.swapped, sv[3]); assert.deepEqual([sv[0].slot, sv[3].slot], [b, a]); ok('gleiche getauscht'); assert.equal(g.s.cables.map(c => c.q.stars).join(), stars, 'Sterne unverändert');
   assert.ok(g.moveDev(sv[3], e, 0)); assert.equal(sv[3].slot, 0); ok('auf freien Platz'); assert.equal(g.moveDev(pdu, e, 0).swapped, sv[3]); ok('verschiedene getauscht'); assert.equal(g.moveDev(pdu, e, 0), null, 'auf sich selbst'); assert.equal(g.s.credits, cr);
   g.give('rack'); const f = g.place('rack', 1, 5, 0) || g.place('rack', 8, 5, 0); assert.ok(f); assert.ok(g.moveDev(sv[1], f, 4)); assert.equal(g.dev.get(sv[1].id).e, f); assert.equal(g.s.cables.length, n - 2, 'anderes Rack: Kabel erstattet'); assert.ok(g.s.credits > cr); });
+test('Kommandozentrale: Rechenleistung verteilen', () => { const g = new Game(SCENES.klein[2]()), lv = () => [...g.dev.values()].filter(x => isServer(x.d)).map(x => x.d); g.s.jobs = []; g.s.offers = []; g.update(0); const full = g.income; assert.ok(full > 0);
+  assert.equal(g.setShare('res', 40), 40); assert.equal(g.setShare('sec', 80), 60, 'nie über 100'); assert.equal(g.income, 0); g.setShare('sec', 10); assert.ok(Math.abs(g.income - full * .5) < 1e-6);
+  g.setShare('jobs', 50); assert.ok(Math.abs(g.income - full * .5) < 1e-6, 'ohne Datenauftrag verkauft der Anteil mit'); const j = { id: 999, type: 'harvest', client: 'x', need: g.rate * 5, have: 0, pay: 100, t: 100, text: '' }; g.s.jobs.push(j); g.update(0); assert.ok(g.income < 1e-6); for (const d of lv()) d.buf = 0; const n = g.s.tut.jobs, xp = g.s.xp, cr = g.s.credits; for (let i = 0; i < 44; i++) g.tick(.25); assert.equal(g.s.tut.jobs, n + 1, 'von allein geliefert'); assert.ok(g.s.credits >= cr + 100); assert.ok(g.s.xp > xp + 50);
+  g.setShare('jobs', 0); g.setShare('res', 0); g.setShare('sec', 50); assert.ok(g.shield > .89 && g.shield <= .9); });
+test('Alter Spielstand: neue Quest verschiebt den Fortschritt nicht', () => { const i = QUESTS.findIndex(q => q.id === 'cmd'); for (const [old, id] of [[i - 1, 'gpu'], [i, 'cmd'], [i + 1, 'order'], [i + 3, 'up']]) { const s = JSON.parse(JSON.stringify(fresh().s)); s.quest = old; delete s.qv; delete s.share; delete s.light; assert.equal(new Game(s).quest.id, id); assert.equal(new Game(s).quest.id, id, 'nur einmal'); } });

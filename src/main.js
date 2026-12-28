@@ -12,7 +12,7 @@ const opts = { sens: 1, fov: 72, all: 1, sfx: .6, music: .3, rain: .3, hum: .25,
 let saved = read(KEY), game; try { game = new Game(saved?.v ? saved : undefined); } catch (e) { console.error('Spielstand defekt, Kopie liegt unter datapunk.broken', e); localStorage.setItem('datapunk.broken', localStorage.getItem(KEY)); saved = null; game = new Game(); }
 await Promise.all([500, 700].map(w => document.fonts.load(`${w} 20px "Chakra Petch"`))).catch(() => {});
 const world = new World($('c'), game), cam = world.cam;
-const pl = { p: V(3.6, 1.66, 4.6), yaw: 0, pitch: -.06, bob: 0 }, keys = {}; let playing = false, noSave = false;
+const pl = { p: V(3.6, 1.66, 4.6), yaw: 0, pitch: -.06, bob: 0 }, keys = {}; let playing = false, noSave = false, marked = null;
 const save = () => { if (!noSave) localStorage.setItem(KEY, JSON.stringify(game.s, (k, v) => k === 'q' ? undefined : v)); };
 const applyOpts = () => { cam.fov = opts.fov; world.quality = opts.quality; world.resize(); for (const k of ['all', 'sfx', 'music', 'rain', 'hum']) snd.setVol(k, opts[k]); document.documentElement.style.setProperty('--hs', opts.hud); world.grade.enabled = !!opts.fx; };
 
@@ -22,7 +22,7 @@ const ui = new UI(game, { opts, canBack: () => !!game.s.lab?.scene && !!read(BAC
       game.rebuild(); if (!game.s.offers.length) game.rollOffers(); labReset(); closeTerm(); ui.say(`<b>${SCENES[k][0]}</b>${SCENES[k][1]}`, 'lvl', 2200); return true; }
     if (a === 'back') { const r = read(BACK); if (!r) return 'Es gibt keinen gesicherten Stand.'; game.s = new Game(r).s; game.rebuild(); labReset(); closeTerm(); ui.say('<b>Willkommen zurück</b>Dein eigener Stand ist wieder da', 'lvl', 2200); return true; }
     if (a === 'speed') { game.s.lab.speed = +k; return true; } if (a === 'sw') { const o = game.s.lab; o[k] = o[k] ? 0 : 1; labTick(game); return true; } if (a === 'quest') { game.s.quest = +k; game.questT = -3; return true; }
-    for (const G of Object.values(ACTIONS)) if (G[k]) { const r = G[k][1](game); save(); return r; } }, sound: snd.play, img: k => world.thumb(baseId(k)), close: () => closeTerm(), place(k) { closeTerm(); select(k); }, setting(k, v, el) { opts[k] = v; localStorage.setItem(OKEY, JSON.stringify(opts)); applyOpts(); },
+    for (const G of Object.values(ACTIONS)) if (G[k]) { const r = G[k][1](game); save(); return r; } }, sound: snd.play, img: k => world.thumb(baseId(k)), close: () => closeTerm(), light: () => world.applyLight(), firm: () => { world.drawSign(); world.scrTm = 0; }, find(id) { marked = id; closeTerm(); ui.toast('Der gelbe Marker führt dich hin', 'good', 2200); }, place(k) { closeTerm(); select(k); }, setting(k, v, el) { opts[k] = v; localStorage.setItem(OKEY, JSON.stringify(opts)); applyOpts(); },
   reset() { cancel(); world.syncAll(); sel = 'hand'; closeTerm(); save(); ui.say('<b>Neuer Sektor</b>Leere Garage, frischer Plan', 'lvl', 2600); }, wipe() { noSave = true; localStorage.removeItem(KEY); location.reload(); },
   export: () => btoa(unescape(encodeURIComponent(JSON.stringify(game.s, (k, v) => k === 'q' ? undefined : v)))), import(t) { try { const s = JSON.parse(decodeURIComponent(escape(atob(t.trim())))); if (!s.v || !Array.isArray(s.ents)) return false; new Game(structuredClone(s)); noSave = true; localStorage.setItem(KEY, JSON.stringify(s)); location.reload(); return true; } catch { return false; } } });
 
@@ -46,7 +46,7 @@ game.on('inv', drawHot);
 const REACH = 3.2; let aim = {}, cab = null, hold = 0, holdOn = null, down = false, dragPort = false, heldSort = null, ringsDirty = true, moving = null, xT = 0, vT = 0, vId = null, combo = 0, comboT = 0, shake = 0;
 function rayBox(o, d, b) { let t0 = -1e9, t1 = 1e9, ax = 0; const O = [o.x, o.y, o.z], D = [d.x, d.y, d.z]; for (let i = 0; i < 3; i++) { if (Math.abs(D[i]) < 1e-8) { if (O[i] < b[i] || O[i] > b[i + 3]) return null; continue; } let a = (b[i] - O[i]) / D[i], c = (b[i + 3] - O[i]) / D[i]; if (a > c) [a, c] = [c, a]; if (a > t0) { t0 = a; ax = i; } t1 = Math.min(t1, c); } if (t0 > t1 || t0 < 0) return null; const n = [0, 0, 0]; n[ax] = -Math.sign(D[ax]); return { t: t0, n }; }
 const entBox = e => { const b = boundsOf(e); return [b.x0 * G, 0, b.z0 * G, b.x1 * G, b.y1 * G, b.z1 * G]; };
-const STATIC = [{ k: 'term', b: [.3, 0, 0, 1.9, 1.56, .78] }, { k: 'table', b: [TABLE.x0, 0, TABLE.z0, TABLE.x1, TABLE.y, TABLE.z1] }];
+const STATIC = [{ k: 'cmd', b: [.36, 0, 0, 3.34, 2.02, .29] }, { k: 'table', b: [TABLE.x0, 0, TABLE.z0, TABLE.x1, TABLE.y, TABLE.z1] }];
 function look() {
   const o = cam.getWorldPosition(V()), d = cam.getWorldDirection(V()), a = { o, d, t: 99 }, W = game.room.w * .6, D = game.room.d * .6;
   // Raumhülle
@@ -106,7 +106,7 @@ function press() {
     if (P.type === 'part') { const on = onCount(); game.install(P.dev, sel); S('mount'); world.burst(devPos(P.dev), '#3dff9e', 10, .5); if (onCount() > on) S('online'); } if (P.type === 'sort') { game.startSort(sel); S('place'); sel = 'hand'; } drawHot(); save(); return; }
   if (heldSort != null) { if (aim.bin != null) return dropSort(aim.bin); if (aim.item) { heldSort = world.heldSort = aim.item.id; return S('tick'); } return; }
   if (aim.item && aim.reach !== false) { heldSort = world.heldSort = aim.item.id; return S('tick'); }
-  if (aim.kind === 'term' && aim.reach) return openTerm(); if (sel !== 'hand') return;
+  if (aim.kind === 'cmd' && aim.reach) { down = false; return openTerm('cmd'); } if (sel !== 'hand') return;
   if (aim.port && aim.reach) { const c = game.used.get(aim.port.key); if (!c) { startCable(aim.port); dragPort = true; return; } if (!game.broken(aim.dev?.id)) { const other = game.port.get(c.a === aim.port.key ? c.b : c.a); game.removeCables([c]); S('unplug'); startCable(other); return; } }
 }
 function dropSort(bin) { const id = heldSort, r = game.sortInto(id, bin); heldSort = world.heldSort = null; if (!r) return; if (!r.ok) { S('bad'); shake = .15; ui.float('Falsche Kiste'); return; } world.flyTo(id, bin); S('good', r.combo); world.burst(V(BINS[bin].x, 1.05, BINS[bin].z), '#ffe14d', 8, .5); if (r.combo > 1 || r.v) ui.float((r.v ? '+' + cr(Math.max(1, r.v)) : '') + (r.combo > 1 ? '  ×' + r.combo : '')); if (r.done) { S('cash'); ui.toast(r.done.perfect ? `<b>Fehlerfrei!</b>Bonus ${cr(r.done.bonus)}` : 'Tisch leer sortiert', 'good'); save(); } }
@@ -156,18 +156,20 @@ function tip() {
   if (aim.kind === 'rack') { const e = aim.e, o = game.rackOrder(e); return `<b>Rack</b>${Math.round(e.temp)} °C${e.temp > 72 ? ' <span class="bad">zu heiß, gedrosselt</span>' : ''}\n<em>Wärme ${nf(e.heat)} / ${nf(e.cap)} W${o ? `\nOrdnung ${Math.round(o)} %` : ''}${e.row ? `\nReihenbonus +${Math.round(e.row * 100)} %` : ''}${game.aisle(e) ? '\nFreier Gang: +25 % Lüftung' : ''}</em>`; }
   if (aim.kind === 'chiller') return `<b>${info(aim.e.item).name}</b>` + (aim.e.on ? `<span class="ok">Läuft</span>\n<em>${nf(aim.e.use)} / ${nf(info(aim.e.item).cap)} W</em>` : '<span class="bad">Braucht Strom direkt von einer Stromquelle</span>');
   if (aim.kind === 'gen') { const e = aim.e, it = info(e.item); return `<b>${it.name}</b>` + (e.trip ? '<span class="bad">Überlastet, abgeschaltet</span>\n<em>Maus halten zum Einschalten</em>' : `${e.on ? '' : '<span class="bad">Steht still</span>\n'}${nf(e.load || 0)} / ${nf(it.cap)} W` + (it.care ? `\nLadung ${Math.round(e.charge * 100)} %${e.charge < 1 ? `\n<em>Maus halten: ${it.care}${it.refill ? `, voll ${cr(Math.ceil(it.refill * (1 - e.charge)))}` : ''}</em>` : ''}` : '\n<em>Läuft von allein</em>')); }
-  if (aim.kind === 'term') return '<b>Terminal</b><em>Klick zum Öffnen</em>'; if (aim.kind === 'deko' && aim.e) return `<b>${info(aim.e.item).name}</b><em>Lohn +${3 * game.styles()} %</em>`; if (aim.kind === 'table') return game.s.sort ? '' : '<b>Sortiertisch</b><em>Kiste in die Hand nehmen und hier ausleeren</em>'; return '';
+  if (aim.kind === 'cmd') return ''; if (aim.kind === 'deko' && aim.e) return `<b>${info(aim.e.item).name}</b><em>Lohn +${3 * game.styles()} %</em>`; if (aim.kind === 'table') return game.s.sort ? '' : '<b>Sortiertisch</b><em>Kiste in die Hand nehmen und hier ausleeren</em>'; return '';
 }
 const sellHint = k => { const q = sellTarget(); return q?.v ? k('V halten', 'Verkaufen +' + cr(q.v)) : ''; };
 function keysHint() { const k = (a, b) => `<span><kbd>${a}</kbd>${b}</span>`; if (moving) return k('Klick', moveTarget()?.o ? 'Tauschen' : 'Absetzen') + k('Rechtsklick', 'Abbrechen'); if (cab) return k('Klick', 'Punkt setzen') + k('R', 'Weg wechseln') + k('C', 'Farbe') + k('Shift', 'ohne Magnet') + k('Rechtsklick', 'zurück'); if (heldSort != null || game.s.sort && aim.kind === 'table') return k('Klick', heldSort != null ? 'in die passende Kiste' : 'Teil greifen'); if (sel !== 'hand') { const t = info(sel); return (sel === 'rack' || t.kind === 'chiller' || t.kind === 'gen' || t.kind === 'deko' ? k('R', 'Drehen') : '') + k('Klick', t.part ? 'in Server einbauen' : t.u ? 'ins Rack schieben' : t.cat === 'job' || sel === 'scrap' ? 'am Sortiertisch ausleeren' : 'Aufstellen') + sellHint(k) + k('Q', 'Hand'); }
-  if (aim.cable) return k('X', 'Kabel entfernen') + k('C', 'Umfärben'); if (aim.dev && aim.reach) return (isServer(aim.dev) ? k('Maus halten', 'Daten ernten') : '') + k('F', 'Verschieben') + k('X halten', 'Ausbauen') + sellHint(k); if (aim.e && aim.reach) return (aim.kind === 'gen' && info(aim.e.item).care ? k('Maus halten', info(aim.e.item).care) : '') + k('X halten', 'Komplett abbauen') + sellHint(k); return k('Tab', 'Terminal') + k('Mausrad', 'Gepäck') + k('Rechtsklick', 'Zoom'); }
+  if (aim.cable) return k('X', 'Kabel entfernen') + k('C', 'Umfärben'); if (aim.dev && aim.reach) return (isServer(aim.dev) ? k('Maus halten', 'Daten ernten') : '') + k('F', 'Verschieben') + k('X halten', 'Ausbauen') + sellHint(k); if (aim.e && aim.reach) return (aim.kind === 'gen' && info(aim.e.item).care ? k('Maus halten', info(aim.e.item).care) : '') + k('X halten', 'Komplett abbauen') + sellHint(k); if (aim.kind === 'cmd' && aim.reach) return k('Klick', 'Kommandozentrale steuern') + k('Tab', 'Tablet'); return k('Tab', 'Tablet') + k('Mausrad', 'Gepäck') + k('Rechtsklick', 'Zoom'); }
 function waypoint() { // Wo spielt die aktuelle Quest?
   const s = game.s, q = game.quest, m = q.m, r = s.ents.filter(e => e.kind === 'rack'), mid = (e, y) => { const [x, z] = centerOf(e); return V(x * G, y, z * G); }, near = L => L.sort((a, b) => a.distanceTo(pl.p) - b.distanceTo(pl.p))[0] || null, gen = () => near(game.gens.map(e => mid(e, info(e.item).h + .3))), upl = V(4.2, 2.1, .15);
+  if (marked) { const x = game.dev.get(marked)?.e || game.ent.get(marked); if (!x || aim.reach && aim.e === x) marked = null; else return mid(x, x.kind === 'rack' ? 2.55 : info(x.item).h + .3); } // aus der Kommandozentrale gesucht
   if (cab) return cab.port.io === 'out' || cab.port.type === 'cool' || cab.port.role === 'dist' || q.id === 'two' ? null : cab.port.type === 'power' ? gen() : upl;
   if (heldSort != null || sel !== 'hand' && info(sel).cat !== 'job' && sel !== 'scrap') return r.length && sel !== 'hand' && info(sel).u ? mid(r[0], 2.55) : null;
   const dry = game.gens.find(e => !e.on || e.warn); if (dry && q.id !== 'clean') return mid(dry, info(dry.item).h + .3); // Strom zuerst
-  if (m === 'mess') return near(s.mess.map(m => V((m.cx + .5) * .6, .75, (m.cz + .5) * .6))); if (m === 'table') return s.sort || s.inv.shards || s.inv.scrap ? V(.7, 1.5, 3.6) : V(1.1, 1.85, .4);
-  if (m === 'term') return V(1.1, 1.85, .4); return m && r.length ? mid(r[0], 2.55) : null;
+  if (m === 'mess') return near(s.mess.map(m => V((m.cx + .5) * .6, .75, (m.cz + .5) * .6))); if (m === 'table') return s.sort || s.inv.shards || s.inv.scrap ? V(.7, 1.5, 3.6) : null;
+  if (m === 'cmd') return V(1.85, 2.12, .3); if (m === 'term') return null; // Tablet hat man immer dabei
+  return m && r.length ? mid(r[0], 2.55) : null;
 }
 
 // ---------- Eingabe ----------
@@ -189,7 +191,7 @@ addEventListener('wheel', e => { if (!playing) return; const b = bar(), i = b.in
 addEventListener('keydown', e => {
   if (e.code === 'Tab') { e.preventDefault(); if (ui.isOpen) closeTerm(); else if (playing) openTerm(); return; } 
   // Esc wirkt erst beim Loslassen: sonst löst derselbe Tastendruck die gerade gefangene Maus wieder und öffnet die Pause.
-  if (e.code === 'KeyT' && !e.repeat && !e.ctrlKey && !e.metaKey && e.target.id !== 'sv') { if (ui.isOpen && ui.tab === 'lab') closeTerm(); else openLab(); return; }
+  if (e.code === 'KeyT' && !e.repeat && !e.ctrlKey && !e.metaKey && !e.target.matches?.('textarea,input[type=text]')) { if (ui.isOpen && !ui.cmd && ui.tab === 'lab') closeTerm(); else openLab(); return; }
   if (e.code === 'Escape') { if (!e.repeat) escArmed = playing || ui.isOpen || (paused && performance.now() - pausedAt > 150); return; }
   if (!playing || e.ctrlKey || e.metaKey) return; if (!document.pointerLockElement && !e.repeat) lock(); if (!e.repeat) keys[e.code] = true; else return; if (/^(Space|Arrow)/.test(e.code)) e.preventDefault();
   if (/^Digit[1-9]$/.test(e.code)) { const b = bar(), from = Math.max(0, Math.min(b.indexOf(sel) - 4, b.length - 9)), k = b[from + +e.code[5] - 1]; if (k) select(k); } if (e.code === 'KeyQ') select('hand'); if (e.code === 'KeyR') { if (cab) { cab.alt++; cab.k = ''; } else rot = (rot + 1) % 4; S('tick'); } if (e.code === 'KeyE') { press(); down = false; }
@@ -226,7 +228,7 @@ function frame(now) {
     document.querySelector('#cross circle').style.strokeDashoffset = 113 * (1 - Math.min(1, hold || xT || vT));
     if ((hudT -= dt) <= 0) { hudT = .1; $('tip').innerHTML = tip(); const k = keysHint(); if (k !== frame.k) $('keys').innerHTML = frame.k = k; if ((frame.n = (frame.n || 0) + 1) % 3 === 0) { ui.hud(); world.wayP = waypoint(); snd.hum(game.gens.filter(e => e.on && e.load).length * .18 + onCount() * .05); } }
   } else { if (ui.isOpen && (hudT -= dt) <= 0) { hudT = .5; ui.live(); } if (!ui.isOpen && !saved && !frame.played) { cam.position.set(5.9 + Math.sin(T * .12) * .3, 1.6, 5.1); cam.rotation.set(-.03, 1.32 + Math.sin(T * .1) * .06, 0); } }
-  ui.roll(dt); if (playing) frame.played = true; if (!ui.isOpen) world.update(dt, T); // das Terminal deckt alles ab
+  ui.roll(dt); if (playing) frame.played = true; if (!ui.isOpen || ui.cmd) world.update(dt, T); // das Tablet deckt alles ab, hinter der Zentrale sieht man das Licht
 }
-$('help').innerHTML = [['W A S D', 'Laufen, Shift rennt'], ['Maus', 'Umsehen, Klick benutzt, Rechtsklick zoomt'], ['Halten', 'Über Server streichen und Daten ernten'], ['Mausrad', 'Gepäck durchschalten, Q leert die Hand'], ['Tab', 'Terminal: kaufen, Aufträge, Ausbau'], ['R / C / X', 'Drehen, Kabelfarbe, Abbauen'], ['F', 'Gerät im Rack verschieben oder tauschen'], ['V halten', 'Teil verkaufen für 60 %'], ['T', 'Testmenü'], ['Esc', 'Pause öffnen und schließen, Terminal schließen']].map(([a, b]) => `<dt><kbd>${a}</kbd></dt><dd>${b}</dd>`).join('');
+$('help').innerHTML = [['W A S D', 'Laufen, Shift rennt'], ['Maus', 'Umsehen, Klick benutzt, Rechtsklick zoomt'], ['Halten', 'Über Server streichen und Daten ernten'], ['Mausrad', 'Gepäck durchschalten, Q leert die Hand'], ['Tab', 'Tablet: kaufen, Aufträge, Ausbau'], ['R / C / X', 'Drehen, Kabelfarbe, Abbauen'], ['F', 'Gerät im Rack verschieben oder tauschen'], ['V halten', 'Teil verkaufen für 60 %'], ['T', 'Testmenü'], ['Esc', 'Pause öffnen und schließen, Tablet schließen']].map(([a, b]) => `<dt><kbd>${a}</kbd></dt><dd>${b}</dd>`).join('');
 move(0); applyOpts(); drawHot(); ui.hud(); ui.roll(.01); if (game.migrated) ui.say('<b>Neu: eigener Strom</b>Der Wandkasten ist weg. Stromquellen und Lieferungen liegen im Gepäck.', 'lvl', 9000); $('go').textContent = saved ? 'Weiterspielen' : 'Spiel starten'; window.datapunk = { game, world, pl, get aim() { return aim; }, get cab() { return cab; } }; requestAnimationFrame(frame);

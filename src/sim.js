@@ -14,22 +14,26 @@ export const boundsOf = e => { const [x, z] = centerOf(e), D = e.kind === 'deko'
   return { x0: x - a, x1: x + a, z0: z - b, z1: z + b, y1: e.kind === 'rack' ? RACK_H : info(e.item).h ? Math.round(info(e.item).h / G) : 56 }; };
 export const pointOn = (e, u, y, out = 13) => { const [x, z] = centerOf(e), d = DIRS[e.rot]; return [x + d.u[0] * u + d.n[0] * out, y, z + d.u[1] * u + d.n[1] * out]; };
 export const PANEL = { UPL: 168 };
-const RESERVED = [[0, 0, 3, 2], [5, 0, 8, 1], [0, 3, 2, 8]]; // Terminal, Uplink, Sortiertisch
+const RESERVED = [[0, 0, 4, 1], [5, 0, 8, 1], [0, 3, 2, 8]]; // Kommandozentrale, Uplink, Sortiertisch
+export const newLight = () => ({ a: '#ff2f6d', b: '#12dfff', v: 1, fx: 'ruhig' });
+const newShare = () => ({ jobs: 0, res: 0, sec: 0 }); // Prozent der Rechenleistung, der Rest geht in den Verkauf
 
 const MESS = [[1, 9], [3, 8], [10, 8], [8, 9], [10, 5], [5, 9], [8, 3], [10, 3], [3, 2]];
 const spawnMess = (cells, v) => cells.map(([cx, cz], i) => ({ id: 'm' + v + '_' + i, cx, cz, t: i % 5, a: (i * 2.4) % 6.3, v }));
 export function newState(chrome = 0, stats) {
   return { v: 1, credits: 150 + chrome * 60, xp: 0, level: 1, room: 0, uplink: 0, up: {}, inv: { rack: 1, g_hand: 1, srv1: 1, cpu1: 1, ram1: 1 },
-    ents: [], cables: [], offers: [], jobs: [], offerT: 0, nextEvent: 150, nextId: 10, sort: null, quest: 0, mess: spawnMess(MESS, 12), runEarned: 0, chrome,
+    ents: [], cables: [], offers: [], jobs: [], offerT: 0, nextEvent: 150, nextId: 10, sort: null, quest: 0, qv: 1, share: newShare(), light: newLight(), firm: '', mess: spawnMess(MESS, 12), runEarned: 0, chrome,
     tut: { harvested: 0, jobs: 0 }, stats: stats || { earned: 0, harvests: 0, cables: 0, sorted: 0, repairs: 0, time: 0, moves: 0 } };
 }
 
+const CMDQ = QUESTS.findIndex(q => q.id === 'cmd');
 export class Game {
   constructor(state) { this.s = state || newState(); this.listeners = {}; this.rnd = Math.random; this.acc = 0; const s = this.s; s.mess ||= [];
     for (const j of [...s.jobs, ...s.offers]) if (j.type === 'neat') j.text = j.text.replace('Note A oder besser', 'drei Sternen');
     // Alte Spielstände: Lieferkisten ins Gepäck, Sicherungskasten gegen Stromquellen tauschen, Kabel dorthin erstatten
     if (s.boxes) { for (const b of s.boxes) s.inv[b.item] = (s.inv[b.item] || 0) + b.n; delete s.boxes; }
     if (s.breaker !== undefined) { s.cables = s.cables.filter(c => !c.a.startsWith('BRK') || (s.credits += c.cost, false)); for (const k of [['g_fuel'], ['g_fuel', 'g_fuel', 'g_rain'], ['g_burn', 'g_burn', 'g_rain'], ['g_h2', 'g_geo'], ['g_fus', 'g_h2']][s.breaker]) s.inv[k] = (s.inv[k] || 0) + 1; delete s.breaker; delete s.mainTrip; this.migrated = true; }
+    if (!s.qv) { if (s.quest > CMDQ) s.quest++; s.qv = 1; } s.share ||= newShare(); s.light ||= newLight(); s.firm ||= ''; // neue Quest eingeschoben: Fortschritt mitziehen
     this.rebuild();
     if (s.quest === undefined) { s.quest = 1; while (s.quest < QUESTS.length && this.questP()[0] >= this.questP()[1]) s.quest++; } // alter Spielstand: Erledigtes überspringen
     if (!this.s.offers.length) this.rollOffers(); }
@@ -248,7 +252,7 @@ export class Game {
     // Kühlung
     let coolCap = 0, heat = 0;
     for (const e of racks) for (const d of e.devs) if (info(d.item).kind === 'cooler') { const c = this.ent.get(+this.src(d.id + ':in')); d.on = !!c?.on; d.ch = d.on ? c.id : 0; if (d.on) c.use += Math.min(info(d.item).cap, e.heat); }
-    this.rate = 0; this.hot = 0;
+    this.free = this.freeShare(); this.rate = 0; this.hot = 0;
     for (const e of racks) {
       e.cap = 600 * (1 + .25 * this.up('fan')) * (this.aisle(e) ? 1.25 : 1); e.row = this.rowBonus(e);
       for (const d of e.devs) if (d.ch) { const c = this.ent.get(d.ch), cc = info(c.item).cap; e.cap += info(d.item).cap * Math.min(1, cc / Math.max(1, c.use)); }
@@ -257,9 +261,9 @@ export class Game {
       e.eff = e.temp > 72 ? Math.max(.25, 1 - (e.temp - 72) / 45) : 1; if (e.temp > 72) this.hot++;
       for (const d of e.devs) if (isServer(d)) { d.rate = 0; if (!d.on) continue;
         const nd = d.nd && this.dev.get(d.nd).d, sf = nd && nd.load > info(nd.item).cap ? info(nd.item).cap / nd.load : 1;
-        d.rate = this.serverRate(d) * e.eff * upF * sf * (1 + e.row); this.rate += d.rate; d.buf = Math.max(d.buf, Math.min(this.bufCap(d), d.buf + d.rate * dt)); }
+        d.rate = this.serverRate(d) * e.eff * upF * sf * (1 + e.row); this.rate += d.rate; d.buf = Math.max(d.buf, Math.min(this.bufCap(d), d.buf + d.rate * this.free * dt)); }
     }
-    this.coolCap = coolCap; this.heat = heat; this.income = this.rate * PRICE * this.mult;
+    this.coolCap = coolCap; this.heat = heat; this.gross = this.rate * PRICE * this.mult; this.income = this.gross * this.free;
     if (!dt) return;
     // Überlast
     for (const e of gens) { const it = info(e.item);
@@ -273,7 +277,8 @@ export class Game {
     // Störungen
     const all = [...this.dev.values()].filter(x => isServer(x.d) && x.d.on);
     for (const { d, e } of all) if (e.temp > 92 && this.rnd() < dt / 40) this.fault(d, 'Überhitzt: Ein Server ist durchgebrannt.');
-    if (all.length >= 3) s.nextEvent -= dt;
+    if (all.length >= 3) s.nextEvent -= dt * (1 - this.shield);
+    this.work(dt);
     if (s.nextEvent <= 0 && all.length) {
       s.nextEvent = (110 + this.rnd() * 90) * (1 + .25 * this.up('ice'));
       const { d } = all[Math.floor(this.rnd() * all.length)];
@@ -291,6 +296,17 @@ export class Game {
     for (const j of s.jobs) j.t = Math.max(0, j.t - dt);
     this.acc += dt; if (this.acc > 1) { this.acc = 0; this.checkRackJobs(); }
     this.questT = (this.questT || 0) + dt; if (this.questT > 1.2) this.checkQuest();
+  }
+  // ---------- Kommandozentrale: Rechenleistung verteilen ----------
+  get dataJobs() { return this.s.jobs.filter(j => j.type === 'harvest'); }
+  freeShare() { const h = this.s.share; return Math.max(0, 1 - (h.res + h.sec + (this.dataJobs.length ? h.jobs : 0)) / 100); } // ohne Datenauftrag verkauft der Auftragsanteil mit
+  setShare(k, v) { const h = this.s.share, rest = 100 - Object.keys(h).reduce((a, q) => a + (q === k ? 0 : h[q]), 0); h[k] = Math.max(0, Math.min(rest, Math.round(v / 5) * 5)); this.update(0); return h[k]; }
+  get shield() { return this.rate ? Math.min(.9, this.s.share.sec * .018) : 0; } // 50 % reichen für 90 % weniger Störungen
+  get xpRate() { return (this.gross || 0) * this.s.share.res / 100 * 1.5; } // dreimal so viel Erfahrung wie beim Verkauf
+  work(dt) {
+    const h = this.s.share; if (this.xpRate) this.gainXp(this.xpRate * dt);
+    if (h.jobs && this.rate) { const n = this.rate * h.jobs / 100 * dt; for (const j of this.dataJobs) { j.have += n; if (j.have >= j.need) { this.finish(j); this.emit('jobs'); } } }
+    this.histT = (this.histT || 0) - dt; if (this.histT <= 0) { this.histT = 3; (this.hist ||= []).push(this.income || 0); if (this.hist.length > 60) this.hist.shift(); }
   }
   // ---------- Quests, Müll, Stil ----------
   get quest() { return questAt(this, this.s.quest); }
@@ -317,7 +333,8 @@ export class Game {
   broken(uid) { const e = this.ent.get(uid); if (e) return !!e.trip; const d = this.dev.get(uid)?.d; return !!d && !!(d.fault || d.hack || d.trip); }
 
   // ---------- Geld ----------
-  earn(v) { this.s.credits += v; this.s.runEarned += v; this.s.stats.earned += v; this.s.xp += v * .5;
+  earn(v) { this.s.credits += v; this.s.runEarned += v; this.s.stats.earned += v; this.gainXp(v * .5); }
+  gainXp(v) { this.s.xp += v;
     while (this.s.level < LEVEL_XP.length && this.s.xp >= LEVEL_XP[this.s.level]) { this.s.level++; this.emit('level', { level: this.s.level, items: Object.values(ITEMS).filter(i => i.lvl === this.s.level).map(i => i.name) }); this.rollOffers(); } }
   canHarvest(d) { return isServer(d) && !d.fault && !d.hack && d.buf > 0 && d.buf >= this.serverRate(d) * 3; }
   harvest(d, combo = 0) {
@@ -344,7 +361,7 @@ export class Game {
 
   // ---------- Aufträge ----------
   rollOffers() {
-    const s = this.s, R = Math.max(110 * 1.9 ** (s.level - 1), (this.income || 0) * 60), pick = a => a[Math.floor(this.rnd() * a.length)], servers = [...this.dev.values()].filter(x => isServer(x.d)).length;
+    const s = this.s, R = Math.max(110 * 1.9 ** (s.level - 1), (this.gross || 0) * 60), pick = a => a[Math.floor(this.rnd() * a.length)], servers = [...this.dev.values()].filter(x => isServer(x.d)).length;
     const kinds = ['sort', ...(servers ? ['harvest'] : []), ...(servers > 1 ? ['neat'] : []), ...(servers > 2 ? ['rack'] : [])];
     s.offerT = 240; s.offers = Array.from({ length: 3 }, (_, i) => {
       const type = i === 0 ? 'sort' : pick(kinds), o = { id: this.id(), type, client: pick(CLIENTS), have: 0, t: 300 };
@@ -390,5 +407,5 @@ export class Game {
   // ---------- Neustart ----------
   chromeGain() { return Math.floor(Math.sqrt(this.s.runEarned / 500000)); }
   canMove() { return this.s.level >= 8 && this.chromeGain() > 0; }
-  relocate() { if (!this.canMove()) return false; const st = this.s.stats; st.moves++; this.s = newState(this.s.chrome + this.chromeGain(), st); this.s.quest = QUESTS.findIndex(q => q.id === 'four'); this.s.mess = this.s.mess.slice(0, 5); this.rebuild(); this.rollOffers(); return true; }
+  relocate() { if (!this.canMove()) return false; const st = this.s.stats; st.moves++; { const { light, firm } = this.s; this.s = Object.assign(newState(this.s.chrome + this.chromeGain(), st), { light, firm }); } this.s.quest = QUESTS.findIndex(q => q.id === 'four'); this.s.mess = this.s.mess.slice(0, 5); this.rebuild(); this.rollOffers(); return true; }
 }
