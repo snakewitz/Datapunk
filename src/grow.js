@@ -1,5 +1,6 @@
 // Langzeit-Fortschritt: Können (endlos), Kerne, Drohnen, Stammkunden, Schmelze, Datengeist. Alles hier überlebt einen Umzug.
 import { ITEMS } from './data.js';
+import { ALBUM } from './stickers.js';
 export const SKILLS = {
   cable: { name: 'Kabelkunst', desc: '+1 % Rechenleistung je Stufe', how: 'Kabel mit Sternen verlegen', per: .01, base: 9 },
   sort: { name: 'Fingerfertigkeit', desc: '+4 % Erlös am Sortiertisch je Stufe', how: 'Teile richtig verfüttern', per: .04, base: 14 },
@@ -14,7 +15,8 @@ export const DRONES = {
   boost: { name: 'Kernverstärker', max: Infinity, cost: n => 4 + 2 * n, desc: 'Jede Stufe gibt für immer +3 % auf alle Datenerlöse. Ohne Obergrenze.', stat: n => `+${n * 3} % Erlös` },
 };
 export const GROW = {
-  grow() { const s = this.s; s.cores ??= 0; s.skill ||= {}; s.drone ||= {}; s.rep ||= {}; s.ghostT ??= 160; s.peakC ??= s.cables.length; },
+  ...ALBUM,
+  grow() { const s = this.s; s.cores ??= 0; s.skill ||= {}; s.drone ||= {}; s.rep ||= {}; s.ghostT ??= 160; s.stick ||= {}; s.peakC ??= s.cables.length; },
   skill(k) { return this.s.skill[k]?.l || 0; },
   skillNeed(k, l = this.skill(k)) { return Math.round(SKILLS[k].base * 1.24 ** l); },
   bonus(k) { return 1 + SKILLS[k].per * this.skill(k); },
@@ -22,6 +24,7 @@ export const GROW = {
     const q = this.s.skill[k] ||= { l: 0, x: 0 }; q.x += n; let up = 0; while (q.x >= this.skillNeed(k)) { q.x -= this.skillNeed(k); q.l++; up++; if (q.l % 5 === 0) this.addCores(2); }
     if (up) this.emit('skill', { k, l: q.l, name: SKILLS[k].name, core: q.l % 5 === 0 }); return up;
   },
+  sRank() { this.addCores(1); this.s.stats.srank = (this.s.stats.srank || 0) + 1; },
   addCores(n) { this.s.cores += n; this.emit('cores', n); },
   // Drohnen
   droneLv(k) { return this.s.drone[k] || 0; },
@@ -42,7 +45,7 @@ export const GROW = {
   canMelt(k) { const m = this.meltInfo(k); return !!m && m.ok && m.n >= 3 && this.s.credits >= m.fee; },
   melt(k, rank = 'C') {
     if (!this.canMelt(k)) return null; const m = this.meltInfo(k); this.s.credits -= m.fee; for (let i = 0; i < 3; i++) this.take(k); const back = rank === 'S' ? Math.round(m.fee * .5) : rank === 'A' ? Math.round(m.fee * .25) : 0; this.s.credits += back;
-    this.give(m.to); this.s.stats.melts = (this.s.stats.melts || 0) + 1; if (rank === 'S') this.addCores(1); this.emit('inv'); return { to: m.to, back };
+    this.give(m.to); this.s.stats.melts = (this.s.stats.melts || 0) + 1; if (rank === 'S') this.sRank(); this.emit('inv'); return { to: m.to, back };
   },
   // Datengeist: spukt ab und zu durch den Raum, wer ihn fängt, kassiert
   ghostTick(dt) { const s = this.s; if (this.ghostOn || this.busy || s.stats.harvests < 5) return; s.ghostT -= dt; if (s.ghostT <= 0) this.callGhost(this.rnd() < .12); },

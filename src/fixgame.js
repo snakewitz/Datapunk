@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { Kit, kitMat, rod, ring, turn, pipe, bev, STEEL, DARK, BLACK, RUB, GOLD, COPPER, PAINT, BRASS } from './gear.js';
 import { Melt } from './meltgame.js';
+import { Crank } from './crankgame.js';
 import { SHAPE, DX, DY, puzzle, flow } from './puzzle.js';
 import { inked, makeHand, curl, comic, rankCard } from './sortgame.js';
 const V = (x, y, z) => new THREE.Vector3(x, y, z), clamp = (v, a, b) => Math.max(a, Math.min(b, v)), mix = (a, b, k) => a + (b - a) * k, rnd = (a = 1, b) => b === undefined ? Math.random() * a : a + Math.random() * (b - a), pick = a => a[Math.floor(Math.random() * a.length)], TAU = Math.PI * 2, font = (n, w = 700) => `${w} ${n}px "Chakra Petch", sans-serif`;
@@ -12,6 +13,7 @@ export const FIX = {
   heat: { t: 'Überhitzt', d: 'Halt die Maus gedrückt und kühl die glühenden Stellen, bis sie zufrieren.', win: 'Eiskalt' },
   load: { t: 'Überlastung', d: 'Klick genau dann, wenn die Anzeige im grünen Bereich steht.', win: 'Last verteilt' },
   melt: { t: 'Schmelze', d: 'Wähl drei gleiche Teile. Pump die Hitze in den grünen Bereich, dann schmiede das neue Teil.', win: 'Frisch geschmiedet' },
+  crank: { t: 'Anlasser', d: 'Dreh die Maus im Kreis und halt das Tempo im grünen Bereich.', win: 'Läuft auf Hochtouren' },
 };
 
 const LILA = ['#5b3aa0', { m: .25, r: .45 }], YEL = ['#ffd92e', { m: .1, r: .42 }], PINK = ['#ff2f6d', { m: .12, r: .4 }], CYAN = ['#17c4de', { m: .12, r: .4 }], NAVY = ['#231a4d', { m: .3, r: .5 }], CU = ['#e58f4e', { m: .35, r: .36 }], INKB = ['#0b0914', { m: .1, r: .7 }], WHITE = ['#f2f4ff', { m: 0, r: .35 }];
@@ -143,7 +145,7 @@ class Virus {
 }
 
 // ---------- Bühne ----------
-const CLS = { short: Short, load: Load, heat: Heat, virus: Virus, get melt() { return Melt; } }, WORD = { S: 'Makellos', A: 'Stark', B: 'Läuft wieder', C: 'Gerade so' };
+const CLS = { short: Short, load: Load, heat: Heat, virus: Virus, get melt() { return Melt; }, get crank() { return Crank; } }, WORD = { S: 'Makellos', A: 'Stark', B: 'Läuft wieder', C: 'Gerade so' };
 export class FixGame {
   // h: sound(name, n), done(uid, kind, rank, bonus) → [Zeilen], save(), at(uid) → Weltpunkt des Geräts
   constructor(world, game, h) { Object.assign(this, { world, game, h, on: false, k: 0, cur: { x: 0, y: 0 }, down: false, shake: 0, glitch: 0, arcI: 0, focus: 0, G: {} }); this.time = { value: 0 }; this.el = document.getElementById('sort'); this.pw = document.getElementById('pows'); this.heat = this.slam = 0; }
@@ -162,7 +164,7 @@ export class FixGame {
   press() { if (this.k < 1) return; if (this.end) { if (this.end.t > .5) this.leave(); return; } this.down = true; this.tap = 1; this.g.press(this.at()); this.paint(true); }
   release() { this.down = false; }
   pow(p, a, b, cls, slot) { comic(this.screen(p), a, b, cls, slot); }
-  finish(rank) { if (this.end) return; this.end = { t: 0, rank }; const L = this.h.done(this.uid, this.kind, rank, this.g.bonus || 0); this.el.innerHTML = rankCard(rank, this.kind === 'melt' ? { S: 'Meisterstück', A: 'Prachtstück', B: 'Gutes Teil', C: 'Hält schon' }[rank] : WORD[rank], L.join('<br>')); this.el.className = 'fin'; this.pw.textContent = ''; this.h.sound(rank === 'S' ? 'jackpot' : 'cash'); this.dust.burst(V(0, 0, .3), rank === 'S' ? '#ffd92e' : '#12dfff', 70, 1.3, .009, { k: 2.5 }); }
+  finish(rank) { if (this.end) return; this.end = { t: 0, rank }; const L = this.h.done(this.uid, this.kind, rank, this.g.bonus || 0); this.el.innerHTML = rankCard(rank, this.kind === 'melt' ? { S: 'Meisterstück', A: 'Prachtstück', B: 'Gutes Teil', C: 'Hält schon' }[rank] : this.kind === 'crank' ? { S: 'Volle Power', A: 'Läuft rund', B: 'Springt an', C: 'Hustet, aber läuft' }[rank] : WORD[rank], L.join('<br>')); this.el.className = 'fin'; this.pw.textContent = ''; this.h.sound(rank === 'S' ? 'jackpot' : 'cash'); this.dust.burst(V(0, 0, .3), rank === 'S' ? '#ffd92e' : '#12dfff', 70, 1.3, .009, { k: 2.5 }); }
   paint(force) { if (!this.on || this.end) return; const F = FIX[this.kind], [a, b, f] = this.g.hud(), intro = this.t < 2.4, n = Math.round(f * 12), key = intro ? 'i' : a + b + n + (this.heat > .5); if (key === this.hk) return; this.hk = key; this.el.className = intro ? 'box' : this.heat > .5 ? 'hot' : ''; this.el.innerHTML = intro ? `<h3>${F.t}</h3><p>${F.d}</p>` : `<div class="ser">${a}</div><div class="pips">${Array.from({ length: 12 }, (_, i) => `<i class="${i < n ? 'on' : ''}"></i>`).join('')}</div><div class="rk"><span>${b}</span></div>`; }
   hint(k) { return this.end ? k('Klick', 'Weiter') : this.g.hint(k) + k('Rechtsklick', 'Abbrechen'); }
   moveHand(dt, t, p) { // zeigt mit dem Zeigefinger auf den Mauspunkt, Rückhand zur Kamera

@@ -3,6 +3,7 @@ import test from 'node:test'; import assert from 'node:assert/strict';
 import { Game, newState, isServer } from '../src/sim.js';
 import { ITEMS } from '../src/data.js'; import { SCENES, ACTIONS } from '../src/lab.js';
 
+import { STICKERS, stickNeed } from '../src/stickers.js';
 const fresh = (credits = 1e6, level = 12) => { const s = newState(); s.mess = []; s.inv = {}; s.quest = 99; s.credits = credits; s.level = level; return new Game(s); };
 // Verlegt ein Kabel über Zwischenpunkte wie der Spieler
 export const lay = (g, a, b, via = []) => { let cur = g.port.get(a).g, pts = [cur], prev; for (const t of [...via, g.port.get(b).g]) { const r = g.routes(prev, cur, t, g.port.get(a).type, a, b)[0]; pts.push(...r.pts.slice(1)); prev = pts.at(-2); cur = t; } return g.addCable(a, b, pts); };
@@ -106,4 +107,11 @@ test('Datengeist: kommt, zahlt nur beim Fangen, danach Pause; Stammkunden zahlen
   const g = new Game(SCENES.klein[2]()); g.s.stats.harvests = 9; g.s.nextEvent = 9e9; g.s.ghostT = 3; let n = 0; g.on('ghost', () => n++); for (let i = 0; i < 9; i++) g.tick(1); assert.equal(n, 1); assert.equal(g.endGhost(false), 0); assert.ok(g.s.ghostT > 100); const c = g.s.credits, k = g.s.cores; assert.ok(g.endGhost(true, false) > 0); assert.ok(g.s.credits > c); assert.equal(g.s.cores, k + 1);
   const j = { client: 'Neon Lotus', pay: 1000, t: 0 }, pay = () => { const a = g.s.credits; g.finish(j); return g.s.credits - a; }; const a = pay(); for (let i = 0; i < 24; i++) g.finish(j); assert.equal(g.loyal('Neon Lotus'), 5); g.s.skill.job.l = 0; assert.ok(pay() >= a * 1.19);
 });
-
+test('Anlasser: füllt auf, guter Rang spart Geld und gibt Turbo ohne Verbrauch', () => {
+  const g = new Game(SCENES.klein[2]()), e = g.gens[0]; e.charge = .3; const c = g.s.credits, k = g.s.cores; assert.ok(g.canCrank(e)); const r = g.crank(e, 'S'); assert.equal(e.charge, 1); assert.equal(r.t, 180); assert.equal(g.s.cores, k + 1); assert.ok(g.s.credits <= c); assert.equal(g.canCrank(e), false); for (let i = 0; i < 20; i++) g.update(1); assert.equal(e.charge, 1, 'Turbo'); e.turbo = 0; for (let i = 0; i < 20; i++) g.update(1); assert.ok(e.charge < 1); e.charge = .8; assert.equal(g.crank(e, 'S').core, 0, 'Kern nur, wenn wirklich leer');
+});
+test('Sticker: Stufen ohne Ende, jede bringt Kerne, nichts doppelt, Umzug behält sie', () => {
+  const g = fresh(); let ev = []; g.on('sticker', L => ev.push(...L)); assert.equal(g.checkStickers().length, 0); g.s.stats.repairs = 5; g.checkStickers(); assert.deepEqual([g.stickLv('repairs'), g.s.cores, ev.length], [1, 1, 1]); g.checkStickers(); assert.equal(ev.length, 1);
+  for (const k in STICKERS) { let a = 0; for (let l = 0; l < 14; l++) { const n = stickNeed(k, l); assert.ok(n > a, k + l); a = n; } } g.s.stats.repairs = 1e5; g.checkStickers(); assert.ok(g.stickLv('repairs') > 8); const l = g.stickLv('repairs'); g.s.level = 9; g.s.runEarned = 5e6; assert.ok(g.relocate()); assert.equal(g.stickLv('repairs'), l);
+  const q = fresh(), c = q.s.cores; for (let i = 0; i < 3; i++) q.finish({ client: 'X', pay: 1, t: 0 }); assert.equal(q.s.stats.jobs, 3); for (let i = 0; i < 3; i++) q.tick(1); assert.ok(q.stickLv('jobs') === 1 && q.s.cores > c);
+});
