@@ -1,21 +1,23 @@
 // Störungen beheben: vier Minispiele im Comic-Stil vom Sortiertisch. Eigene Bühne mit eigener Kamera, Cyberhand, Tuschelinien und Comicworten.
 import * as THREE from 'three';
 import { Kit, kitMat, rod, ring, turn, pipe, bev, STEEL, DARK, BLACK, RUB, GOLD, COPPER, PAINT, BRASS } from './gear.js';
+import { Melt } from './meltgame.js';
 import { SHAPE, DX, DY, puzzle, flow } from './puzzle.js';
 import { inked, makeHand, curl, comic, rankCard } from './sortgame.js';
 const V = (x, y, z) => new THREE.Vector3(x, y, z), clamp = (v, a, b) => Math.max(a, Math.min(b, v)), mix = (a, b, k) => a + (b - a) * k, rnd = (a = 1, b) => b === undefined ? Math.random() * a : a + Math.random() * (b - a), pick = a => a[Math.floor(Math.random() * a.length)], TAU = Math.PI * 2, font = (n, w = 700) => `${w} ${n}px "Chakra Petch", sans-serif`;
-const tex = (w, h, f, srgb = true) => { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.anisotropy = 8; return t; };
+export const tex = (w, h, f, srgb = true) => { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.anisotropy = 8; return t; };
 export const FIX = {
   virus: { t: 'Virus im Netz', d: 'Klick die Eindringlinge weg, bevor sie den Kern erreichen.', win: 'Netz gesäubert' },
   short: { t: 'Kurzschluss', d: 'Dreh die Leiterbahnen, bis der Strom von links nach rechts fließt.', win: 'Leitung steht' },
   heat: { t: 'Überhitzt', d: 'Halt die Maus gedrückt und kühl die glühenden Stellen, bis sie zufrieren.', win: 'Eiskalt' },
   load: { t: 'Überlastung', d: 'Klick genau dann, wenn die Anzeige im grünen Bereich steht.', win: 'Last verteilt' },
+  melt: { t: 'Schmelze', d: 'Wähl drei gleiche Teile. Pump die Hitze in den grünen Bereich, dann schmiede das neue Teil.', win: 'Frisch geschmiedet' },
 };
 
 const LILA = ['#5b3aa0', { m: .25, r: .45 }], YEL = ['#ffd92e', { m: .1, r: .42 }], PINK = ['#ff2f6d', { m: .12, r: .4 }], CYAN = ['#17c4de', { m: .12, r: .4 }], NAVY = ['#231a4d', { m: .3, r: .5 }], CU = ['#e58f4e', { m: .35, r: .36 }], INKB = ['#0b0914', { m: .1, r: .7 }], WHITE = ['#f2f4ff', { m: 0, r: .35 }];
-const mesh = (g, m, w = .003) => { const x = new THREE.Mesh(g, m); x.castShadow = x.receiveShadow = true; if (w) inked(x, w).visible = true; return x; };
+export const mesh = (g, m, w = .003) => { const x = new THREE.Mesh(g, m); x.castShadow = x.receiveShadow = true; if (w) inked(x, w).visible = true; return x; };
 // Bildschirmgesicht: ok, yum, bad, fear, sleep, angry
-class Face {
+export class Face {
   constructor(w, h) { const c = this.c = document.createElement('canvas'); c.width = 256; c.height = Math.round(256 * h / w); this.T = new THREE.CanvasTexture(c); this.T.colorSpace = THREE.SRGBColorSpace; this.T.anisotropy = 8; this.m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: this.T, color: new THREE.Color(.92, .92, .92) })); }
   draw(m, col, ex = 0, ey = 0) { const a = Math.round(clamp(ex, -1, 1) * 6), b = Math.round(clamp(ey, -1, 1) * 5), k = m + col + a + '|' + b; if (k === this.k) return; this.k = k; const x = this.c.getContext('2d'), W = 256, H = this.c.height, Y = H * .42, e = H * .24; x.fillStyle = '#07060f'; x.fillRect(0, 0, W, H); x.globalAlpha = .13; x.fillStyle = col; for (let y = 0; y < H; y += 8) x.fillRect(0, y, W, 3); x.globalAlpha = 1; x.strokeStyle = col; x.lineWidth = 7; x.strokeRect(5, 5, W - 10, H - 10); x.lineCap = x.lineJoin = 'round'; x.lineWidth = 9;
     for (const s of [-1, 1]) { const X = W / 2 + s * W * .22; x.beginPath(); if (m === 'yum') { x.moveTo(X - e, Y + e * .5); x.lineTo(X, Y - e * .5); x.lineTo(X + e, Y + e * .5); x.stroke(); continue; } if (m === 'bad') { x.moveTo(X - e * .7, Y - e * .7); x.lineTo(X + e * .7, Y + e * .7); x.moveTo(X + e * .7, Y - e * .7); x.lineTo(X - e * .7, Y + e * .7); x.stroke(); continue; } if (m === 'sleep') { x.moveTo(X - e, Y); x.lineTo(X + e, Y); x.stroke(); continue; } const f = m === 'fear' ? 1.2 : 1; x.fillStyle = '#fff'; x.ellipse(X, Y, e * f, e * f, 0, 0, 7); x.fill(); x.stroke(); x.fillStyle = '#07060f'; x.beginPath(); x.arc(X + a / 6 * e * .5, Y - b / 5 * e * .5, e * (m === 'fear' ? .25 : .45), 0, 7); x.fill(); if (m === 'angry') { x.fillStyle = '#07060f'; x.beginPath(); x.moveTo(X - s * e * 1.5, Y - e * 1.7); x.lineTo(X + s * e * 1.6, Y - e * 1.7); x.lineTo(X + s * e * 1.5, Y - e * 1.0); x.lineTo(X - s * e * 1.3, Y - e * .1); x.fill(); } }
@@ -141,7 +143,7 @@ class Virus {
 }
 
 // ---------- Bühne ----------
-const CLS = { short: Short, load: Load, heat: Heat, virus: Virus }, WORD = { S: 'Makellos', A: 'Stark', B: 'Läuft wieder', C: 'Gerade so' };
+const CLS = { short: Short, load: Load, heat: Heat, virus: Virus, get melt() { return Melt; } }, WORD = { S: 'Makellos', A: 'Stark', B: 'Läuft wieder', C: 'Gerade so' };
 export class FixGame {
   // h: sound(name, n), done(uid, kind, rank, bonus) → [Zeilen], save(), at(uid) → Weltpunkt des Geräts
   constructor(world, game, h) { Object.assign(this, { world, game, h, on: false, k: 0, cur: { x: 0, y: 0 }, down: false, shake: 0, glitch: 0, arcI: 0, focus: 0, G: {} }); this.time = { value: 0 }; this.el = document.getElementById('sort'); this.pw = document.getElementById('pows'); this.heat = this.slam = 0; }
@@ -160,7 +162,7 @@ export class FixGame {
   press() { if (this.k < 1) return; if (this.end) { if (this.end.t > .5) this.leave(); return; } this.down = true; this.tap = 1; this.g.press(this.at()); this.paint(true); }
   release() { this.down = false; }
   pow(p, a, b, cls, slot) { comic(this.screen(p), a, b, cls, slot); }
-  finish(rank) { if (this.end) return; this.end = { t: 0, rank }; const L = this.h.done(this.uid, this.kind, rank, this.g.bonus || 0); this.el.innerHTML = rankCard(rank, WORD[rank], L.join('<br>')); this.el.className = 'fin'; this.pw.textContent = ''; this.h.sound(rank === 'S' ? 'jackpot' : 'cash'); this.dust.burst(V(0, 0, .3), rank === 'S' ? '#ffd92e' : '#12dfff', 70, 1.3, .009, { k: 2.5 }); }
+  finish(rank) { if (this.end) return; this.end = { t: 0, rank }; const L = this.h.done(this.uid, this.kind, rank, this.g.bonus || 0); this.el.innerHTML = rankCard(rank, this.kind === 'melt' ? { S: 'Meisterstück', A: 'Prachtstück', B: 'Gutes Teil', C: 'Hält schon' }[rank] : WORD[rank], L.join('<br>')); this.el.className = 'fin'; this.pw.textContent = ''; this.h.sound(rank === 'S' ? 'jackpot' : 'cash'); this.dust.burst(V(0, 0, .3), rank === 'S' ? '#ffd92e' : '#12dfff', 70, 1.3, .009, { k: 2.5 }); }
   paint(force) { if (!this.on || this.end) return; const F = FIX[this.kind], [a, b, f] = this.g.hud(), intro = this.t < 2.4, n = Math.round(f * 12), key = intro ? 'i' : a + b + n + (this.heat > .5); if (key === this.hk) return; this.hk = key; this.el.className = intro ? 'box' : this.heat > .5 ? 'hot' : ''; this.el.innerHTML = intro ? `<h3>${F.t}</h3><p>${F.d}</p>` : `<div class="ser">${a}</div><div class="pips">${Array.from({ length: 12 }, (_, i) => `<i class="${i < n ? 'on' : ''}"></i>`).join('')}</div><div class="rk"><span>${b}</span></div>`; }
   hint(k) { return this.end ? k('Klick', 'Weiter') : this.g.hint(k) + k('Rechtsklick', 'Abbrechen'); }
   moveHand(dt, t, p) { // zeigt mit dem Zeigefinger auf den Mauspunkt, Rückhand zur Kamera

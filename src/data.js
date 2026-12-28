@@ -1,5 +1,5 @@
 // Alle Spielinhalte & Balancing-Werte an einer Stelle.
-export const VERSION = '1.0';    // steht im Titelbild und in der Pause, bei jedem Update erhöhen
+export const VERSION = '1.1';    // steht im Titelbild und in der Pause, bei jedem Update erhöhen
 export const G = 0.025;          // Kabelraster in Metern
 export const CELL = 24;          // Rasterpunkte pro Bodenkachel (0,6 m)
 export const U = 5;              // Rasterpunkte pro Höheneinheit
@@ -36,6 +36,7 @@ export const ITEMS = {
   chil1: { cat: 'kuehl', name: 'Chiller 5 kW', price: 260, lvl: 2, kind: 'chiller', cap: 5000, watt: 150, desc: 'Steht am Boden, versorgt 4 Kühlmodule.' },
   chil2: { cat: 'kuehl', name: 'Chiller 22 kW', price: 9000, lvl: 6, kind: 'chiller', cap: 22000, watt: 700, desc: 'Steht am Boden, versorgt 4 Kühlmodule.' },
   chil3: { cat: 'kuehl', name: 'Chiller 90 kW', price: 210000, lvl: 10, kind: 'chiller', cap: 90000, watt: 2500, desc: 'Steht am Boden, versorgt 4 Kühlmodule.' },
+  d_melt:  { cat: 'bau', name: 'Schmelze', price: 650, lvl: 2, kind: 'deko', h: 1.1, desc: 'Verschmilzt drei gleiche Teile zu einem der nächsten Stufe. Klick sie an, wenn du genug beisammen hast.' },
   d_plant: { cat: 'deko', name: 'Neon-Bonsai', price: 80, lvl: 1, kind: 'deko', h: 1.1, desc: 'Kunstlaub, echte Ruhe.' },
   d_lamp:  { cat: 'deko', name: 'Lichtsäule', price: 140, lvl: 1, kind: 'deko', h: 1.9, desc: 'Taucht die Ecke in Pink.' },
   d_vend:  { cat: 'deko', name: 'Nudelautomat', price: 600, lvl: 3, kind: 'deko', h: 1.9, desc: 'Heiß, scharf, rund um die Uhr.' },
@@ -69,7 +70,7 @@ export const UPGRADES = {
   price:  { name: 'Schwarzmarkt-Kontakte', desc: '+10 % auf alle Datenerlöse', max: 6, cost: 250, mul: 4.2 },
   buf:    { name: 'Puffer-Implantat', desc: 'Server-Puffer fassen 30 s mehr', max: 5, cost: 200, mul: 3.6 },
   grab:   { name: 'Datengriff', desc: 'Erntest mehr Server auf einmal: Nachbarn, dann das ganze Rack', max: 2, cost: 1500, mul: 14 },
-  repair: { name: 'Nano-Werkzeug', desc: 'Reparieren und Säubern 30 % schneller', max: 4, cost: 180, mul: 3.5 },
+  repair: { name: 'Nano-Werkzeug', desc: 'Störungs-Minispiele werden leichter, Aufräumen geht 30 % schneller', max: 4, cost: 180, mul: 3.5 },
   sort:   { name: 'Sortier-Reflexe', desc: '+25 % Erlös am Sortiertisch', max: 5, cost: 220, mul: 3.4 },
   ice:    { name: 'Black ICE', desc: 'Störungen treten 20 % seltener auf', max: 4, cost: 600, mul: 4 },
   fan:    { name: 'Turbolüfter', desc: '+25 % passive Kühlung je Rack', max: 4, cost: 350, mul: 4 },

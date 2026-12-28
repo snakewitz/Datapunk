@@ -1,0 +1,51 @@
+// Langzeit-Fortschritt: Können (endlos), Kerne, Drohnen, Stammkunden, Schmelze, Datengeist. Alles hier überlebt einen Umzug.
+import { ITEMS } from './data.js';
+export const SKILLS = {
+  cable: { name: 'Kabelkunst', desc: '+1 % Rechenleistung je Stufe', how: 'Kabel mit Sternen verlegen', per: .01, base: 9 },
+  sort: { name: 'Fingerfertigkeit', desc: '+4 % Erlös am Sortiertisch je Stufe', how: 'Teile richtig verfüttern', per: .04, base: 14 },
+  fix: { name: 'Entstörung', desc: '+5 % Lohn für Störungen je Stufe', how: 'Störungen beheben, guter Rang zählt mehr', per: .05, base: 8 },
+  data: { name: 'Datenernte', desc: '+2 % auf jede Ernte je Stufe', how: 'Server von Hand ernten', per: .02, base: 25 },
+  job: { name: 'Geschäftssinn', desc: '+3 % Lohn für Aufträge je Stufe', how: 'Aufträge abschließen', per: .03, base: 4 },
+};
+export const DRONES = {
+  bee: { name: 'Erntebiene', max: 5, cost: [3, 6, 12, 22, 40], t: [14, 11, 8, 6, 4], desc: 'Fliegt den vollsten Server an und erntet ihn.', stat: n => `Alle ${n} s eine Ernte` },
+  medic: { name: 'Schrauberdrohne', max: 5, cost: [4, 8, 15, 26, 45], t: [60, 45, 32, 22, 14], desc: 'Behebt Störungen, um die du dich nicht kümmerst.', stat: n => `Repariert nach ${n} s` },
+  claw: { name: 'Sortierkralle', max: 5, cost: [4, 8, 16, 28, 48], t: [9, 7, 5, 3.5, 2.5], desc: 'Sortiert am Tisch weiter, wenn du weg bist. Ab Stufe 3 holt sie Kisten selbst aus dem Gepäck.', stat: n => `Alle ${String(n).replace('.', ',')} s ein Teil` },
+  boost: { name: 'Kernverstärker', max: Infinity, cost: n => 4 + 2 * n, desc: 'Jede Stufe gibt für immer +3 % auf alle Datenerlöse. Ohne Obergrenze.', stat: n => `+${n * 3} % Erlös` },
+};
+export const GROW = {
+  grow() { const s = this.s; s.cores ??= 0; s.skill ||= {}; s.drone ||= {}; s.rep ||= {}; s.ghostT ??= 160; s.peakC ??= s.cables.length; },
+  skill(k) { return this.s.skill[k]?.l || 0; },
+  skillNeed(k, l = this.skill(k)) { return Math.round(SKILLS[k].base * 1.24 ** l); },
+  bonus(k) { return 1 + SKILLS[k].per * this.skill(k); },
+  train(k, n) {
+    const q = this.s.skill[k] ||= { l: 0, x: 0 }; q.x += n; let up = 0; while (q.x >= this.skillNeed(k)) { q.x -= this.skillNeed(k); q.l++; up++; if (q.l % 5 === 0) this.addCores(2); }
+    if (up) this.emit('skill', { k, l: q.l, name: SKILLS[k].name, core: q.l % 5 === 0 }); return up;
+  },
+  addCores(n) { this.s.cores += n; this.emit('cores', n); },
+  // Drohnen
+  droneLv(k) { return this.s.drone[k] || 0; },
+  droneCost(k) { const D = DRONES[k], n = this.droneLv(k); return n >= D.max ? null : typeof D.cost === 'function' ? D.cost(n) : D.cost[n]; },
+  buyDrone(k) { const c = this.droneCost(k); if (c == null || this.s.cores < c) return false; this.s.cores -= c; this.s.drone[k] = this.droneLv(k) + 1; this.update(0); this.emit('drones', k); return true; },
+  runDrones(dt) {
+    const T = this.dt ||= {}, due = (k, ok) => { const n = this.droneLv(k); if (!n || !ok) { T[k] = 0; return false; } T[k] = (T[k] || 0) + dt; if (T[k] < DRONES[k].t[n - 1]) return false; T[k] = 0; return true; };
+    { let d = null; for (const x of this.dev.values()) if (this.canHarvest(x.d) && (!d || x.d.buf / this.bufCap(x.d) > d.buf / this.bufCap(d))) d = x.d; if (due('bee', d)) { const v = this.harvest(d, 0, true); if (v) this.emit('drone', { k: 'bee', uid: d.id, v }); } }
+    { const L = [...this.dev.values()].map(x => x.d.id).concat(this.gens.map(e => e.id)).filter(u => u !== this.busy && this.broken(u)); if (due('medic', L.length)) { const kind = this.brokenKind(L[0]), v = Math.round(this.fixPay('C')); this.repair(L[0]); this.earn(v); this.emit('drone', { k: 'medic', uid: L[0], v, kind }); } }
+    { const S = this.s.sort, n = this.droneLv('claw'), box = !S && n >= 3 && (this.s.inv.shards ? 'shards' : this.s.inv.scrap ? 'scrap' : null); if (due('claw', this.busy !== -1 && (S || box))) { if (box) { this.startSort(box); this.emit('inv'); } else if (S.box) this.crack(); else { const it = S.items[0], r = this.sortInto(it.id, it.bin, 1e9); S.miss = Math.max(1, S.miss); this.emit('drone', { k: 'claw', bin: it.bin, v: r.v, item: r.item, id: it.id }); this.emit('sort'); } } }
+  },
+  // Stammkunden: je mehr Aufträge für jemanden, desto besser zahlt er
+  loyal(c) { return Math.min(10, Math.floor(Math.sqrt(this.s.rep[c] || 0))); },
+  loyalNext(c) { const n = this.loyal(c); return n >= 10 ? 0 : (n + 1) ** 2 - (this.s.rep[c] || 0); },
+  // Schmelze: drei gleiche Teile werden eins der nächsten Stufe
+  meltInfo(k) { const a = ITEMS[k]; if (!a?.part) return null; const nk = a.part + (a.tier + 1), b = ITEMS[nk]; if (!b) return null; return { k, to: nk, fee: Math.round(Math.max(b.price * .08, b.price * .62 - a.price * 3)), lvl: b.lvl, ok: this.s.level >= b.lvl - 1, n: this.s.inv[k] || 0 }; },
+  meltList() { return Object.keys(this.s.inv).map(k => this.meltInfo(k)).filter(m => m && m.n >= 3).sort((a, b) => ITEMS[b.to].tier - ITEMS[a.to].tier); },
+  canMelt(k) { const m = this.meltInfo(k); return !!m && m.ok && m.n >= 3 && this.s.credits >= m.fee; },
+  melt(k, rank = 'C') {
+    if (!this.canMelt(k)) return null; const m = this.meltInfo(k); this.s.credits -= m.fee; for (let i = 0; i < 3; i++) this.take(k); const back = rank === 'S' ? Math.round(m.fee * .5) : rank === 'A' ? Math.round(m.fee * .25) : 0; this.s.credits += back;
+    this.give(m.to); this.s.stats.melts = (this.s.stats.melts || 0) + 1; if (rank === 'S') this.addCores(1); this.emit('inv'); return { to: m.to, back };
+  },
+  // Datengeist: spukt ab und zu durch den Raum, wer ihn fängt, kassiert
+  ghostTick(dt) { const s = this.s; if (this.ghostOn || this.busy || s.stats.harvests < 5) return; s.ghostT -= dt; if (s.ghostT <= 0) this.callGhost(this.rnd() < .12); },
+  callGhost(gold = false) { this.ghostOn = true; this.emit('ghost', { gold }); return true; },
+  endGhost(caught, gold) { this.ghostOn = false; this.s.ghostT = 190 + this.rnd() * 200; if (!caught) return 0; const v = Math.round(Math.max(35 * 1.8 ** (this.s.level - 1), (this.gross || 0) * 40) * (gold ? 3 : 1)); this.s.stats.ghosts = (this.s.stats.ghosts || 0) + 1; this.earn(v); this.addCores(gold ? 4 : 1); return v; },
+};
