@@ -1,4 +1,5 @@
 // Sortiertisch als Minispiel: Fresser (die Kisten), Cyberhand, Kiste zum Aufbrechen und die Sicht von oben.
+import { LOOKS } from './look.js';
 import * as THREE from 'three';
 import { Kit, kitMat, rod, ring, bev, STEEL, DARK, BLACK, RUB, GOLD } from './gear.js';
 const V = (x, y, z) => new THREE.Vector3(x, y, z), clamp = (v, a, b) => Math.max(a, Math.min(b, v)), pick = a => a[Math.floor(Math.random() * a.length)], font = n => `700 ${n}px "Chakra Petch", sans-serif`;
@@ -72,12 +73,15 @@ export function matTex(cols) {
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 16; return t;
 }
 // ---------- Cyberhand: Finger zeigen nach -x, Ursprung ist der Greifpunkt ----------
-export function makeHand(kit) {
-  const g = new THREE.Group(), CH = ['#c9cede', { m: .3, r: .52 }], YE = ['#ffd92e', { m: .1, r: .4 }], PI = ['#ff2f6d', { m: .15, r: .38 }], put = (k, p = g) => { const m = new THREE.Mesh(k.build(), kit); m.castShadow = true; p.add(m); inked(m, .005).visible = true; return m; };
-  const k = new Kit(); k.box(.13, .05, .145, .165, .055, 0, CH); k.box(.085, .02, .1, .165, .087, 0, PI); k.glow(ring(.026, .006, 0, 0, 0, 24).rotateX(Math.PI / 2).translate(.165, .1, 0), '#12dfff', 1.5); k.glow(new THREE.CylinderGeometry(.013, .013, .006, 16).translate(.165, .1, 0), '#ffd92e', 1.3);
-  k.add(rod(.036, .06, .25, .055, 0, 'x', 14), ...DARK); k.add(rod(.044, 1.1, .82, .058, 0, 'x', 16, .05), ...CH); k.add(rod(.05, .045, .295, .056, 0, 'x', 16), ...YE); for (const [x, c] of [[.35, '#12dfff'], [.56, '#ff2f6d'], [.8, '#12dfff']]) k.glow(rod(.053, .012, x, .058, 0, 'x', 18), c, 1.1); for (let i = 0; i < 3; i++) k.box(.13, .014, .03, .455 + i * .225, .106, 0, PI); for (const s of [-1, 1]) k.add(rod(.007, .14, .3, .086, s * .036, 'x', 8), ...STEEL); put(k);
+export function makeHand(kit, P = {}) { // P: Farben aus der Werkstatt
+  const g = new THREE.Group(), CH = P.CH || ['#c9cede', { m: .3, r: .52 }], YE = P.YE || ['#ffd92e', { m: .1, r: .4 }], PI = P.PI || ['#ff2f6d', { m: .15, r: .38 }], GL = P.G || ['#12dfff', '#ff2f6d'], put = (k, p = g) => { const m = new THREE.Mesh(k.build(), kit); m.castShadow = true; m.userData.hp = 1; p.add(m); inked(m, .005).visible = true; return m; };
+  const k = new Kit(); k.box(.13, .05, .145, .165, .055, 0, CH); k.box(.085, .02, .1, .165, .087, 0, PI); k.glow(ring(.026, .006, 0, 0, 0, 24).rotateX(Math.PI / 2).translate(.165, .1, 0), GL[0], 1.5); k.glow(new THREE.CylinderGeometry(.013, .013, .006, 16).translate(.165, .1, 0), '#ffd92e', 1.3);
+  k.add(rod(.036, .06, .25, .055, 0, 'x', 14), ...DARK); k.add(rod(.044, 1.1, .82, .058, 0, 'x', 16, .05), ...CH); k.add(rod(.05, .045, .295, .056, 0, 'x', 16), ...YE); for (const [x, c] of [[.35, GL[0]], [.56, GL[1]], [.8, GL[0]]]) k.glow(rod(.053, .012, x, .058, 0, 'x', 18), c, 1.1); for (let i = 0; i < 3; i++) k.box(.13, .014, .03, .455 + i * .225, .106, 0, PI); for (const s of [-1, 1]) k.add(rod(.007, .14, .3, .086, s * .036, 'x', 8), ...STEEL); put(k);
   const fing = (z, len, r) => { const a = new THREE.Group(), b = new THREE.Group(); a.position.set(.105, .06, z); b.position.set(-len, 0, 0); g.add(a); a.add(b); const q = new Kit(); q.add(new THREE.SphereGeometry(r * 1.15, 14, 10), ...YE); q.box(len * .86, r * 1.7, r * 1.75, -len * .52, 0, 0, CH); put(q, a); const e = new Kit(); e.add(new THREE.SphereGeometry(r * 1.02, 14, 10), ...DARK); e.box(len * .72, r * 1.55, r * 1.6, -len * .42, 0, 0, CH); e.add(new THREE.SphereGeometry(r * .82, 14, 10).translate(-len * .8, 0, 0), ...PI); put(e, b); return [a, b]; };
   g.userData.f = [fing(-.055, .062, .019), fing(0, .07, .02), fing(.055, .062, .019)]; const th = fing(.085, .055, .02); th[0].position.x = .19; g.userData.th = th; g.scale.setScalar(1.25); g.visible = false; return g;
+}
+export function dress(h, kit, P) { // neue Farben für eine Hand, die schon auf der Bühne steht
+  if (!h) return; const list = o => { const L = []; o.traverse(m => { if (m.isMesh && (m.userData.hp || m.userData.ink && m.parent.userData.hp)) L.push(m); }); return L; }, a = list(h), b = list(makeHand(kit, P)); a.forEach((m, i) => { m.geometry = b[i].geometry; });
 }
 export const curl = (h, c, sp) => { h.userData.f.forEach(([a, b], i) => { a.rotation.set(0, (i - 1) * -.16 * (1 - c) * sp, .12 + c * .62); b.rotation.z = .15 + c * 1.05; }); const [a, b] = h.userData.th; a.rotation.set(0, .85 - c * .75, .2 + c * .45); b.rotation.z = c * .5; };
 
@@ -95,7 +99,7 @@ export function comic(s, a, b = '', cls = '', slot = 'x') { const pw = document.
 export const rankCard = (rank, title, sub) => `<div class="rank r${rank}"><small>Rang</small><b>${rank}</b><strong>${title}</strong><span>${sub}</span></div>`;
 export class SortGame {
   // h: sound(name, n), money(v), item(k), save(), shake(v), hot()
-  constructor(world, game, ui, h) { Object.assign(this, { world, game, ui, h, on: false, k: 0, held: null, hover: null, cur: { x: 0, y: 0 }, pos: V(.8, 1.1, 3.6), vel: V(0, 0, 0), grip: 0, dip: 0, heat: 0, end: null }); this.hand = makeHand(world.kitOn); this.crate = makeCrate(world.kitOn); this.crate.position.set(.74, .9, 3.6); world.scene.add(this.hand, this.crate); this.el = document.getElementById('sort'); this.pw = document.getElementById('pows'); }
+  constructor(world, game, ui, h) { Object.assign(this, { world, game, ui, h, on: false, k: 0, held: null, hover: null, cur: { x: 0, y: 0 }, pos: V(.8, 1.1, 3.6), vel: V(0, 0, 0), grip: 0, dip: 0, heat: 0, end: null }); this.hand = makeHand(world.kitOn, LOOKS.hand.L[game.lookNow('hand')]); this.crate = makeCrate(world.kitOn); this.crate.position.set(.74, .9, 3.6); world.scene.add(this.hand, this.crate); this.el = document.getElementById('sort'); this.pw = document.getElementById('pows'); }
   enter() { if (this.on || !this.game.s.sort) return; this.on = true; this.end = null; this.held = this.hover = null; this.cur = { x: innerWidth / 2, y: innerHeight * .66 }; this.heat = 0; this.from = null; document.body.classList.add('sorting'); this.world.wayP = null; this.h.sound('zoom'); this.hud(); }
   leave() { if (!this.on) return; if (this.held != null) this.drop(true); this.on = false; this.end = null; this.hover = null; document.body.classList.remove('sorting'); this.pw.textContent = ''; this.el.className = ''; for (const q of this.world.bots.list) q.near = 0; this.h.sound('zoom', -1); this.h.save(); }
   move(dx, dy) { this.cur.x = clamp(this.cur.x + dx, 0, innerWidth); this.cur.y = clamp(this.cur.y + dy, 0, innerHeight); }

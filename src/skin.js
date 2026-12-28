@@ -1,0 +1,21 @@
+// Kabelmäntel aus der Werkstatt: gemalte Muster, Material je Stil und Farbe
+import * as THREE from 'three';
+const N = 128, tex = (draw, srgb = true) => { const c = document.createElement('canvas'); c.width = c.height = N; draw(c.getContext('2d')); const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t; };
+const fill = (x, c) => { x.fillStyle = c; x.fillRect(0, 0, N, N); }, mix = (a, b, k) => '#' + new THREE.Color(a).lerp(new THREE.Color(b), k).getHexString();
+const slant = (x, c, n, w) => { x.fillStyle = c; const p = N / n; for (let i = -n; i < n * 2; i++) { x.beginPath(); x.moveTo(0, i * p); x.lineTo(N, i * p + N); x.lineTo(N, i * p + N + p * w); x.lineTo(0, i * p + p * w); x.fill(); } };
+const zig = (x, n, f) => { const w = N / n; for (let i = 0; i < n; i++) for (let j = -1; j < n + 1; j++) { const s = i % 2 ? 1 : -1; x.save(); x.beginPath(); x.rect(i * w, 0, w, N); x.clip(); x.translate(i * w + w / 2, j * w + w / 2); x.transform(1, s * .7, 0, 1, 0, 0); f(x, w, (i + j * 2 + 40) % 5); x.restore(); } };
+const line = (x, c, w, blur) => { x.strokeStyle = c; x.lineWidth = w; x.shadowColor = c; x.shadowBlur = blur; for (const [a, h] of [[.28, .1], [.78, -.1]]) for (const q of [0]) { x.beginPath(); for (let y = -8; y <= N + 8; y += 4) x.lineTo((a + h * Math.sin(y / N * Math.PI * 2)) * N + q, y); x.stroke(); } };
+const STYLE = {
+  cord: c => ({ roughness: .86, bumpScale: 2, map: tex(x => { fill(x, mix(c, '#000', .45)); zig(x, 8, (q, w, i) => { q.fillStyle = i === 0 ? '#f4f0ff' : i === 3 ? mix(c, '#0b0914', .7) : mix(c, '#000', .08 + i * .05); q.fillRect(-w / 2, -w * .42, w, w * .84); }); }), bumpMap: tex(x => { fill(x, '#000'); zig(x, 8, (q, w) => { const g = q.createLinearGradient(0, -w / 2, 0, w / 2); g.addColorStop(0, '#111'); g.addColorStop(.5, '#fff'); g.addColorStop(1, '#111'); q.fillStyle = g; q.fillRect(-w / 2, -w * .45, w, w * .9); }); }, false) }),
+  candy: c => ({ roughness: .24, map: tex(x => { fill(x, '#f6f2ff'); slant(x, c, 2, .5); slant(x, mix(c, '#000', .35), 2, .05); }) }),
+  wasp: c => ({ roughness: .42, map: tex(x => { fill(x, c); slant(x, '#0f0d18', 2, .55); }) }),
+  vein: c => ({ roughness: .4, ei: .13, map: tex(x => { fill(x, '#100e1c'); line(x, c, 13, 0); }), emissiveMap: tex(x => { fill(x, '#000'); line(x, '#fff', 13, 0); }) }),
+  scale: c => ({ roughness: .26, metalness: .45, map: tex(x => { fill(x, '#0f0d18'); for (let j = 5; j >= -1; j--) for (let i = -1; i < 5; i++) { const w = 32, X = i * w + (j % 2 ? 16 : 0) + 16, Y = j * w, g = x.createRadialGradient(X, Y + 2, 2, X, Y, 23); g.addColorStop(0, mix(c, '#fff', .5)); g.addColorStop(.55, c); g.addColorStop(.8, mix(c, '#000', .5)); g.addColorStop(1, '#0f0d18'); x.fillStyle = g; x.beginPath(); x.moveTo(X - 17, Y - 14); x.quadraticCurveTo(X - 15, Y + 14, X, Y + 23); x.quadraticCurveTo(X + 15, Y + 14, X + 17, Y - 14); x.fill(); } }) }),
+  chrome: c => ({ roughness: .13, metalness: 1, bumpScale: 1.4, map: tex(x => { fill(x, mix(c, '#ffffff', .62)); x.fillStyle = mix(c, '#000', .2); x.fillRect(0, 0, N, 9); }), bumpMap: tex(x => { fill(x, '#fff'); x.fillStyle = '#000'; x.fillRect(0, 0, N, 11); }, false) }),
+  holo: () => ({ roughness: .2, metalness: .55, ei: .16, rep: .5, white: 1, map: tex(x => { const D = x.createImageData(N, N), q = new THREE.Color(); for (let y = 0; y < N; y++) for (let i = 0; i < N; i++) { q.setHSL(((i + y) / N) % 1, .85, .6, THREE.SRGBColorSpace); const s = q.getHex(THREE.SRGBColorSpace), o = (y * N + i) * 4; D.data[o] = s >> 16; D.data[o + 1] = s >> 8 & 255; D.data[o + 2] = s & 255; D.data[o + 3] = 255; } x.putImageData(D, 0, 0); }) }),
+};
+const memo = {};
+export function skin(style, c) { // Materialwerte, white: Muster bringt alle Farben selbst mit
+  if (!STYLE[style]) return null; const k = style + (style === 'holo' ? '' : c); if (memo[k]) return memo[k]; const { ei = .1, rep, white, ...p } = STYLE[style](c); if (rep) for (const n of ['map', 'bumpMap', 'emissiveMap']) if (p[n]) p[n].repeat.set(1, rep);
+  return memo[k] = { p: { metalness: .05, bumpScale: 1.2, ...p, color: '#ffffff', emissive: white ? '#ffffff' : c, emissiveMap: p.emissiveMap || p.map, emissiveIntensity: ei }, pulse: .19 / ei };
+}

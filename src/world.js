@@ -12,6 +12,9 @@ import { Life } from './life.js';
 import { patchLamps, FloorMirror, groundMist } from './light.js';
 import { bossModel } from './bossgame.js';
 import { draw as drawArt, GLOW } from './graffiti.js';
+import { LOOKS, mixOf } from './look.js';
+import { skin as sleeve } from './skin.js';
+import { makeHand, curl } from './sortgame.js';
 import { Kit, KITS, kitMat, SOCK, PART, LAY, bev, cableGeo, bridgeKit, tieKit, rankPlate, jacket, device, rackGeo, trayGeo, benchGeo, junk, crystal, genKit, chillerKit, skin, proj } from './gear.js';
 import { info, isServer, baseId, centerOf, DIRS, PANEL } from './sim.js';
 
@@ -65,14 +68,22 @@ export class World {
     const rt = new THREE.WebGLCubeRenderTarget(256, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter }), c = new THREE.CubeCamera(.1, 650, rt), t = new THREE.Scene(); c.position.set(-.7, 1.7, 3.6); this.city.update(20); t.add(this.city.g); this.city.rain.visible = false; c.update(this.r, t); this.city.rain.visible = true; this.scene.add(this.city.g); this.city.u.uC.value = rt.texture;
   }
   makeShared() {
-    [this.kitOff, this.kitOn] = KITS(this.time); this.rackGeo = rackGeo(); this.trayGeo = trayGeo();
+    [this.kitOff, this.kitOn] = KITS(this.time); this.rackGeos = {}; this.trayGeo = trayGeo();
     this.stripGeo = mergeGeometries([box(.012, 2.05, .012, -.592, 1.13, .3), box(.012, 2.05, .012, .592, 1.13, .3)]);
   }
-  cableMat(type, color, on, over) {
-    const k = [type, color, on, over || ''].join(); let m = this.mats.get(k); if (m) return m; const c = new THREE.Color(over || CABLE[type].colors[color]);
-    const J = jacket(type); m = std({ color: c.clone().multiplyScalar(.85), map: J.map, bumpMap: J.bump, bumpScale: 1.2, roughness: type === 'power' ? .7 : .34, metalness: .05, emissive: c, emissiveMap: J.map, emissiveIntensity: over ? .9 : .1 }); if (over) { m.transparent = true; m.opacity = .85; }
-    if (on) m.onBeforeCompile = s => { s.uniforms.uT = this.time; s.vertexShader = 'attribute float aLen; varying float vLen;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvLen=aLen;'); s.fragmentShader = 'uniform float uT; varying float vLen;\n' + s.fragmentShader.replace('#include <emissivemap_fragment>', `float q=fract(vLen*1.6-uT*${type === 'net' ? '1.5' : '.7'}); totalEmissiveRadiance+=emissive*smoothstep(.75,.97,q)*(1.-smoothstep(.97,1.,q))*1.9;`); };
-    m.customProgramCacheKey = () => (on ? type : 'off'); this.mats.set(k, m); return m;
+  rackG(k) { return this.rackGeos[k] ||= rackGeo(LOOKS.rack.L[k]); }
+  lack(e) { const l = e.id < 0 ? 'std' : this.g.lookNow('rack'); return l === 'mix' ? mixOf(e.id) : l; }
+  relook(t) { if (t !== 'cable') for (const e of this.g.s.ents) if (e.kind === 'rack') this.syncEnt(e); for (const m of this.cableM.values()) m.userData.l = undefined; } // Werkstatt: neues Aussehen sofort überall
+  lookModel(t, s) { // Vorschau in der Werkstatt
+    const g = new THREE.Group(), add = (ge, m, p = g) => { const o = new THREE.Mesh(ge, m); p.add(o); return o; }; if (t === 'hand') { g.add(makeHand(this.kitOn, LOOKS.hand.L[s])); g.children[0].visible = true; curl(g.children[0], .18, 1.2); g.children[0].rotation.set(0, 0, -Math.PI / 2); g.rotation.y = -Math.PI / 2; return g; }
+    if (t === 'rack') { const n = s === 'mix' ? 3 : 1; for (let i = 0; i < n; i++) add(this.rackG(s === 'mix' ? ['pink', 'taxi', 'deep'][i] : s), this.kitOn).position.x = (i - (n - 1) / 2) * 1.22; return g; }
+    ['power', 'net', 'cool'].forEach((c, i) => { const P = []; for (let a = 0; a <= 72; a++) { const w = a / 24 * Math.PI * 2 + i * 2.1, r = .1 + Math.sin(a * .9 + i) * .004; P.push(V(Math.cos(w) * r, a / 72 * .042 + i * .054, Math.sin(w) * r)); } const C = new THREE.CatmullRomCurve3(P), q = new THREE.TubeGeometry(C, 260, .0125, 14), u = q.attributes.uv, L = C.getLength(); for (let j = 0; j < u.count; j++) u.setXY(j, u.getY(j), u.getX(j) * L * 18); add(q, this.cableMat(c, i === 2 ? 1 : 0, false, '', s)); }); g.rotation.set(.62, 0, .12); const w = new THREE.Group(); w.add(g); return w;
+  }
+  cableMat(type, color, on, over, style = this.g.lookNow('cable')) {
+    const k = [type, color, on, over || '', over ? '' : style].join(); let m = this.mats.get(k); if (m) return m; const c = new THREE.Color(over || CABLE[type].colors[color]);
+    const J = jacket(type), sk = over ? null : sleeve(style, CABLE[type].colors[color]), pu = sk ? sk.pulse : 1.9; m = std(sk ? { ...sk.p } : { color: c.clone().multiplyScalar(.85), map: J.map, bumpMap: J.bump, bumpScale: 1.2, roughness: type === 'power' ? .7 : .34, metalness: .05, emissive: c, emissiveMap: J.map, emissiveIntensity: over ? .9 : .1 }); if (over) { m.transparent = true; m.opacity = .85; }
+    if (on) m.onBeforeCompile = s => { s.uniforms.uT = this.time; s.vertexShader = 'attribute float aLen; varying float vLen;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvLen=aLen;'); s.fragmentShader = 'uniform float uT; varying float vLen;\n' + s.fragmentShader.replace('#include <emissivemap_fragment>', `float q=fract(vLen*1.6-uT*${type === 'net' ? '1.5' : '.7'}); totalEmissiveRadiance+=emissive*smoothstep(.75,.97,q)*(1.-smoothstep(.97,1.,q))*${pu.toFixed(3)};`); };
+    m.customProgramCacheKey = () => (on ? type + pu.toFixed(2) : 'off'); this.mats.set(k, m); return m;
   }
   // ---------- Raum ----------
   buildRoom() {
@@ -188,7 +199,7 @@ export class World {
     if (e.kind === 'tray') add(this.trayGeo, this.kitOn);
     else if (e.kind === 'deko') rec.spin = this.deko(e.item, add);
     else if (e.kind === 'gen') rec.gen = this.genModel(e.item, add);
-    else if (e.kind === 'rack') { add(this.rackGeo, this.kitOn); rec.strip = add(this.stripGeo, new THREE.MeshBasicMaterial({ color: '#1c3a40' }), false);
+    else if (e.kind === 'rack') { add(this.rackG(this.lack(e)), this.kitOn); rec.strip = add(this.stripGeo, new THREE.MeshBasicMaterial({ color: '#1c3a40' }), false);
       for (const d of e.devs) { const f = device(d.item, d.parts, this.time), o = new THREE.Group(), body = new THREE.Mesh(f.geo, f.kit[0]), front = new THREE.Mesh(f.front, f.face[0]); body.receiveShadow = front.receiveShadow = true; o.add(body, front); if (this.g.ocLv(d)) o.add(this.flame(this.g.ocLv(d))); o.position.y = (RACK_BASE + d.slot * U) * G; g.add(o); rec.devs.set(d.id, { body, front, f, d, on: false }); } }
     else { const n = +e.item.slice(-1), f = ['#4d7cff', '#38c8ff', '#8d6bff'][n - 1], m = add(chillerKit(n, f), this.kitOff); this.chilT ||= {}; const T = this.chilT[n] ||= canvasTex(1024, 96, x => { x.fillStyle = f; x.font = font(66); x.fillText(info(e.item).name.toUpperCase(), 10, 70); x.fillStyle = '#ffd92e'; for (let i = 0; i < 9; i++) { x.beginPath(); x.moveTo(720 + i * 32, 78); x.lineTo(738 + i * 32, 78); x.lineTo(758 + i * 32, 22); x.lineTo(740 + i * 32, 22); x.fill(); } });
       add(new THREE.PlaneGeometry(1.04, .0975).translate(0, 1.3, .3005), std({ map: T, emissiveMap: T, emissive: '#fff', emissiveIntensity: .6, transparent: true, roughness: .5 }), false); rec.chil = { m, on: false }; }
@@ -230,11 +241,11 @@ export class World {
   // Produktfoto fürs Tablet, auf Wunsch gedreht: das Gerät unter der Maus dreht sich live
   thumb(k) { if (!this.thumbs[k]) { const c = document.createElement('canvas'); c.width = 300; c.height = 220; c.getContext('2d').putImageData(this.photo(k, 0), 0, 0); this.thumbs[k] = c.toDataURL(); } return this.thumbs[k]; }
   photo(k, yaw) {
-    const W = 300, H = 220, P = this.studioS ||= new Map(); let q = P.get(k);
+    const W = 300, H = 220, P = this.studioS ||= new Map(); let q = P.get(k); const lk = k.startsWith('look_') ? k.split('_') : null;
     if (!q) { const it = info(k) || {}, sc = new THREE.Scene(), cam = new THREE.PerspectiveCamera(28, W / H, .01, 20); sc.environment = this.studio; sc.environmentIntensity = 1.6;
-    let o; if (k === 'rack' || k === 'tray' || it.kind === 'chiller' || it.kind === 'deko' || it.kind === 'gen') { o = this.entGroup({ id: -1, kind: it.kind || k, item: k, cx: 0, cz: 0, rot: 0, devs: [] }).g; o.position.set(0, 0, 0); o.traverse(m => { if (m.userData.ao) m.visible = false; }); if (k === 'tray') o.rotation.x = .7; } else o = this.itemMesh(k);
-    const hold = new THREE.Group(); hold.add(o); sc.add(hold); const flat = it.part; if (flat) { o.rotation.x = .75; o.rotation.y = k.startsWith('cpu') ? .6 : 1.15; } const bb = new THREE.Box3().setFromObject(o), c = bb.getCenter(V()), r = bb.getSize(V()).length() / 2; const L = (col, i, x, y, z) => { const l = new THREE.DirectionalLight(col, i); l.position.set(x, y, z); sc.add(l); }; L('#fff', 3.2, 1.5, 2.5, 3); L('#ff2f6d', 5, -3, .5, -1); L('#12dfff', 4, 3, .3, -1.5); sc.add(new THREE.HemisphereLight('#dfe6ff', '#554', 1.4));
-      hold.position.copy(c).negate(); const piv = new THREE.Group(); piv.add(hold); sc.add(piv); const dir = it.u ? V(.55, .35, 1) : V(.6, .3, 1), d = r / Math.sin(14 * Math.PI / 180) * (it.u ? .74 : it.kind || k === 'rack' ? .93 : .9); cam.position.copy(dir.normalize()).multiplyScalar(d); cam.lookAt(0, 0, 0); P.set(k, q = { sc, cam, piv }); }
+    let o; if (lk) o = this.lookModel(lk[1], lk[2]); else if (k === 'rack' || k === 'tray' || it.kind === 'chiller' || it.kind === 'deko' || it.kind === 'gen') { o = this.entGroup({ id: -1, kind: it.kind || k, item: k, cx: 0, cz: 0, rot: 0, devs: [] }).g; o.position.set(0, 0, 0); o.traverse(m => { if (m.userData.ao) m.visible = false; }); if (k === 'tray') o.rotation.x = .7; } else o = this.itemMesh(k);
+    const hold = new THREE.Group(); hold.add(o); sc.add(hold); const flat = it.part; if (flat) { o.rotation.x = .75; o.rotation.y = k.startsWith('cpu') ? .6 : 1.15; } const bb = new THREE.Box3().setFromObject(o), c = lk?.[1] === 'hand' ? V(0, -.13, .02) : bb.getCenter(V()), r = lk?.[1] === 'hand' ? .225 : bb.getSize(V()).length() / 2; const L = (col, i, x, y, z) => { const l = new THREE.DirectionalLight(col, i); l.position.set(x, y, z); sc.add(l); }; L('#fff', 3.2, 1.5, 2.5, 3); L('#ff2f6d', 5, -3, .5, -1); L('#12dfff', 4, 3, .3, -1.5); sc.add(new THREE.HemisphereLight('#dfe6ff', '#554', 1.4));
+      hold.position.copy(c).negate(); const piv = new THREE.Group(); piv.add(hold); sc.add(piv); const dir = it.u ? V(.55, .35, 1) : V(.6, .3, 1), d = r / Math.sin(14 * Math.PI / 180) * (it.u ? .74 : lk?.[1] === 'cable' ? .6 : it.kind || k === 'rack' ? .93 : .9); if (lk?.[1] === 'rack') sc.environmentIntensity = 3.4; cam.position.copy(dir.normalize()).multiplyScalar(d); cam.lookAt(0, 0, 0); P.set(k, q = { sc, cam, piv }); }
     q.piv.rotation.y = yaw; const rt = this.shotT ||= new THREE.WebGLRenderTarget(W, H, { samples: 4 }), R = this.r, old = R.getClearColor(new THREE.Color()), oa = R.getClearAlpha(), au = R.shadowMap.enabled; R.setRenderTarget(rt); R.setClearColor(0, 0); R.clear(); R.render(q.sc, q.cam); const px = this.shotP ||= new Uint8Array(W * H * 4); R.readRenderTargetPixels(rt, 0, 0, W, H, px); R.setRenderTarget(null); R.setClearColor(old, oa); R.shadowMap.enabled = au;
     const im = new ImageData(W, H), G2 = this.gam ||= Uint8Array.from({ length: 256 }, (_, i) => 255 * (i / 255) ** (1 / 2.2)); for (let y = 0; y < H; y++) for (let i = 0; i < W; i++) { const s = ((H - 1 - y) * W + i) * 4, t = (y * W + i) * 4, a = px[s + 3]; for (let e = 0; e < 3; e++) im.data[t + e] = G2[Math.min(255, a ? px[s + e] * 255 / a | 0 : 0)]; im.data[t + 3] = a; } return im;
   }

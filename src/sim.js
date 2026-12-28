@@ -3,6 +3,7 @@ import { MASTER, SECTORS, STARS } from './sectors.js';
 import { ITEMS, ROOMS, UPLINK, UPGRADES, LEVEL_XP, CLIENTS, PRICE, BUFFER_S, CELL, U, RACK_U, RACK_BASE, RACK_H, TRAY_Y, G, CABLE_COST } from './data.js';
 import { questAt, QUESTS } from './quests.js';
 import { BRAIN } from './brain.js';
+import { LOOKB } from './look.js';
 import { GROW, RARE, SPRAYB, BOSSB } from './grow.js';
 
 export const baseId = k => k.split('|')[0];
@@ -30,7 +31,7 @@ export function newState(chrome = 0, stats) {
 }
 
 const OC = .08; // Leistung je Taktstufe
-const NEWQ = ['bundle', 'tie', 'rankB', 'rankA', 'rankS', 'melt', 'ghost', 'drone', 'oc', 'crate', 'spray', 'boss', 'mine']; // Quests nach Version 0.99, für alte Spielstände ohne Questkennung
+const NEWQ = ['bundle', 'tie', 'rankB', 'rankA', 'rankS', 'melt', 'ghost', 'drone', 'oc', 'crate', 'spray', 'boss', 'mine', 'look']; // Quests nach Version 0.99, für alte Spielstände ohne Questkennung
 export class Game {
   constructor(state) { this.s = state || newState(); this.listeners = {}; this.rnd = Math.random; this.acc = 0; const s = this.s; s.mess ||= [];
     for (const j of [...s.jobs, ...s.offers]) if (j.type === 'neat') j.text = j.text.replace('Note A oder besser', 'drei Sternen');
@@ -284,7 +285,7 @@ export class Game {
     return Math.min(5, n) * .03;
   }
   aisle(e) { const n = DIRS[e.rot].n; return footprint(e.cx, e.cz, e.rot).every(([x, z]) => !this.cells.has((x + n[0]) + ',' + (z + n[1])) && !this.cells.has((x + 2 * n[0]) + ',' + (z + 2 * n[1]))); }
-  get mult() { return (1 + .6 * this.order / 100) * (1 + .1 * this.up('price')) * (1 + .05 * this.s.chrome) * (1 + this.boostPer * this.droneLv('boost')) * this.brainMult * (1 + MASTER * this.mastered()) * (1 + BOSSB * (this.s.boss || 0)) * (this.friend('vesna') ? 1.05 : 1) * this.mod('data'); }
+  get mult() { return (1 + .6 * this.order / 100) * (1 + .1 * this.up('price')) * (1 + .05 * this.s.chrome) * (1 + this.boostPer * this.droneLv('boost')) * this.brainMult * (1 + LOOKB * this.lookN()) * (1 + MASTER * this.mastered()) * (1 + BOSSB * (this.s.boss || 0)) * (this.friend('vesna') ? 1.05 : 1) * this.mod('data'); }
   bufCap(d) { return this.serverRate(d) * (BUFFER_S + 30 * this.up('buf')); }
   src(key) { const c = this.used.get(key); return c ? c.a.split(':')[0] : null; }
   update(dt) {
@@ -477,6 +478,6 @@ export class Game {
   // ---------- Neustart ----------
   chromeGain() { return Math.floor(Math.sqrt(this.s.runEarned / 500000)); }
   canMove() { return this.s.level >= 8 && this.chromeGain() > 0; }
-  relocate(to = 's7') { if (!this.canMove() || !SECTORS[to]) return false; const st = this.s.stats; st.moves++; { const { light, firm } = this.s; const { cores, skill, drone, rep, stick, hi, hunt, pity, fun, gal, boss, bossAt, chat, dive, brain, spent, sector = 's7' } = this.s, crate = this.s.inv.crate || 0, done = { ...this.s.done, [sector]: Math.min(STARS, (this.s.done?.[sector] || 0) + 1) }, rare = RARE.filter(k => this.s.inv[k] || this.s.ents.some(e => e.item === k)); this.s = Object.assign(newState(this.s.chrome + this.chromeGain(), st), { light, firm, cores, skill, drone, rep, stick, hi, hunt, pity, fun, gal, boss, bossAt, chat, dive, brain, spent, done, sector: to }); Object.assign(this.s.light, { a: SECTORS[to].a, b: SECTORS[to].b }); this.storm = 0; for (const k of rare) this.s.inv[k] = 1; if (crate) this.s.inv.crate = crate; this.grow(); this.moveIn(); this.ghostOn = false; } this.s.quest = QUESTS.findIndex(q => q.id === 'four'); this.s.mess = this.s.mess.slice(0, 5); this.rebuild(); this.rollOffers(); return true; }
+  relocate(to = 's7') { if (!this.canMove() || !SECTORS[to]) return false; const st = this.s.stats; st.moves++; { const { light, firm } = this.s; const { cores, skill, drone, rep, stick, hi, hunt, pity, fun, gal, boss, bossAt, chat, dive, brain, spent, look, sector = 's7' } = this.s, crate = this.s.inv.crate || 0, done = { ...this.s.done, [sector]: Math.min(STARS, (this.s.done?.[sector] || 0) + 1) }, rare = RARE.filter(k => this.s.inv[k] || this.s.ents.some(e => e.item === k)); this.s = Object.assign(newState(this.s.chrome + this.chromeGain(), st), { light, firm, cores, skill, drone, rep, stick, hi, hunt, pity, fun, gal, boss, bossAt, chat, dive, brain, spent, look, done, sector: to }); Object.assign(this.s.light, { a: SECTORS[to].a, b: SECTORS[to].b }); this.storm = 0; for (const k of rare) this.s.inv[k] = 1; if (crate) this.s.inv.crate = crate; this.grow(); this.moveIn(); this.ghostOn = false; } this.s.quest = QUESTS.findIndex(q => q.id === 'four'); this.s.mess = this.s.mess.slice(0, 5); this.rebuild(); this.rollOffers(); return true; }
 }
 Object.assign(Game.prototype, GROW); Object.defineProperties(Game.prototype, Object.getOwnPropertyDescriptors(BRAIN)); // Letzteres mit Rechenwerten

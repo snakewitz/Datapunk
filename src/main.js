@@ -1,4 +1,6 @@
 import * as THREE from 'three';
+import { LOOKS } from './look.js';
+import { dress } from './sortgame.js';
 import { PEOPLE, face } from './people.js';
 import { Game, newState, info, isServer, baseId, boundsOf, centerOf, footprint, DIRS } from './sim.js';
 import { World, TABLE, BINS } from './world.js';
@@ -26,13 +28,13 @@ const pl = { p: V(3.6, 1.66, 4.6), yaw: 0, pitch: -.06, bob: 0, low: false, duck
 const save = () => { game.s.at = Date.now(); if (!noSave) localStorage.setItem(KEY, JSON.stringify(game.s, (k, v) => k === 'q' ? undefined : v)); };
 const applyOpts = () => { cam.fov = opts.fov; world.quality = opts.quality; world.refl = opts.refl; world.city.flashK = opts.flash ? 1 : .12; world.resize(); for (const k of ['all', 'sfx', 'music', 'rain', 'hum']) snd.setVol(k, opts[k]); snd.station(opts.station || 0); document.documentElement.style.setProperty('--hs', opts.hud); world.grade.enabled = !!opts.fx; };
 
-const labReset = () => { cancel(); if (courier.on) courier.stop(); pl.low = false; sg.leave(); fx.leave(true); pl.p.set(3.6, 1.66, 4.6); pl.yaw = 0; world.syncAll(); sel = 'hand'; drawHot(); ui.fresh(); save(); };
+const labReset = () => { cancel(); if (courier.on) courier.stop(); pl.low = false; sg.leave(); fx.leave(true); pl.p.set(3.6, 1.66, 4.6); pl.yaw = 0; relook(); world.syncAll(); sel = 'hand'; drawHot(); ui.fresh(); save(); };
 const ui = new UI(game, { opts, canBack: () => !!game.s.lab?.scene && !!read(BACK), lab(a, k, v) { game.s.lab ||= {};
     if (a === 'scene') { const lab = game.s.lab; if (!lab.scene) { save(); localStorage.setItem(BACK, localStorage.getItem(KEY)); } game.s = SCENES[k][2](); game.s.lab = { ...lab, scene: 1 }; // eigener Stand wird vor der ersten Szene gesichert
       game.rebuild(); if (!game.s.offers.length) game.rollOffers(); labReset(); closeTerm(); ui.say(`<b>${SCENES[k][0]}</b>${SCENES[k][1]}`, 'lvl', 2200); return true; }
     if (a === 'back') { const r = read(BACK); if (!r) return 'Es gibt keinen gesicherten Stand.'; game.s = new Game(r).s; game.rebuild(); labReset(); closeTerm(); ui.say('<b>Willkommen zurück</b>Dein eigener Stand ist wieder da', 'lvl', 2200); return true; }
     if (a === 'speed') { game.s.lab.speed = +k; return true; } if (a === 'wx') { game.s.lab.wx = WEATHER.find(w => w[0] === k)[1]; world.look(game.s.lab); return true; } if (a === 'look') { game.s.lab[k] = v; world.look(game.s.lab); return true; } if (a === 'sw') { const o = game.s.lab; o[k] = o[k] ? 0 : 1; labTick(game); return true; } if (a === 'quest') { game.s.quest = +k; game.questT = -3; return true; }
-    for (const G of Object.values(ACTIONS)) if (G[k]) { const r = G[k][1](game); save(); return r; } }, sound: snd.play, img: k => world.thumb(baseId(k)), spin: (k, a) => world.photo(baseId(k), a), close: () => closeTerm(), light: () => world.applyLight(), firm: () => { world.drawSign(); world.scrTm = 0; }, find(id) { marked = id; closeTerm(); ui.toast('Der gelbe Marker führt dich hin', 'good', 2200); }, place(k) { closeTerm(); select(k); }, setting(k, v, el) { opts[k] = v; localStorage.setItem(OKEY, JSON.stringify(opts)); applyOpts(); },
+    for (const G of Object.values(ACTIONS)) if (G[k]) { const r = G[k][1](game); save(); return r; } }, look(t) { relook(t); fresh = t; }, sound: snd.play, img: k => world.thumb(baseId(k)), spin: (k, a) => world.photo(baseId(k), a), close: () => closeTerm(), light: () => world.applyLight(), firm: () => { world.drawSign(); world.scrTm = 0; }, find(id) { marked = id; closeTerm(); ui.toast('Der gelbe Marker führt dich hin', 'good', 2200); }, place(k) { closeTerm(); select(k); }, setting(k, v, el) { opts[k] = v; localStorage.setItem(OKEY, JSON.stringify(opts)); applyOpts(); },
   dive, duel, reset() { cancel(); if (courier.on) courier.stop(); world.syncAll(); sel = 'hand'; closeTerm(); save(); ui.say('<b>Neuer Sektor</b>Leere Garage, frischer Plan', 'lvl', 2600); if (game.nodesReady()) ui.say(`<b>${game.chromeFree} Chrom frei</b>Setz es im Tablet unter Umzug in dein Chromhirn ein.`, 'gold', 4200); }, wipe() { noSave = true; localStorage.removeItem(KEY); location.reload(); },
   export: () => btoa(unescape(encodeURIComponent(JSON.stringify(game.s, (k, v) => k === 'q' ? undefined : v)))), import(t) { try { const s = JSON.parse(decodeURIComponent(escape(atob(t.trim())))); if (!s.v || !Array.isArray(s.ents)) return false; new Game(structuredClone(s)); noSave = true; localStorage.setItem(KEY, JSON.stringify(s)); location.reload(); return true; } catch { return false; } } });
 
@@ -264,7 +266,11 @@ function pause() { if (!playing) return; stand(); sg.leave(); fx.leave(true); pl
 function openTerm(t) { cancel(); stand(); sg.leave(); fx.leave(true); playing = false; down = false; for (const k in keys) keys[k] = false; ui.open(t); $('hud').hidden = true; document.exitPointerLock?.(); S('tick'); }
 const openLab = () => { $('title').hidden = true; paused = false; openTerm('lab'); }; $('mode').onclick = openLab; const openChat = () => { ui.who = Object.keys(game.s.chat).find(k => game.s.chat[k].new) || ui.who; openTerm('chat'); }; labTick(game);
 $('opt').onclick = () => { $('title').hidden = true; paused = false; openTerm('set'); };
-function closeTerm() { ui.close(); resume(); }
+let fresh = ''; // was in der Werkstatt neu angebracht wurde: beim Schließen einmal vorführen
+function relook(t) { const P = LOOKS.hand.L[game.lookNow('hand')]; if (t !== 'hand') world.relook(t); if (t === 'hand' || !t) { dress(sg.hand, world.kitOn, P); dress(fx.hand, fx.kit, P); } }
+function showLook() { const t = fresh; fresh = ''; if (!t || !playing) return; if (t === 'hand') return ui.toast('Deine neue Hand wartet im nächsten Minispiel', 'good', 2600); const L = t === 'rack' ? game.s.ents.filter(e => e.kind === 'rack').map(e => world.ents.get(e.id).g.position.clone().setY(1.2)) : game.s.cables.map(c => V(...c.pts[c.pts.length >> 1]).multiplyScalar(G)); L.sort((a, b) => a.distanceTo(pl.p) - b.distanceTo(pl.p)); if (!L.length) return; L.slice(0, 9).forEach((p, i) => setTimeout(() => { world.burst(p, CC3[i % 3], t === 'rack' ? 34 : 14, 1.1); if (i < 5) S('plug', 1 + i % 3); }, 120 + i * 90)); setTimeout(() => bang(L[0], t === 'rack' ? 'FSSSST!' : 'SCHNAPP!', t === 'rack' ? 'Frischer Lack' : 'Neuer Mantel', '', 'look'), 160); }
+const CC3 = ['#ffd92e', '#ff2f6d', '#12dfff'];
+function closeTerm() { ui.close(); resume(); showLook(); }
 // Nachtschicht: Lohn für die Zeit, in der das Spiel zu war
 let night = saved?.at && !saved.lab?.scene ? game.awayPay((Date.now() - saved.at) / 1000) : 0; if (night) $('ttxt').innerHTML = `Deine Server haben durchgearbeitet.<br><b class="night">+${cr(night)}</b>`;
 function payNight() { if (!night) return; const v = night; night = 0; game.earn(v); setTimeout(() => { S('jackpot'); ui.coins(innerWidth / 2, innerHeight * .45, 34, 90, 45); ui.say(`<b>Nachtschicht</b>+${cr(v)} verdient, während du weg warst`, 'gold', 3600); }, 700); save(); }
@@ -284,6 +290,7 @@ addEventListener('keydown', e => {
   // Esc wirkt erst beim Loslassen: sonst löst derselbe Tastendruck die gerade gefangene Maus wieder und öffnet die Pause.
   if (e.code === 'KeyT' && !e.repeat && !e.ctrlKey && !e.metaKey && !e.target.matches?.('textarea,input[type=text]')) { if (ui.isOpen && !ui.cmd && ui.tab === 'lab') closeTerm(); else openLab(); return; }
   if (e.code === 'Escape') { if (!e.repeat) escArmed = playing || ui.isOpen || (paused && performance.now() - pausedAt > 150); return; }
+  if (e.code === 'KeyL' && !e.repeat && !e.ctrlKey && !e.metaKey && !mini() && !cab && !moving && (playing || ui.isOpen) && !e.target.matches?.('textarea,input[type=text]')) { if (ui.isOpen && ui.tab === 'look' && !ui.cmd) closeTerm(); else openTerm('look'); return; }
   if (e.code === 'KeyN' && !e.repeat && !e.ctrlKey && !e.metaKey && !mini() && !cab && !moving && (playing || ui.isOpen) && !e.target.matches?.('textarea,input[type=text]')) { if (ui.isOpen && ui.tab === 'chat' && !ui.cmd) closeTerm(); else openChat(); return; }
   if (ui.isOpen && /^Digit[0-9]$/.test(e.code) && !e.repeat && !e.target.matches?.('textarea,input[type=text],select')) { ui.key((+e.code[5] + 9) % 10); return; }
   if (!playing || e.metaKey) return; if (e.ctrlKey) { if (!/^(Key|Digit|Space|Arrow)/.test(e.code) || e.shiftKey && /^Key[IJ]$/.test(e.code)) return; e.preventDefault(); } if (!document.pointerLockElement && !e.repeat) lock(); if (!e.repeat) keys[e.code] = true; else return; if (/^(Space|Arrow)/.test(e.code)) e.preventDefault(); if (mini()) { if (/^Key[QES]$/.test(e.code)) mini().leave(); if (e.code !== 'KeyS') keys[e.code] = false; return; }
