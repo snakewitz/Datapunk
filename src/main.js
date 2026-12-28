@@ -6,11 +6,10 @@ import * as snd from './audio.js';
 import { SCENES, ACTIONS, labTick } from './lab.js';
 import { G, CELL, U, RACK_U, RACK_BASE, RACK_H, ITEMS, CABLE, CABLE_COST } from './data.js';
 
-const TEST = new URLSearchParams(location.search).has('test'), KEY = TEST ? 'datapunk.test' : 'datapunk.save', OKEY = 'datapunk.opts', V = (x, y, z) => new THREE.Vector3(x, y, z);
+const KEY = 'datapunk.save', BACK = 'datapunk.backup', OKEY = 'datapunk.opts', V = (x, y, z) => new THREE.Vector3(x, y, z);
 const read = k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
 const opts = { sens: 1, fov: 72, all: 1, sfx: .6, music: .3, rain: .3, hum: .25, quality: 1, fx: 1, hud: 1, inv: 0, bob: 1, ...read(OKEY) };
-let saved = read(KEY) || (TEST ? read('datapunk.save') : null), game; // Testmodus startet mit einer Kopie des echten Spielstands
- try { game = new Game(saved?.v ? saved : undefined); } catch (e) { console.error('Spielstand defekt, Kopie liegt unter datapunk.broken', e); localStorage.setItem('datapunk.broken', localStorage.getItem(KEY)); saved = null; game = new Game(); }
+let saved = read(KEY), game; try { game = new Game(saved?.v ? saved : undefined); } catch (e) { console.error('Spielstand defekt, Kopie liegt unter datapunk.broken', e); localStorage.setItem('datapunk.broken', localStorage.getItem(KEY)); saved = null; game = new Game(); }
 await Promise.all([500, 700].map(w => document.fonts.load(`${w} 20px "Chakra Petch"`))).catch(() => {});
 const world = new World($('c'), game), cam = world.cam;
 const pl = { p: V(3.6, 1.66, 4.6), yaw: 0, pitch: -.06, bob: 0 }, keys = {}; let playing = false, noSave = false;
@@ -18,9 +17,10 @@ const save = () => { if (!noSave) localStorage.setItem(KEY, JSON.stringify(game.
 const applyOpts = () => { cam.fov = opts.fov; world.quality = opts.quality; world.resize(); for (const k of ['all', 'sfx', 'music', 'rain', 'hum']) snd.setVol(k, opts[k]); document.documentElement.style.setProperty('--hs', opts.hud); world.grade.enabled = !!opts.fx; };
 
 const labReset = () => { cancel(); heldSort = world.heldSort = null; pl.p.set(3.6, 1.66, 4.6); pl.yaw = 0; world.syncAll(); sel = 'hand'; drawHot(); ui.fresh(); save(); };
-const ui = new UI(game, { opts, test: TEST, lab(a, k) {
-    if (a === 'scene') { const lab = game.s.lab; game.s = SCENES[k][2](); game.s.lab = lab || {}; game.rebuild(); if (!game.s.offers.length) game.rollOffers(); labReset(); closeTerm(); ui.say(`<b>${SCENES[k][0]}</b>${SCENES[k][1]}`, 'lvl', 2200); return true; }
-    if (a === 'copy') { const r = read('datapunk.save'); if (!r) return 'Es gibt noch keinen echten Spielstand.'; const lab = game.s.lab; game.s = new Game(r).s; game.s.lab = lab || {}; game.rebuild(); labReset(); closeTerm(); return true; }
+const ui = new UI(game, { opts, canBack: () => !!game.s.lab?.scene && !!read(BACK), lab(a, k) { game.s.lab ||= {};
+    if (a === 'scene') { const lab = game.s.lab; if (!lab.scene) { save(); localStorage.setItem(BACK, localStorage.getItem(KEY)); } game.s = SCENES[k][2](); game.s.lab = { ...lab, scene: 1 }; // eigener Stand wird vor der ersten Szene gesichert
+      game.rebuild(); if (!game.s.offers.length) game.rollOffers(); labReset(); closeTerm(); ui.say(`<b>${SCENES[k][0]}</b>${SCENES[k][1]}`, 'lvl', 2200); return true; }
+    if (a === 'back') { const r = read(BACK); if (!r) return 'Es gibt keinen gesicherten Stand.'; game.s = new Game(r).s; game.rebuild(); labReset(); closeTerm(); ui.say('<b>Willkommen zurück</b>Dein eigener Stand ist wieder da', 'lvl', 2200); return true; }
     if (a === 'speed') { game.s.lab.speed = +k; return true; } if (a === 'sw') { const o = game.s.lab; o[k] = o[k] ? 0 : 1; labTick(game); return true; } if (a === 'quest') { game.s.quest = +k; game.questT = -3; return true; }
     for (const G of Object.values(ACTIONS)) if (G[k]) { const r = G[k][1](game); save(); return r; } }, sound: snd.play, img: k => world.thumb(baseId(k)), close: () => closeTerm(), place(k) { closeTerm(); select(k); }, setting(k, v, el) { opts[k] = v; localStorage.setItem(OKEY, JSON.stringify(opts)); applyOpts(); },
   reset() { cancel(); world.syncAll(); sel = 'hand'; closeTerm(); save(); ui.say('<b>Neuer Sektor</b>Leere Garage, frischer Plan', 'lvl', 2600); }, wipe() { noSave = true; localStorage.removeItem(KEY); location.reload(); },
@@ -167,7 +167,7 @@ document.addEventListener('pointerlockerror', () => { lockAsked = -1e9; });
 function resume() { snd.start(); $('title').hidden = true; $('hud').hidden = false; playing = true; paused = false; lock(); }
 function pause() { if (!playing) return; playing = false; down = false; for (const k in keys) keys[k] = false; if (ui.isOpen) return; paused = true; pausedAt = performance.now(); document.exitPointerLock?.(); $('title').hidden = false; $('hud').hidden = true; $('go').textContent = 'Weiterspielen'; $('ttxt').textContent = 'Pause. Dein Spielstand ist gesichert.'; save(); }
 function openTerm(t) { cancel(); playing = false; down = false; for (const k in keys) keys[k] = false; ui.open(t); $('hud').hidden = true; document.exitPointerLock?.(); S('tick'); }
-$('mode').textContent = TEST ? 'Echtes Spiel' : 'Testmodus'; $('mode').onclick = () => { save(); location.href = TEST ? location.pathname : '?test'; }; $('labtag').hidden = !TEST; if (TEST) labTick(game);
+const openLab = () => { $('title').hidden = true; paused = false; openTerm('lab'); }; $('mode').onclick = openLab; labTick(game);
 $('opt').onclick = () => { $('title').hidden = true; paused = false; openTerm('set'); };
 function closeTerm() { ui.close(); resume(); }
 $('go').onclick = resume; document.addEventListener('pointerlockchange', () => { if (document.pointerLockElement) { everLocked = true; lockAsked = -1e9; if (!playing) document.exitPointerLock(); } else if (playing) pause(); });
@@ -178,7 +178,7 @@ addEventListener('wheel', e => { if (!playing) return; const b = bar(), i = b.in
 addEventListener('keydown', e => {
   if (e.code === 'Tab') { e.preventDefault(); if (ui.isOpen) closeTerm(); else if (playing) openTerm(); return; } 
   // Esc wirkt erst beim Loslassen: sonst löst derselbe Tastendruck die gerade gefangene Maus wieder und öffnet die Pause.
-  if (TEST && e.code === 'KeyT' && !e.repeat && (playing || ui.isOpen && ui.tab === 'lab')) { if (ui.isOpen) closeTerm(); else openTerm('lab'); return; }
+  if (e.code === 'KeyT' && !e.repeat && !e.ctrlKey && !e.metaKey && e.target.id !== 'sv') { if (ui.isOpen && ui.tab === 'lab') closeTerm(); else openLab(); return; }
   if (e.code === 'Escape') { if (!e.repeat) escArmed = playing || ui.isOpen || (paused && performance.now() - pausedAt > 150); return; }
   if (!playing || e.ctrlKey || e.metaKey) return; if (!document.pointerLockElement && !e.repeat) lock(); if (!e.repeat) keys[e.code] = true; else return; if (/^(Space|Arrow)/.test(e.code)) e.preventDefault();
   if (/^Digit[1-9]$/.test(e.code)) { const b = bar(), from = Math.max(0, Math.min(b.indexOf(sel) - 4, b.length - 9)), k = b[from + +e.code[5] - 1]; if (k) select(k); } if (e.code === 'KeyQ') select('hand'); if (e.code === 'KeyR') { if (cab) { cab.alt++; cab.k = ''; } else rot = (rot + 1) % 4; S('tick'); } if (e.code === 'KeyE') { press(); down = false; }
@@ -200,9 +200,9 @@ function wayMark() { // Marker: über dem Ziel, oder als Pfeil am Bildrand
 }
 let last = performance.now(), T = 0, simT = 0, hudT = 0, saveT = 0;
 function frame(now) {
-  if (TEST) { frame.c = (frame.c || 0) + 1; if (now - (frame.f0 ||= now) > 500) { $('labtag').textContent = 'Testmodus, Taste T' + (game.s.lab.fps ? ` · ${Math.round(frame.c * 1000 / (now - frame.f0))} FPS` : '') + (game.s.lab.speed > 1 ? ` · Tempo ×${game.s.lab.speed}` : ''); frame.f0 = now; frame.c = 0; } }
+  { const L = game.s.lab || {}; frame.c = (frame.c || 0) + 1; if (now - (frame.f0 ||= now) > 500) { $('labtag').textContent = (L.scene ? 'Testszene' : 'Testmenü') + ', Taste T' + (L.fps ? ` · ${Math.round(frame.c * 1000 / (now - frame.f0))} FPS` : '') + (L.speed > 1 ? ` · Tempo ×${L.speed}` : ''); frame.f0 = now; frame.c = 0; } }
   requestAnimationFrame(frame); const dt = Math.max(0, Math.min(.1, (now - last) / 1000)); last = now; T += dt; const active = playing || ui.isOpen;
-  if (active) { simT += dt; while (simT >= .25) { simT -= .25; for (let i = TEST ? game.s.lab.speed || 1 : 1; i--;) { game.tick(.25); if (TEST) labTick(game); } } if ((saveT += dt) > 10) { saveT = 0; save(); } }
+  if (active) { simT += dt; while (simT >= .25) { simT -= .25; for (let i = game.s.lab?.speed || 1; i--;) { game.tick(.25); labTick(game); } } if ((saveT += dt) > 10) { saveT = 0; save(); } }
   if (playing) {
     move(dt); aim = look(); if (cab) planCable(); const P = cab ? null : plan(); world.setGhost(P?.ghost); const hot = P?.type === 'part' ? P.dev : sel === 'hand' && !cab && aim.reach && !aim.port && !aim.cable && aim.dev; world.setHL(hot ? devBox(game.dev.get(hot.id).e, hot.slot, info(hot.item).u) : aim.bin != null && heldSort != null ? { pos: V(BINS[aim.bin].x, 1, BINS[aim.bin].z), size: V(.42, .22, .52) } : aim.item ? { pos: sortPos(aim.item), size: V(.15, .08, .15) } : null, P?.type === 'part' && !P.ok ? '#ff5367' : '#ffe14d');
     const ring = cab ? game.ports.filter(p => game.compatible(cab.port, p)) : aim.port ? [aim.port] : [], rk = (cab ? 'c' : 'h') + (aim.port?.key || '') + ring.length; if (ringsDirty || rk !== world.rk) { world.rk = rk; ringsDirty = false; world.setRings(ring, aim.port); }
@@ -216,5 +216,5 @@ function frame(now) {
   } else { if (ui.isOpen && (hudT -= dt) <= 0) { hudT = .5; ui.live(); } if (!ui.isOpen && !saved && !frame.played) { cam.position.set(5.9 + Math.sin(T * .12) * .3, 1.6, 5.1); cam.rotation.set(-.03, 1.32 + Math.sin(T * .1) * .06, 0); } }
   ui.roll(dt); if (playing) frame.played = true; if (!ui.isOpen) world.update(dt, T); // das Terminal deckt alles ab
 }
-$('help').innerHTML = [['W A S D', 'Laufen, Shift rennt'], ['Maus', 'Umsehen, Klick benutzt, Rechtsklick zoomt'], ['Halten', 'Über Server streichen und Daten ernten'], ['Mausrad', 'Gepäck durchschalten, Q leert die Hand'], ['Tab', 'Terminal: kaufen, Aufträge, Ausbau'], ['R / C / X', 'Drehen, Kabelfarbe, Abbauen'], ['V halten', 'Teil verkaufen für 60 %'], ['Esc', 'Pause öffnen und schließen, Terminal schließen']].map(([a, b]) => `<dt><kbd>${a}</kbd></dt><dd>${b}</dd>`).join('');
+$('help').innerHTML = [['W A S D', 'Laufen, Shift rennt'], ['Maus', 'Umsehen, Klick benutzt, Rechtsklick zoomt'], ['Halten', 'Über Server streichen und Daten ernten'], ['Mausrad', 'Gepäck durchschalten, Q leert die Hand'], ['Tab', 'Terminal: kaufen, Aufträge, Ausbau'], ['R / C / X', 'Drehen, Kabelfarbe, Abbauen'], ['V halten', 'Teil verkaufen für 60 %'], ['T', 'Testmenü'], ['Esc', 'Pause öffnen und schließen, Terminal schließen']].map(([a, b]) => `<dt><kbd>${a}</kbd></dt><dd>${b}</dd>`).join('');
 move(0); applyOpts(); drawHot(); ui.hud(); ui.roll(.01); if (game.migrated) ui.say('<b>Neu: eigener Strom</b>Der Wandkasten ist weg. Stromquellen und Lieferungen liegen im Gepäck.', 'lvl', 9000); $('go').textContent = saved ? 'Weiterspielen' : 'Spiel starten'; window.datapunk = { game, world, pl, get aim() { return aim; }, get cab() { return cab; } }; requestAnimationFrame(frame);

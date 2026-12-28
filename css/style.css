@@ -71,3 +71,4 @@ button{font:inherit;color:inherit;cursor:pointer;border:0}button:focus-visible,i
 @media(max-width:1400px){#thead{column-gap:14px}#tnav button,#tnav button.on{padding-left:9px;padding-right:9px;font-size:14px}#tnav button.on{padding-right:14px}}
 #term:not([hidden])~#labtag{display:none}
 #hot svg{fill:currentColor}
+.scn .mine,.scn .mine:nth-child(even){background:var(--y);color:var(--k)}

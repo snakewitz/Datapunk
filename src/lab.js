@@ -1,4 +1,4 @@
-// Testlabor: Szenen, Ereignisse und Schalter zum Ausprobieren. Läuft nur im Testmodus (?test) mit eigenem Spielstand.
+// Testlabor: Szenen, Ereignisse und Schalter zum Ausprobieren. Wirkt im normalen Spielstand; vor Szenen wird er gesichert.
 import { Game, newState, info, isServer } from './sim.js';
 import { ITEMS, ROOMS, UPLINK, UPGRADES, LEVEL_XP } from './data.js';
 import { QUESTS } from './quests.js';
