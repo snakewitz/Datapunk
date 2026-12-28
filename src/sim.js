@@ -31,7 +31,7 @@ export function newState(chrome = 0, stats) {
 }
 
 const OC = .08; // Leistung je Taktstufe
-const NEWQ = ['bundle', 'tie', 'rankB', 'rankA', 'rankS', 'melt', 'ghost', 'drone', 'oc', 'crate', 'spray', 'boss', 'mine', 'look', 'route']; // Quests nach Version 0.99, für alte Spielstände ohne Questkennung
+const NEWQ = ['bundle', 'tie', 'rankB', 'rankA', 'rankS', 'melt', 'ghost', 'drone', 'oc', 'crate', 'spray', 'boss', 'mine', 'look', 'route', 'rent']; // Quests nach Version 0.99, für alte Spielstände ohne Questkennung
 export class Game {
   constructor(state) { this.s = state || newState(); this.listeners = {}; this.rnd = Math.random; this.acc = 0; const s = this.s; s.mess ||= [];
     for (const j of [...s.jobs, ...s.offers]) if (j.type === 'neat') j.text = j.text.replace('Note A oder besser', 'drei Sternen');
@@ -265,7 +265,7 @@ export class Game {
     from.devs = from.devs.filter(x => x !== d); if (o) { to.devs = to.devs.filter(x => x !== o); d.slot = o.slot; o.slot = old; from.devs.push(o); } else d.slot = slot; to.devs.push(d);
     this.rebuild(); this.emit('ent', from); if (to !== from) this.emit('ent', to); this.emit('cables'); return { swapped: o || null };
   }
-  removeEnt(e) {
+  removeEnt(e) { if (e.ten) this.rentOut(e);
     if (e.kind === 'rack') { for (const d of [...e.devs]) this.unmount(d, true); if (e.art) (this.s.arts ||= []).push(e.art); }
     this.removeCables(this.cablesOf(e.id), true); this.give(e.item || e.kind); this.s.ents = this.s.ents.filter(x => x !== e);
     this.rebuild(); this.emit('entgone', e); this.emit('cables');
@@ -348,7 +348,7 @@ export class Game {
     // Aufträge
     s.offerT -= dt; if (s.offerT <= 0) this.rollOffers();
     for (const j of s.jobs) j.t = Math.max(0, j.t - dt);
-    this.acc += dt; if (this.acc > 1) { this.acc = 0; this.checkRackJobs(); this.checkRanks(); }
+    this.acc += dt; if (this.acc > 1) { this.acc = 0; this.checkRackJobs(); this.checkRanks(); for (const e of s.ents) if (e.ten) this.rentCheck(e); } this.rentTick(dt);
     this.questT = (this.questT || 0) + dt; if (this.questT > 1.2) this.checkQuest();
   }
   // ---------- Kommandozentrale: Rechenleistung verteilen ----------
@@ -479,6 +479,6 @@ export class Game {
   // ---------- Neustart ----------
   chromeGain() { return Math.floor(Math.sqrt(this.s.runEarned / 500000)); }
   canMove() { return this.s.level >= 8 && this.chromeGain() > 0; }
-  relocate(to = 's7') { if (!this.canMove() || !SECTORS[to]) return false; const st = this.s.stats; st.moves++; { const { light, firm } = this.s; const { cores, skill, drone, rep, stick, hi, hunt, pity, fun, gal, boss, bossAt, chat, dive, brain, spent, look, sector = 's7' } = this.s, crate = this.s.inv.crate || 0, done = { ...this.s.done, [sector]: Math.min(STARS, (this.s.done?.[sector] || 0) + 1) }, rare = RARE.filter(k => this.s.inv[k] || this.s.ents.some(e => e.item === k)); this.s = Object.assign(newState(this.s.chrome + this.chromeGain(), st), { light, firm, cores, skill, drone, rep, stick, hi, hunt, pity, fun, gal, boss, bossAt, chat, dive, brain, spent, look, done, sector: to }); Object.assign(this.s.light, { a: SECTORS[to].a, b: SECTORS[to].b }); this.storm = 0; for (const k of rare) this.s.inv[k] = 1; if (crate) this.s.inv.crate = crate; this.grow(); this.moveIn(); this.ghostOn = false; } this.s.quest = QUESTS.findIndex(q => q.id === 'four'); this.s.mess = this.s.mess.slice(0, 5); this.rebuild(); this.rollOffers(); return true; }
+  relocate(to = 's7') { if (!this.canMove() || !SECTORS[to]) return false; const st = this.s.stats; st.moves++; { const { light, firm } = this.s; const { cores, skill, drone, rep, stick, hi, hunt, pity, fun, gal, boss, bossAt, chat, dive, brain, spent, look, tenLv, sector = 's7' } = this.s, crate = this.s.inv.crate || 0, done = { ...this.s.done, [sector]: Math.min(STARS, (this.s.done?.[sector] || 0) + 1) }, rare = RARE.filter(k => this.s.inv[k] || this.s.ents.some(e => e.item === k)); this.s = Object.assign(newState(this.s.chrome + this.chromeGain(), st), { light, firm, cores, skill, drone, rep, stick, hi, hunt, pity, fun, gal, boss, bossAt, chat, dive, brain, spent, look, tenLv, done, sector: to }); Object.assign(this.s.light, { a: SECTORS[to].a, b: SECTORS[to].b }); this.storm = 0; for (const k of rare) this.s.inv[k] = 1; if (crate) this.s.inv.crate = crate; this.grow(); this.moveIn(); this.ghostOn = false; } this.s.quest = QUESTS.findIndex(q => q.id === 'four'); this.s.mess = this.s.mess.slice(0, 5); this.rebuild(); this.rollOffers(); return true; }
 }
 Object.assign(Game.prototype, GROW); Object.defineProperties(Game.prototype, Object.getOwnPropertyDescriptors(BRAIN)); // Letzteres mit Rechenwerten

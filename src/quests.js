@@ -46,6 +46,7 @@ export const QUESTS = [
   Q('look', 'Gönn deiner Garage einen neuen Look', 'Tablet, Werkstatt (L): Kabelmäntel, Racklack oder eine andere Hand. Kostet Kerne ◈ und bringt dauerhaft 1 % mehr Erlös.', g => [g.lookN(), 1], 900, 'term'),
   Q('boss', 'Besieg den ersten Endgegner', 'Tablet, Aufträge: Der Eintreiber wartet schon. Greif seine Bomben und wirf sie zurück.', g => [g.s.stats.bosses || 0, 1], 1500, 'term'),
   Q('jobs8', 'Erledige acht Aufträge', 'Drei gehen gleichzeitig. Wer schnell ist, kriegt die Hälfte obendrauf.', g => [g.s.tut.jobs, 8], 1200, 'term'),
+  Q('rent', 'Nimm einen Mieter auf', 'Tablet, Aufträge: Kunden mieten einzelne Racks und haben Wünsche. Die Miete holst du dir am Schild oben auf dem Rack.', g => [g.s.stats.rents || 0, 1], 1500, 'term'),
   Q('room1', 'Zieh in das Kellergewölbe', 'Doppelt so viel Platz, deine Racks bleiben stehen. Ab Level 4 im Ausbau.', g => [g.s.room, 1], 2500, 'term'),
   Q('row3', 'Bau eine Reihe aus drei Racks', 'Kante an Kante, gleiche Richtung. Exakte Reihen geben Bonusleistung.', g => [row(g), 3], 2500),
   Q('twelve', 'Zwölf Server bei 85 % Ordnung', 'Wenn es nicht passt: abreißen, besser planen, neu bauen. Abbau kostet nichts.', g => [g.order >= 85 ? Math.min(12, on(g).length) : Math.min(11, on(g).length), 12], 5000),
