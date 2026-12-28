@@ -26,6 +26,7 @@ export function newState(chrome = 0, stats) {
 
 export class Game {
   constructor(state) { this.s = state || newState(); this.listeners = {}; this.rnd = Math.random; this.acc = 0; const s = this.s; s.mess ||= [];
+    for (const j of [...s.jobs, ...s.offers]) if (j.type === 'neat') j.text = j.text.replace('Note A oder besser', 'drei Sternen');
     // Alte Spielstände: Lieferkisten ins Gepäck, Sicherungskasten gegen Stromquellen tauschen, Kabel dorthin erstatten
     if (s.boxes) { for (const b of s.boxes) s.inv[b.item] = (s.inv[b.item] || 0) + b.n; delete s.boxes; }
     if (s.breaker !== undefined) { s.cables = s.cables.filter(c => !c.a.startsWith('BRK') || (s.credits += c.cost, false)); for (const k of [['g_fuel'], ['g_fuel', 'g_fuel', 'g_rain'], ['g_burn', 'g_burn', 'g_rain'], ['g_h2', 'g_geo'], ['g_fus', 'g_h2']][s.breaker]) s.inv[k] = (s.inv[k] || 0) + 1; delete s.breaker; delete s.mainTrip; this.migrated = true; }
@@ -122,10 +123,10 @@ export class Game {
       if (q.f & 1) inside++; else if (q.f & 8) tray++; else if (q.f & 4) floor++; else if (!(q.f & 2)) air++;
       if (q.dev) { if (q.dev !== da && q.dev !== db) cover++; else face++; }
     });
-    const n = Math.max(1, e.length), bends = pts.length - 2, p = n <= 16 ? 1 : Math.min(1, (par + tray * .8) / n * 1.4);
-    const score = Math.max(0, Math.min(100, Math.round(82 + 18 * p - 9 * cross - Math.min(30, 6 * block) - Math.min(45, 4 * over) - Math.min(30, 1.5 * cover)
-      - Math.min(30, 1 * air) - Math.min(18, 30 * floor / n) - Math.min(45, 3 * inside) - 3 * Math.max(0, bends - 8))));
-    return { score, cross, over, block, face, cover, air, floor, inside, bends, par, len: n * G };
+    // Drei Regeln, drei Sterne. Ecken, Länge und Nachbarn kosten nie etwas.
+    const ok = [!cross && !over, air <= 8 && floor <= 48 && inside <= 2, !block && cover <= 2], stars = ok.filter(Boolean).length;
+    const n = Math.max(1, e.length), bends = pts.length - 2, score = [10, 40, 70, 100][stars];
+    return { score, stars, ok, cross, over, block, face, cover, air, floor, inside, bends, par, len: n * G };
   }
   // Alle rechtwinkligen Wege von a nach b, der sauberste zuerst
   routes(prev, a, b, type, aKey, bKey) {
@@ -156,7 +157,7 @@ export class Game {
     this.s.credits -= cost;
     const c = { id: this.id(), type: p.type, color, a: p.io === 'out' ? kA : kB, b: p.io === 'out' ? kB : kA, pts, cost };
     this.s.cables.push(c); this.s.stats.cables++; this.indexCables(); this.update(0);
-    if (c.q.score >= 80) this.jobProgress('neat', 1);
+    if (c.q.stars === 3) this.jobProgress('neat', 1);
     this.emit('cables'); return { c };
   }
   removeCables(list, quiet) {
@@ -335,7 +336,7 @@ export class Game {
       const type = i === 0 ? 'sort' : pick(kinds), o = { id: this.id(), type, client: pick(CLIENTS), have: 0, t: 300 };
       if (type === 'sort') Object.assign(o, { need: 1, pay: R * .8, text: 'Kiste mit Datensplittern nach Farben sortieren', t: 180 });
       if (type === 'harvest') { const need = Math.max(200, Math.ceil(this.rate * 130 / 50) * 50); Object.assign(o, { need, pay: Math.max(R * .7, need * PRICE * .7), text: `${need.toLocaleString('de-DE')} TB Daten ernten und liefern` }); }
-      if (type === 'neat') { const need = 2 + Math.floor(this.rnd() * 3); Object.assign(o, { need, pay: R * (.4 + need * .12), text: `${need} Kabel mit Note A oder besser verlegen` }); }
+      if (type === 'neat') { const need = 2 + Math.floor(this.rnd() * 3); Object.assign(o, { need, pay: R * (.4 + need * .12), text: `${need} Kabel mit drei Sternen verlegen` }); }
       if (type === 'rack') { const need = Math.min(6, 2 + Math.floor(s.level / 2)); Object.assign(o, { need: 1, n: need, q: 80, pay: R * 1.6, text: `Ein Rack mit ${need} laufenden Servern und mindestens 80 % Ordnung`, t: 480 }); }
       o.pay = Math.round(o.pay); return o; });
     this.emit('jobs');

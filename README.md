@@ -15,7 +15,7 @@ Dann `http://localhost:8080` öffnen.
 | Datei | Inhalt |
 | --- | --- |
 | `src/data.js` | Alle Gegenstände, Preise, Level und Upgrades. Hier wird balanciert. |
-| `src/sim.js` | Spielregeln ohne Grafik: Strom, Netz, Kühlung, Kabelnoten, Aufträge |
+| `src/sim.js` | Spielregeln ohne Grafik: Strom, Netz, Kühlung, Kabelsterne, Aufträge |
 | `src/quests.js` | Die Questreihe mit Zielen und Belohnungen |
 | `src/world.js` | 3D-Welt (Three.js) |
 | `src/main.js` | Steuerung, Zielen, Hauptschleife |

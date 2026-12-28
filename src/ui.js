@@ -4,7 +4,6 @@ export const $ = id => document.getElementById(id);
 export const nf = v => v >= 1e6 ? (v / 1e6).toLocaleString('de-DE', { maximumFractionDigits: 2 }) + ' Mio.' : Math.floor(v).toLocaleString('de-DE');
 export const cr = v => '₵ ' + nf(v);
 export const itemName = k => { const p = k.split('|').slice(1); return info(k).name + (p.length ? ` (${p.map(x => ITEMS[x].part.toUpperCase() + ' T' + ITEMS[x].tier).join(', ')})` : ''); };
-export const grade = q => q >= 92 ? 'S' : q >= 80 ? 'A' : q >= 65 ? 'B' : q >= 45 ? 'C' : 'D';
 const TABS = [['shop', 'Schwarzmarkt'], ['jobs', 'Aufträge'], ['infra', 'Ausbau'], ['up', 'Implantate'], ['lager', 'Lager'], ['move', 'Umzug'], ['set', 'Einstellungen']];
 const CATS = [['server', 'Server', '#4b53c9'], ['teile', 'Bauteile', '#ff2f6d'], ['energie', 'Stromquellen', '#e56a00'], ['infra', 'Verteilung', '#b8860b'], ['kuehl', 'Kühlung', '#2f62ff'], ['bau', 'Racks & Trassen', '#5a6080'], ['schrott', 'Schrott', '#8a5a34'], ['deko', 'Einrichtung', '#0fa3a3']], COL = Object.fromEntries(CATS.map(c => [c[0], c[2]])); COL.job = '#ff2f6d';
 const CC = ['#ff2f6d', '#12dfff', '#ffd92e', '#3dff9e', '#8d6bff', '#ff8a1f', '#e8eef0', '#2f62ff'];

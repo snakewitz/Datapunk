@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { Game, newState, info, isServer, baseId, boundsOf, centerOf, footprint, DIRS } from './sim.js';
 import { World, TABLE, BINS, sortPos } from './world.js';
-import { UI, $, nf, cr, itemName, grade } from './ui.js';
+import { UI, $, nf, cr, itemName } from './ui.js';
 import * as snd from './audio.js';
 import { G, CELL, U, RACK_U, RACK_BASE, RACK_H, ITEMS, CABLE, CABLE_COST } from './data.js';
 
@@ -67,12 +67,12 @@ function planCable() {
   const end = aim.port, s = end ? { g: end.g } : snap(aim), k = s ? s.g + '|' + (end?.key || '') + '|' + cab.alt + '|' + cab.cur + '|' + keys.ShiftLeft : ''; if (k === cab.k) return; cab.k = k; cab.plan = null; if (!s) { world.setPreview(cab.pts.length > 1 ? cab.pts : null, cab.port.type, '#9fb4bb'); return; }
   let g = s.g; const kA = cab.port.key, kB = end?.key;
   if (!end && !keys.ShiftLeft) { let best = 1e9; const c = [0, 1, 2].filter(i => i !== s.ax); for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) { const q = s.g.slice(); q[c[0]] += i; q[c[1]] += j; if (q.some(v => v < 1)) continue; const r = game.routes(cab.prev, cab.cur, q, cab.port.type, kA, kB)[0], v = (r?.cost || 0) + (Math.abs(i) + Math.abs(j)) * .7; if (v < best) { best = v; g = q; } } }
-  const R = game.routes(cab.prev, cab.cur, g, cab.port.type, kA, kB); if (!R.length) return; const r = R[cab.alt % R.length], pts = Game.simplify([...cab.pts, ...r.pts.slice(1)]); if (pts.length < 2) return; const q = game.evalPath(pts, cab.port.type, kA, kB); cab.plan = { g, pts, raw: r.pts, q, end }; world.setPreview(pts, cab.port.type, q.score >= 80 ? '#3dff9e' : q.score >= 55 ? '#ffd23f' : '#ff5367');
+  const R = game.routes(cab.prev, cab.cur, g, cab.port.type, kA, kB); if (!R.length) return; const r = R[cab.alt % R.length], pts = Game.simplify([...cab.pts, ...r.pts.slice(1)]); if (pts.length < 2) return; const q = game.evalPath(pts, cab.port.type, kA, kB); cab.plan = { g, pts, raw: r.pts, q, end }; world.setPreview(pts, cab.port.type, q.stars === 3 ? '#3dff9e' : q.stars === 2 ? '#ffd23f' : '#ff5367');
   world.dot.visible = true; world.dot.position.set(...g).multiplyScalar(G);
 }
 function clickCable() {
   planCable(); const p = cab.plan; if (!p) return S('bad'); if (p.end) { const wasOn = onCount(), r = game.addCable(cab.port.key, p.end.key, p.pts, cab.color); if (r.err) { ui.toast(r.err, 'bad'); return S('bad'); }
-    const gr = grade(r.c.q.score); S('plug', { S: 3, A: 2, B: 1 }[gr] || 0); ui.float(gr === 'S' ? 'S  Perfekt!' : gr, 1); if (gr === 'S') world.grade.uniforms.hit.value = .6; const e = V(...p.end.g).multiplyScalar(G); world.burst(e, CABLE[r.c.type].colors[r.c.color], gr === 'S' ? 26 : 12, .6); cancel(); if (onCount() > wasOn) { setTimeout(() => S('online'), 150); } save(); return; }
+    const st = r.c.q.stars; S('plug', st); ui.float(starTxt(st) + (st === 3 ? ' Perfekt!' : ''), 1); if (st === 3) world.grade.uniforms.hit.value = .6; const e = V(...p.end.g).multiplyScalar(G); world.burst(e, CABLE[r.c.type].colors[r.c.color], st === 3 ? 26 : 12, .6); cancel(); if (onCount() > wasOn) { setTimeout(() => S('online'), 150); } save(); return; }
   if (p.g.every((v, i) => v === cab.cur[i])) return; cab.stack.push({ pts: cab.pts, cur: cab.cur, prev: cab.prev }); cab.pts = p.pts; cab.prev = p.raw.at(-2); cab.cur = p.g; cab.alt = 0; cab.k = ''; S('bend', cab.pts.length);
 }
 const onCount = () => [...game.dev.values()].filter(x => isServer(x.d) && x.d.on).length;
@@ -110,11 +110,18 @@ function dismantle(full) {
 }
 
 // ---------- Anzeige ----------
+const starTxt = n => '★'.repeat(n) + '☆'.repeat(3 - n), starRow = n => `<b class="stars">${'★'.repeat(n)}<i>${'★'.repeat(3 - n)}</i></b>`;
+function rules(q) { // Die drei Kabelregeln im Klartext, mit Tipp bei jedem verlorenen Stern
+  const R = [['Kreuzt nichts', q.over ? 'Liegt auf einem anderen Kabel. Leg es daneben.' : `Kreuzt ${q.cross > 1 ? q.cross + ' Kabel' : 'ein Kabel'}. Geh außen herum oder drück R.`],
+    ['Liegt überall an', q.inside > 2 ? 'Geht durch ein Gerät. Führ es außen herum.' : q.air > 8 ? 'Hängt in der Luft. Führ es an Wand, Gerät oder Trasse entlang.' : 'Stolperfalle am Boden. Nimm die Wand oder eine Trasse.'],
+    ['Verdeckt nichts', q.block ? 'Liegt über Anschlüssen. Zieh es zuerst nach oben oder unten weg.' : 'Liegt vor einem Gerät. Nutz den Rand links oder rechts vom Rack.']];
+  return starRow(q.stars) + R.map(([a, b], i) => q.ok[i] ? `<span class="rule ok">✓ ${a}</span>` : `<span class="rule bad">✗ ${b}</span>`).join('');
+}
 function tip() {
-  if (cab) { const p = cab.plan; if (!p) return `<b>${CABLE[cab.port.type].name}</b><em>Auf Rack, Wand, Boden oder Trasse zeigen</em>`; const q = p.q, w = [q.cross && `${q.cross}× gekreuzt`, q.block && 'verdeckt Anschlüsse', q.over && 'liegt auf anderem Kabel', q.cover && 'verdeckt Geräte', q.air > 3 && 'hängt in der Luft', q.floor > 3 && 'Stolperfalle am Boden', q.inside && 'geht durch ein Rack'].filter(Boolean); return `<b class="big">${grade(q.score)} <em>${q.score}</em></b>${w.length ? `<span class="bad">${w.join('\n')}</span>` : '<span class="ok">Sauber geführt</span>'}\n<em>${q.len.toFixed(1).replace('.', ',')} m, ${cr(Math.max(1, Math.ceil(q.len * CABLE_COST)))}</em>`; }
+  if (cab) { const p = cab.plan; if (!p) return `<b>${CABLE[cab.port.type].name}</b><em>Auf Rack, Wand, Boden oder Trasse zeigen</em>`; return rules(p.q) + `<em>${p.q.len.toFixed(1).replace('.', ',')} m, ${cr(Math.max(1, Math.ceil(p.q.len * CABLE_COST)))}</em>`; }
   if (aim.item || aim.bin != null) return ''; if (aim.mess) return `<b>${['Müllsäcke', 'Alte Kartons', 'Kabelsalat', 'Kaputter Rechner', 'Nudelreste'][aim.mess.t]}</b><em>Maus gedrückt halten</em>`; if (!aim.reach && !aim.port) return '';
-  if (aim.port) { const p = aim.port, c = game.used.get(p.key); return `<b>${CABLE[p.type].name}-${p.io === 'out' ? 'Ausgang' : 'Eingang'}</b>` + (c ? `<em>Belegt, Note ${grade(c.q.score)} (${c.q.score})\nKlick zum Umstecken</em>` : `<em>Klick, um ein Kabel zu ziehen</em>`); }
-  if (aim.cable) { const q = aim.cable.q; return `<b class="big">${grade(q.score)} <em>${q.score}</em></b><em>${CABLE[aim.cable.type].name}kabel${q.cross ? `, ${q.cross}× gekreuzt` : ''}</em>`; }
+  if (aim.port) { const p = aim.port, c = game.used.get(p.key); return `<b>${CABLE[p.type].name}-${p.io === 'out' ? 'Ausgang' : 'Eingang'}</b>` + (c ? `<em>Belegt, ${starTxt(c.q.stars)}\nKlick zum Umstecken</em>` : `<em>Klick, um ein Kabel zu ziehen</em>`); }
+  if (aim.cable) return rules(aim.cable.q);
   if (aim.dev) { const d = aim.dev, it = info(d.item); if (d.fault || d.hack || d.trip) return `<b>${it.name}</b><span class="bad">${d.fault ? 'Kurzschluss' : d.hack ? 'Infiziert' : 'Überlastet, abgeschaltet'}</span>\n<em>Maus gedrückt halten zum ${d.hack ? 'Säubern' : 'Beheben'}</em>`;
     if (isServer(d)) { const miss = [!d.parts.cpu && 'CPU', !d.parts.ram && 'RAM', !d.pow && 'Strom', !d.net && 'Netzwerk'].filter(Boolean); return `<b>${it.name}</b>` + (miss.length ? `<span class="bad">Fehlt: ${miss.join(', ')}</span>` : `<span class="ok">${nf(d.rate)} TB/s</span>\nPuffer ${Math.round(d.buf / game.bufCap(d) * 100)} %`) + `\n<em>${game.serverWatt(d)} W</em>`; }
     return `<b>${it.name}</b>` + (it.kind === 'cooler' ? (d.on ? '<span class="ok">Kühlt</span>' : '<span class="bad">Keine Leitung zum Chiller</span>') : `${d.on ? '' : '<span class="bad">Nicht angeschlossen</span>\n'}<em>${nf(d.load)} / ${nf(it.cap)} ${it.kind === 'pdu' ? 'W' : 'TB/s'}</em>`); }
