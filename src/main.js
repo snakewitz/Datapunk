@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { LOOKS } from './look.js';
 import { WISH } from './rent.js';
 import { Shot } from './camera.js';
-import { fanName, FANB } from './foto.js';
+import { fanName, FANB, FOTOKEY } from './foto.js';
 import { dress } from './sortgame.js';
 import { PEOPLE, face } from './people.js';
 import { Game, newState, info, isServer, baseId, boundsOf, centerOf, footprint, DIRS } from './sim.js';
@@ -38,7 +38,7 @@ const ui = new UI(game, { opts, canBack: () => !!game.s.lab?.scene && !!read(BAC
     if (a === 'back') { const r = read(BACK); if (!r) return 'Es gibt keinen gesicherten Stand.'; game.s = new Game(r).s; game.rebuild(); labReset(); closeTerm(); ui.say('<b>Willkommen zurück</b>Dein eigener Stand ist wieder da', 'lvl', 2200); return true; }
     if (a === 'speed') { game.s.lab.speed = +k; return true; } if (a === 'wx') { game.s.lab.wx = WEATHER.find(w => w[0] === k)[1]; world.look(game.s.lab); return true; } if (a === 'look') { game.s.lab[k] = v; world.look(game.s.lab); return true; } if (a === 'sw') { const o = game.s.lab; o[k] = o[k] ? 0 : 1; labTick(game); return true; } if (a === 'quest') { game.s.quest = +k; game.questT = -3; return true; }
     for (const G of Object.values(ACTIONS)) if (G[k]) { const r = G[k][1](game); save(); return r; } }, look(t) { relook(t); fresh = t; }, sound: snd.play, img: k => world.thumb(baseId(k)), spin: (k, a) => world.photo(baseId(k), a), close: () => closeTerm(), light: () => world.applyLight(), firm: () => { world.drawSign(); world.scrTm = 0; }, find(id) { marked = id; closeTerm(); ui.toast('Der gelbe Marker führt dich hin', 'good', 2200); }, place(k) { closeTerm(); select(k); }, setting(k, v, el) { opts[k] = v; localStorage.setItem(OKEY, JSON.stringify(opts)); applyOpts(); },
-  dive, route, duel, reset() { cancel(); if (courier.on) courier.stop(); world.syncAll(); sel = 'hand'; closeTerm(); save(); ui.say('<b>Neuer Sektor</b>Leere Garage, frischer Plan', 'lvl', 2600); if (game.nodesReady()) ui.say(`<b>${game.chromeFree} Chrom frei</b>Setz es im Tablet unter Umzug in dein Chromhirn ein.`, 'gold', 4200); }, wipe() { noSave = true; localStorage.removeItem(KEY); location.reload(); },
+  dive, route, duel, reset() { cancel(); if (courier.on) courier.stop(); world.syncAll(); sel = 'hand'; closeTerm(); save(); ui.say('<b>Neuer Sektor</b>Leere Garage, frischer Plan', 'lvl', 2600); if (game.nodesReady()) ui.say(`<b>${game.chromeFree} Chrom frei</b>Setz es im Tablet unter Umzug in dein Chromhirn ein.`, 'gold', 4200); }, wipe() { noSave = true; localStorage.removeItem(KEY); localStorage.removeItem(FOTOKEY); location.reload(); },
   export: () => btoa(unescape(encodeURIComponent(JSON.stringify(game.s, (k, v) => k === 'q' ? undefined : v)))), import(t) { try { const s = JSON.parse(decodeURIComponent(escape(atob(t.trim())))); if (!s.v || !Array.isArray(s.ents)) return false; new Game(structuredClone(s)); noSave = true; localStorage.setItem(KEY, JSON.stringify(s)); location.reload(); return true; } catch { return false; } } });
 
 // ---------- Ereignisse aus der Simulation ----------
@@ -49,7 +49,7 @@ game.on('alert', a => { ui.say(a.t, 'bad', 4000); S('alert'); }); game.on('level
 game.on('quest', q => { S('quest'); world.grade.uniforms.hit.value = 1; ui.say(`<b>Geschafft: ${q.t}</b>${q.c ? '+' + cr(q.c) : ''}${q.items ? ' und Teile im Gepäck' : ''}`, 'good', 2400); ui.coins(innerWidth / 2, innerHeight * .4, 24, 90, 45); ui.hud(); if (ui.isOpen) ui.render(true); save(); });
 game.on('mess', () => world.syncMess());
 // Drohnen, Datengeist, Können, Kerne
-const buddies = new Drones(world, game, (e, from, at) => { S('drone'); if (e.k === 'medic' && at) bang(at, 'REPARIERT!', '+' + cr(e.v), 'sm', 'd'); ui.hud(); });
+const buddies = new Drones(world, game, (e, from, at) => { S('drone'); if (e.k === 'spin' && at) { bang(at, 'SCHWUPP!', 'Kabel neu verlegt', 'gold sm', 'd'); S('plug', 3); } if (e.k === 'medic' && at) bang(at, 'REPARIERT!', '+' + cr(e.v), 'sm', 'd'); ui.hud(); });
 const shot = new Shot(game, world, $('c'), { sound: (n, k) => S(n, k), toast: t => ui.toast(t, 'bad', 2200), save: () => save() });
 game.on('fans', q => ui.say(`<b>${fanName(q.l)}</b>Deine Fans bringen jetzt ${Math.round(q.l * FANB * 100)} % mehr Erlös${q.core ? `, dazu ${q.core} ◈` : ''}`, 'gold', 3600));
 const ghost = new Ghost(world, { sound: (n, k) => S(n, k), word: (p, a, b, c) => bang(p, a, b, c, 'g'), say: t => ui.say(t, 'gold', 3200), done(caught, gold, p) { const c = game.s.cores, v = game.endGhost(caught, gold); if (v) { bang(p, gold ? 'JACKPOT!' : 'GESCHNAPPT!', `+${cr(v)} und ${game.s.cores - c} ◈`, 'gold', 'g'); ui.coins(innerWidth / 2, innerHeight * .45, 20, 100, 50); world.grade.uniforms.hit.value = 1; save(); } } });

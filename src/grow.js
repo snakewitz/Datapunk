@@ -26,6 +26,7 @@ export const DRONES = {
   bee: { name: 'Erntebiene', max: 5, cost: [3, 6, 12, 22, 40], t: [14, 11, 8, 6, 4], desc: 'Fliegt den vollsten Server an und erntet ihn.', stat: n => `Alle ${n} s eine Ernte` },
   medic: { name: 'Schrauberdrohne', max: 5, cost: [4, 8, 15, 26, 45], t: [60, 45, 32, 22, 14], desc: 'Behebt Störungen, um die du dich nicht kümmerst.', stat: n => `Repariert nach ${n} s` },
   claw: { name: 'Sortierkralle', max: 5, cost: [4, 8, 16, 28, 48], t: [9, 7, 5, 3.5, 2.5], desc: 'Sortiert am Tisch weiter, wenn du weg bist. Ab Stufe 3 holt sie Kisten selbst aus dem Gepäck.', stat: n => `Alle ${String(n).replace('.', ',')} s ein Teil` },
+  spin: { name: 'Kabelspinne', max: 5, cost: [5, 9, 16, 28, 48], t: [40, 28, 20, 13, 8], desc: 'Nimmt sich dein schlechtestes Kabel und verlegt es sauber neu, wenn es einen besseren Weg gibt.', stat: n => `Alle ${n} s ein Kabel` },
   boost: { name: 'Kernverstärker', max: Infinity, cost: n => 4 + 2 * n, desc: 'Jede Stufe gibt für immer +3 % auf alle Datenerlöse. Ohne Obergrenze.', stat: n => `+${n * 3} % Erlös` },
 };
 export const GROW = {
@@ -49,6 +50,16 @@ export const GROW = {
     { let d = null; for (const x of this.dev.values()) if (this.canHarvest(x.d) && (!d || x.d.buf / this.bufCap(x.d) > d.buf / this.bufCap(d))) d = x.d; if (due('bee', d)) { const v = this.harvest(d, 0, true); if (v) this.emit('drone', { k: 'bee', uid: d.id, v }); } }
     { const L = [...this.dev.values()].map(x => x.d.id).concat(this.gens.map(e => e.id)).filter(u => u !== this.busy && this.broken(u)); if (due('medic', L.length)) { const kind = this.brokenKind(L[0]), v = Math.round(this.fixPay('C')); this.repair(L[0]); this.earn(v); this.emit('drone', { k: 'medic', uid: L[0], v, kind }); } }
     { const S = this.s.sort, n = this.droneLv('claw'), box = !S && n >= 3 && (this.s.inv.shards ? 'shards' : this.s.inv.scrap ? 'scrap' : null); if (due('claw', this.busy !== -1 && (S || box))) { if (box) { this.startSort(box); this.emit('inv'); } else if (S.box) this.crack(); else { const it = S.items[0], r = this.sortInto(it.id, it.bin, 1e9); S.miss = Math.max(1, S.miss); this.emit('drone', { k: 'claw', bin: it.bin, v: r.v, item: r.item, id: it.id }); this.emit('sort'); } } }
+    { const c = this.droneLv('spin') && this.spinNext(); if (due('spin', c) && this.respin(c)) this.emit('drone', { k: 'spin', uid: +c.b.split(':')[0], v: c.q.stars }); }
+  },
+  // Kabelspinne: schlechtestes Kabel, bei dem sie noch nicht aufgegeben hat
+  spinSig() { return this.s.cables.length + '|' + (this.s.cables.at(-1)?.id || 0); },
+  spinNext() { const N = this.spinNo ||= new Map(), sig = this.spinSig(); let b = null; for (const c of this.s.cables) if (c.q && c.q.stars < 3 && !c.br && N.get(c.id) !== sig && (!b || c.q.stars < b.q.stars)) b = c; return b; },
+  respin(c) { // neu verlegen, aber nur, wenn danach insgesamt mehr Sterne da sind und kein Klettband verloren geht
+    const s = this.s, L = s.cables, i = L.indexOf(c), sum = () => s.cables.reduce((a, q) => a + (q.q?.stars || 0), 0), ties = { ...s.ties }, n0 = Object.keys(ties).length, a0 = sum(), old = c.pts, put = () => { s.cables = L; this.indexCables(); this.update(0); };
+    s.cables = L.filter(q => q !== c); this.indexCables(); const r = this.smart(c.a, c.b), q = r && this.evalPath(r.pts, c.type, c.a, c.b); if (q && q.stars > c.q.stars) c.pts = r.pts; put(); this.strands();
+    if (c.pts !== old && sum() > a0 && Object.keys(s.ties).length >= n0) { this.s.stats.spins = (this.s.stats.spins || 0) + 1; this.emit('cables'); return true; }
+    c.pts = old; put(); s.ties = ties; this.tieC = null; this.update(0); this.spinNo.set(c.id, this.spinSig()); return false;
   },
   // Stammkunden: je mehr Aufträge für jemanden, desto besser zahlt er
   loyal(c) { return Math.min(10, Math.floor(Math.sqrt(this.s.rep[c] || 0))); },

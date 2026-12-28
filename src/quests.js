@@ -43,7 +43,7 @@ export const QUESTS = [
   Q('oc', 'Übertakte einen Server', 'Ziel auf einen laufenden Server und drück B. Jede Stufe bringt 8 % mehr Leistung, bis Stufe 5.', g => [g.s.stats.ocs || 0, 1], 600, 'rack'),
   Q('upl', 'Bau den Uplink aus', 'Wenn die Netz-Anzeige rot wird, verschenkst du Leistung.', g => [g.s.uplink, 1], 700, 'term'),
   Q('ghost', 'Fang einen Datengeist', 'Alle paar Minuten spukt einer durch den Raum. Dreimal anklicken, bevor er weg ist. Er lässt Kerne ◈ fallen.', g => [g.s.stats.ghosts || 0, 1], 700),
-  Q('drone', 'Hol dir deine erste Drohne', 'Tablet, Crew. Drohnen kosten Kerne ◈. Kerne gibt es für Rang S, Rack-Ränge und Geister.', g => yes(['bee', 'medic', 'claw'].some(k => g.droneLv(k))), 900, 'term'),
+  Q('drone', 'Hol dir deine erste Drohne', 'Tablet, Crew. Drohnen kosten Kerne ◈. Kerne gibt es für Rang S, Rack-Ränge und Geister.', g => yes(['bee', 'medic', 'claw', 'spin'].some(k => g.droneLv(k))), 900, 'term'),
   Q('look', 'Gönn deiner Garage einen neuen Look', 'Tablet, Werkstatt (L): Kabelmäntel, Racklack oder eine andere Hand. Kostet Kerne ◈ und bringt dauerhaft 1 % mehr Erlös.', g => [g.lookN(), 1], 900, 'term'),
   Q('boss', 'Besieg den ersten Endgegner', 'Tablet, Aufträge: Der Eintreiber wartet schon. Greif seine Bomben und wirf sie zurück.', g => [g.s.stats.bosses || 0, 1], 1500, 'term'),
   Q('jobs8', 'Erledige acht Aufträge', 'Drei gehen gleichzeitig. Wer schnell ist, kriegt die Hälfte obendrauf.', g => [g.s.tut.jobs, 8], 1200, 'term'),
