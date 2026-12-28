@@ -276,8 +276,8 @@ export class Game {
     const s = this.s; s.stats.time += dt; this.update(dt);
     // Störungen
     const all = [...this.dev.values()].filter(x => isServer(x.d) && x.d.on);
-    for (const { d, e } of all) if (e.temp > 92 && this.rnd() < dt / 40) this.fault(d, 'Überhitzt: Ein Server ist durchgebrannt.');
-    if (all.length >= 3) s.nextEvent -= dt * (1 - this.shield);
+    for (const { d, e } of all) if (e.temp > 92 && this.rnd() < dt / 40) this.fault(d, 'Überhitzt: Ein Server glüht!', 'heat');
+    if (all.length >= 3 && !this.busy) s.nextEvent -= dt * (1 - this.shield);
     this.work(dt);
     if (s.nextEvent <= 0 && all.length) {
       s.nextEvent = (110 + this.rnd() * 90) * (1 + .25 * this.up('ice'));
@@ -286,7 +286,7 @@ export class Game {
     }
     this.hacked = 0; const spread = [];
     for (const { d } of this.dev.values()) if (d.hack) { this.hacked++;
-      if (!d.net) continue; // Netzwerkkabel gezogen = isoliert
+      if (!d.net || d.id === this.busy) continue; // Netzwerkkabel gezogen = isoliert
       const loss = Math.min(s.credits * .002, this.serverRate(d) * PRICE * .5) * dt; s.credits = Math.max(0, s.credits - loss); d.buf *= 1 - .03 * dt;
       d.hack -= dt; if (d.hack <= 0) { d.hack = 25; spread.push(d); } }
     for (const d of spread) { const c = [...this.dev.values()].filter(x => isServer(x.d) && x.d.on && x.d.nd === d.nd); if (c.length) { c[Math.floor(this.rnd() * c.length)].d.hack = 25; this.emit('alert', { t: 'Der Virus breitet sich aus!', bad: 1 }); } }
@@ -325,10 +325,15 @@ export class Game {
     const it = info(e.item), n = Math.min(1 - e.charge, dt / 2.4); if (!it.care || n <= 0) return false;
     e.charge += n; if (e.charge > .999) e.charge = 1; this.s.credits = Math.max(0, this.s.credits - it.refill * n); if (e.charge > .3) e.warn = 0; return true;
   }
-  fault(d, t) { d.fault = true; this.emit('alert', { t, bad: 1 }); }
+  fault(d, t, kind = 'short') { d.fault = kind; this.emit('alert', { t, bad: 1 }); }
   repair(uid) {
-    const e = this.ent.get(uid); if (e) e.trip = false; else { const d = this.dev.get(uid).d; d.fault = false; d.hack = 0; d.trip = false; }
+    const e = this.ent.get(uid); if (e) { e.trip = false; e.over = -30; } else { const { d, e: r } = this.dev.get(uid); if (d.fault === 'heat') r.temp = Math.min(r.temp, 48); if (d.trip) d.over = -30; d.fault = false; d.hack = 0; d.trip = false; } // nach einer Überlastung bleibt etwas Luft zum Umstecken
     this.s.stats.repairs++; this.update(0); this.emit('fixed', uid);
+  }
+  brokenKind(uid) { if (this.ent.get(uid)?.trip) return 'load'; const d = this.dev.get(uid)?.d; return !d ? null : d.hack ? 'virus' : d.trip ? 'load' : d.fault === 'heat' ? 'heat' : d.fault ? 'short' : null; }
+  fixPay(rank, bonus = 0) { return Math.max(18 * 1.75 ** (this.s.level - 1), (this.gross || 0) * 14) * ({ S: 2.4, A: 1.5, B: 1, C: .5 }[rank] + bonus * .6); }
+  repairAs(uid, rank, bonus) { // mit Minispiel: Lohn nach Rang
+    const kind = this.brokenKind(uid); if (kind) this.repair(uid); const v = Math.round(this.fixPay(rank, bonus)), st = this.s.stats; this.earn(v); st.fixS = (st.fixS || 0) + (rank === 'S' ? 1 : 0); return { v, kind };
   }
   broken(uid) { const e = this.ent.get(uid); if (e) return !!e.trip; const d = this.dev.get(uid)?.d; return !!d && !!(d.fault || d.hack || d.trip); }
 
