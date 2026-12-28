@@ -10,6 +10,8 @@ export const STICKERS = {
   melts: { name: 'Heißer Ofen', what: n => `${n} ${n === 1 ? 'Teil' : 'Teile'} geschmolzen`, base: 1, mul: 2.8 },
   cranks: { name: 'Kurbelwahn', what: n => `${n} Mal angeworfen`, base: 2, mul: 2.8 },
   cleaned: { name: 'Putzteufel', what: n => `${n} Mal aufgeräumt`, base: 4, mul: 2.5 },
+  sprays: { name: 'Straßenkunst', what: n => `${n} ${n === 1 ? 'Rack' : 'Racks'} besprüht`, base: 1, mul: 2.4 },
+  bestRun: { name: 'Serientäter', what: n => `${n} Kabel perfekt`, base: 5, mul: 1.6 },
   earned: { name: 'Goldrausch', what: n => `₵ ${n.toLocaleString('de-DE')} verdient`, base: 2000, mul: 12 },
   moves: { name: 'Nomade', what: n => `${n} Mal umgezogen`, base: 1, mul: 2 },
 };
@@ -30,6 +32,8 @@ const ART = {
   melts: [p('M50 2c4 12 20 14 14 30H37C30 22 46 16 50 2z', O) + p('M24 32h54c10 18 12 38 4 58H20c-8-20-6-40 4-58z', L), eyes(41, 47, .95, 20) + `<path d="M28 62h46v20H28z" fill="${O}" stroke="${K}" stroke-width="3"/><path d="M29 62l6 8 6-8 6 8 6-8 6 8 6-8 6 8 3-8" fill="#fff" stroke="${K}" stroke-width="2"/>`],
   cranks: [c(44, 54, 38, C) + p('M38 48l32-36 12 9-32 38z', Y) + c(80, 14, 11, P), c(44, 54, 25, D) + `<path d="M25 66a22 22 0 0138-24" fill="none" stroke="${G}" stroke-width="6"/>` + eyes(36, 57, .85, 18) + grin(37, 69, 14)],
   cleaned: [p('M20 14l12 10h22l12-10v24l8 14v32l-6 8H18l-6-8V52l8-14z', P) + c(84, 26, 8, C) + c(92, 48, 5, C) + c(80, 8, 5, C), eyes(35, 48, .95, 17) + grin(33, 64, 21) + `<path d="M20 84h46" stroke="${Y}" stroke-width="6"/>`],
+  sprays: [p('M34 34q0-12 14-14h10q14 2 14 14v58H34z', L) + p('M46 6h14v14H46z', Y) + p('M6 6l32 8-32 10z', P) + c(12, 40, 6, C) + c(20, 56, 4, G), `<path d="M35 42h36M35 84h36" stroke="${Y}" stroke-width="6"/>` + eyes(45, 57, .9, 17) + grin(46, 70, 14)],
+  bestRun: [p('M50 4c6 16 30 26 30 54a30 32 0 01-60 0c0-12 6-20 12-26 0 8 4 12 8 14C38 32 40 16 50 4z', O) + p('M50 46c4 8 16 14 16 26a16 17 0 01-32 0c0-12 12-18 16-26z', Y), eyes(41, 66, .85, 18) + grin(43, 78, 14)],
   earned: [p('M36 8h30l-6 16H42z', O) + p('M40 24h22c20 14 32 34 28 52-3 12-10 14-18 14H30c-10 0-16-4-18-14-4-18 8-38 28-52z', Y), `<path d="M62 48a16 16 0 100 24M50 40v40" fill="none" stroke="${K}" stroke-width="7" stroke-linecap="round"/><path d="M38 24h26" stroke="${P}" stroke-width="5"/>`],
   moves: [p('M6 28h52v48H6z', G) + p('M58 40h20l16 18v18H58z', Y) + c(26, 78, 12, D) + c(74, 78, 12, D), eyes(24, 46, .95, 18) + grin(25, 60, 15) + `<path d="M66 46h10l9 11H66z" fill="${C}" stroke="${K}" stroke-width="2.6"/>` + c(26, 78, 4.5, W) + c(74, 78, 4.5, W)],
 };

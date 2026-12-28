@@ -8,12 +8,12 @@ export const SECTORS = {
   glueck: { n: 'Glücksviertel', plus: 'Geister, Drohnen und Datenstürme kommen doppelt so oft', minus: 'Das Haus gewinnt mit, 10 % weniger Erlös', m: { luck: 2, data: .9 }, a: '#8d3bff', b: '#ff2fb9' },
   dach: { n: 'Dächer von Lotus', plus: 'Zapfanlage, Server brauchen 25 % weniger Strom', minus: 'Dünne Leitung, Uplink schafft 20 % weniger', m: { watt: .75, up: .8 }, a: '#ff2fa8', b: '#7a5cff' },
 };
-export const MASTER = .08; // jeder verlassene Sektor zählt einmal: für immer mehr Erlös
+export const MASTER = .08, STARS = 3; // jeder Stern gibt für immer mehr Erlös, drei Sterne je Sektor
 export const TOWN = { // Methoden für die Simulation
   sector() { return SECTORS[this.s.sector] || SECTORS.s7; },
   mod(k) { return this.sector().m[k] ?? 1; },
-  mastered() { return Object.keys(this.s.done || {}).length; },
-  sectorOffers() { const s = this.s; if (!(s.next?.length === 3)) { const L = Object.keys(SECTORS).filter(k => k !== (s.sector || 's7') && k !== 's7'), fresh = L.filter(k => !s.done?.[k]), out = []; while (out.length < 3) { const P = (fresh.some(k => !out.includes(k)) ? fresh : L).filter(k => !out.includes(k)); out.push(P[Math.floor(this.rnd() * P.length)]); } s.next = out; } return s.next; },
+  mastered() { return Object.values(this.s.done || {}).reduce((a, b) => a + b, 0); },
+  sectorOffers() { const s = this.s; if (!(s.next?.length === 3)) { const L = Object.keys(SECTORS).filter(k => k !== (s.sector || 's7') && k !== 's7'), st = k => s.done?.[k] || 0, min = Math.min(...L.map(st)), fresh = L.filter(k => st(k) === min), out = []; while (out.length < 3) { const P = (fresh.some(k => !out.includes(k)) ? fresh : L).filter(k => !out.includes(k)); out.push(P[Math.floor(this.rnd() * P.length)]); } s.next = out; } return s.next; },
 };
 // Postkarten: flächige Comicszenen, 300 × 150
 const K = '#0b0914', win = (x, y, w, h, c, n = 3, m = 4) => { let o = ''; for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) if ((i * 7 + j * 5 + x) % 4) o += `<path d="M${x + 5 + i * (w - 8) / n} ${y + 8 + j * (h - 10) / m}h${(w - 8) / n - 4}v${(h - 10) / m - 6}h-${(w - 8) / n - 4}z" fill="${c}"/>`; return o; }, tow = (x, y, w, c, l) => `<path d="M${x} 150V${y}h${w}v${150 - y}z" fill="${c}" stroke="${K}" stroke-width="3"/>` + win(x, y, w, 120 - y + 20, l);

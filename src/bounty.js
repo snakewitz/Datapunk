@@ -15,6 +15,7 @@ export const BOUNTY = {
   melts: { t: () => 'Verschmilz drei gleiche Teile', n: [1], art: 'melts', on: g => has(g, 'd_melt') },
   ocs: { t: n => n > 1 ? `Übertakte ${n} Mal einen Server` : 'Übertakte einen Server', n: [1, 2], art: 'srank', on: g => g.s.stats.ocs > 0 },
   gates: { t: n => `Schaff ${n} Engstellen am Spielautomaten`, n: [15, 30, 45], art: 'sorted', on: g => has(g, 'd_game') },
+  sprays: { t: () => 'Besprüh ein Rack', n: [1], art: 'sprays', on: g => g.s.stats.sprays > 0 },
   couriers: { t: () => 'Schnapp dir das Paket einer Kurierdrohne', n: [1], art: 'moves', on: g => g.s.stats.couriers > 0 },
 };
 export const RARE = ['d_cat', 'd_lava', 'd_koi', 'd_bot']; // gibt es nur aus Kisten

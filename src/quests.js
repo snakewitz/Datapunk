@@ -27,6 +27,7 @@ export const QUESTS = [
   Q('crate', 'Knack eine Beutekiste', 'Tablet, Aufträge: Drei Kopfgelder laufen immer nebenbei. Jedes bringt eine Kiste. Nimm sie in die Hand und schlag zu.', g => [g.s.stats.crates || 0, 1], 200),
   Q('order', 'Halt 80 % Ordnung bei zehn Kabeln', 'Schlechte Kabel mit X abnehmen, das Geld kommt zurück. Dann sauber neu ziehen.', g => [g.order >= 80 ? Math.min(10, g.s.cables.length) : Math.min(9, g.s.cables.length), 10], 250, 'rack', ['cool1']),
   Q('rankB', 'Bring ein Rack auf Rang B', 'Zwei laufende Server und 75 % Ordnung in einem Rack. Jeder Rang bringt einmal Geld und dauerhaft mehr Leistung.', g => yes(racks(g).some(e => e.best >= 1)), 250, 'rack', ['bridge', 'bridge', 'bridge']),
+  Q('spray', 'Besprüh ein Rack', 'Stell dich an die Seite oder die Rückwand eines Racks und klick mit leerer Hand. Jedes Bild bringt dauerhaft mehr Leistung.', g => [g.s.stats.sprays || 0, 1], 250, 'rack'),
   Q('cool', 'Bring eine Kühlung zum Laufen', 'Chiller kaufen, Strom direkt von einer Stromquelle, blaue Leitung zum Kühlmodul im Rack.', g => yes(kind(g, 'cooler').some(d => d.on)), 400, 'term'),
   Q('up', 'Lass dir ein Implantat einsetzen', 'Tablet, Implantate. Mein Tipp: der größere Puffer.', g => [Object.values(g.s.up).reduce((a, b) => a + b, 0), 1], 250, 'term', ['tray', 'tray', 'tray', 'tray', 'tray', 'tray', 'd_melt', 'cpu1', 'cpu1', 'cpu1']),
   Q('melt', 'Verschmilz drei gleiche Teile', 'Die Schmelze und drei CPUs liegen im Gepäck. Aufstellen, anklicken, pumpen, hämmern.', g => [g.s.stats.melts || 0, 1], 300, 'rack'),

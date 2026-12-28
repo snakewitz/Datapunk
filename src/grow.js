@@ -3,6 +3,8 @@ import { ITEMS } from './data.js';
 import { ALBUM } from './stickers.js';
 import { HUNT, RARE } from './bounty.js';
 import { TOWN } from './sectors.js';
+import { WALLART, SPRAYB } from './graffiti.js';
+export { SPRAYB };
 export { RARE };
 export const SKILLS = {
   cable: { name: 'Kabelkunst', desc: '+1 % Rechenleistung je Stufe', how: 'Kabel mit Sternen verlegen', per: .01, base: 9 },
@@ -18,8 +20,8 @@ export const DRONES = {
   boost: { name: 'Kernverstärker', max: Infinity, cost: n => 4 + 2 * n, desc: 'Jede Stufe gibt für immer +3 % auf alle Datenerlöse. Ohne Obergrenze.', stat: n => `+${n * 3} % Erlös` },
 };
 export const GROW = {
-  ...ALBUM, ...HUNT, ...TOWN,
-  grow() { const s = this.s; s.cores ??= 0; s.skill ||= {}; s.drone ||= {}; s.rep ||= {}; s.ghostT ??= 160; s.courT ??= 280; s.stick ||= {}; s.hunt ||= []; s.done ||= {}; s.peakC ??= s.cables.length; },
+  ...ALBUM, ...HUNT, ...TOWN, ...WALLART,
+  grow() { const s = this.s; s.cores ??= 0; s.skill ||= {}; s.drone ||= {}; s.rep ||= {}; s.ghostT ??= 160; s.courT ??= 280; s.stick ||= {}; s.hunt ||= []; s.done ||= {}; s.gal ||= {}; s.arts ||= []; s.peakC ??= s.cables.length; },
   skill(k) { return this.s.skill[k]?.l || 0; },
   skillNeed(k, l = this.skill(k)) { return Math.round(SKILLS[k].base * 1.24 ** l); },
   bonus(k) { return 1 + SKILLS[k].per * this.skill(k); },
@@ -53,6 +55,11 @@ export const GROW = {
   // Datengeist: spukt ab und zu durch den Raum, wer ihn fängt, kassiert
   // Spielautomat: Geld je Engstelle, Kerne für jeden vollen Zehner beim Rekord
   arcade(n) { const s = this.s, v = Math.round(110 * 1.9 ** (s.level - 1) / 110 * n), old = s.hi || 0, core = Math.max(0, Math.floor(n / 10) - Math.floor(old / 10)); this.earn(v); s.stats.gates = (s.stats.gates || 0) + n; if (n > old) s.hi = n; if (core) this.addCores(core); return { v, core, rec: n > old && n > 0, hi: s.hi || 0 }; },
+  // Kabelserie: jedes Drei-Sterne-Kabel in Folge zahlt mehr, Meilensteine geben Kerne. Nur wirklich neue Kabel zahlen.
+  neat(c, fresh) {
+    const s = this.s, old = s.run || 0; if (c.q.stars < 3) { s.run = s.runF = 0; return { n: 0, lost: old >= 3 ? old : 0 }; } s.run = old + 1; s.stats.bestRun = Math.max(s.stats.bestRun || 0, s.run); if (!fresh) return { n: s.run }; s.runF = (s.runF || 0) + 1;
+    const v = Math.round(Math.max(3 * 1.7 ** (s.level - 1), (this.gross || 0) * 1.2) * Math.min(12, s.run)), f = s.runF, core = f === 5 ? 1 : f === 10 ? 2 : f % 10 === 0 ? 3 : 0; this.earn(v); if (core) this.addCores(core); return { n: s.run, v, core };
+  },
   // Datensturm: eine Weile laufen die Puffer doppelt so schnell voll und jede Ernte zählt doppelt
   stormTick(dt) {
     const s = this.s; if (s.food > 0) s.food = Math.max(0, s.food - dt); if (this.storm > 0) { if ((this.storm -= dt) <= 0) { this.storm = 0; this.emit('stormend', { v: this.stormV }); } return; }
