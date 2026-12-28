@@ -1,5 +1,5 @@
 // Alle Spielinhalte & Balancing-Werte an einer Stelle.
-export const VERSION = '1.2';    // steht im Titelbild und in der Pause, bei jedem Update erhöhen
+export const VERSION = '1.3';    // steht im Titelbild und in der Pause, bei jedem Update erhöhen
 export const G = 0.025;          // Kabelraster in Metern
 export const CELL = 24;          // Rasterpunkte pro Bodenkachel (0,6 m)
 export const U = 5;              // Rasterpunkte pro Höheneinheit
@@ -38,6 +38,10 @@ export const ITEMS = {
   chil3: { cat: 'kuehl', name: 'Chiller 90 kW', price: 210000, lvl: 10, kind: 'chiller', cap: 90000, watt: 2500, desc: 'Steht am Boden, versorgt 4 Kühlmodule.' },
   d_melt:  { cat: 'bau', name: 'Schmelze', price: 650, lvl: 2, kind: 'deko', h: 1.1, desc: 'Verschmilzt drei gleiche Teile zu einem der nächsten Stufe. Klick sie an, wenn du genug beisammen hast.' },
   d_lock:  { cat: 'deko', name: 'Stickerspind', price: 260, lvl: 1, kind: 'deko', h: 1.85, desc: 'Deine gesammelten Sticker kleben von allein auf der Tür.' },
+  d_cat:   { cat: 'rare', name: 'Glückskatze 9000', price: 900, lvl: 1, kind: 'deko', h: .95, desc: 'Winkt. Hört nicht auf. Nur aus Beutekisten.' },
+  d_lava:  { cat: 'rare', name: 'Plasmalampe', price: 900, lvl: 1, kind: 'deko', h: 1.45, desc: 'Blubbert vor sich hin. Nur aus Beutekisten.' },
+  d_koi:   { cat: 'rare', name: 'Holo-Koi', price: 900, lvl: 1, kind: 'deko', h: 1.45, desc: 'Schwimmt im Kreis, braucht kein Wasser. Nur aus Beutekisten.' },
+  d_bot:   { cat: 'rare', name: 'Schrottkumpel', price: 900, lvl: 1, kind: 'deko', h: 1.2, desc: 'Außer Dienst, aber gute Gesellschaft. Nur aus Beutekisten.' },
   d_plant: { cat: 'deko', name: 'Neon-Bonsai', price: 80, lvl: 1, kind: 'deko', h: 1.1, desc: 'Kunstlaub, echte Ruhe.' },
   d_lamp:  { cat: 'deko', name: 'Lichtsäule', price: 140, lvl: 1, kind: 'deko', h: 1.9, desc: 'Taucht die Ecke in Pink.' },
   d_vend:  { cat: 'deko', name: 'Nudelautomat', price: 600, lvl: 3, kind: 'deko', h: 1.9, desc: 'Heiß, scharf, rund um die Uhr.' },
@@ -53,6 +57,7 @@ export const ITEMS = {
   g_fus:  { cat: 'energie', name: 'Fusionsreaktor', price: 500000, lvl: 9, kind: 'gen', h: 1.9, cap: 80000, sockets: 12, care: 'Plasma justieren', dur: 1200, refill: 0, desc: 'Eine kleine Sonne. Ab und zu nachstellen.' },
   g_anti: { cat: 'energie', name: 'Singularität', price: 2600000, lvl: 11, kind: 'gen', h: 1.9, cap: 200000, sockets: 12, desc: 'Niemand weiß, warum sie Strom liefert. Sie tut es.' },
   scrap: { cat: 'schrott', name: 'Schrottkiste', price: 90, lvl: 1, desc: '10 gemischte Teile vom Schwarzmarkt. Am Sortiertisch ausleeren.' },
+  crate: { cat: 'job', name: 'Beutekiste', price: 0, lvl: 99, desc: 'Dreimal zuschlagen, drei Karten umdrehen.' },
   shards:{ cat: 'job', name: 'Datensplitter-Kiste', price: 0, lvl: 99, desc: 'Kundenauftrag für den Sortiertisch.' },
 };
 const TN = ['Rostlaube', 'Straßenware', 'Konzernware', 'Militär', 'Prototyp'];

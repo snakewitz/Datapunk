@@ -129,3 +129,15 @@ test('Übertakten: bis Stufe 5, kostet mehr je Stufe, bleibt beim Packen und Umb
 test('Spielautomat: zahlt pro Engstelle, Kerne nur für neue Zehner, Rekord übersteht den Umzug', () => {
   const g = fresh(0, 5); let r = g.arcade(23); assert.ok(r.rec && r.core === 2 && r.v > 0 && g.s.credits === r.v); r = g.arcade(23); assert.ok(!r.rec && r.core === 0); assert.equal(g.arcade(31).core, 1); g.s.level = 9; g.s.runEarned = 5e6; assert.ok(g.relocate()); assert.equal(g.s.hi, 31); assert.equal(g.arcade(0).v, 0);
 });
+test('Kopfgelder: drei verschiedene laufen, Fortschritt zählt ab jetzt, jedes bringt Geld und eine Beutekiste', () => {
+  const g = fresh(0, 3); g.s.stats.jobs = 0; g.s.level = 1; assert.equal(g.checkBounties().length, 0); assert.equal(g.s.hunt.length, 0); g.s.stats.jobs = 1; g.checkBounties(); assert.equal(g.s.hunt.length, 3); assert.equal(new Set(g.s.hunt.map(b => b.k)).size, 3);
+  g.s.stats.harvests = 500; g.s.hunt = [{ k: 'harvests', n: 20, from: 500 }, { k: 'jobs', n: 3, from: 1 }, { k: 'sorted', n: 30, from: 0 }]; assert.equal(g.huntHave(g.s.hunt[0]), 0); g.s.stats.harvests += 19; assert.equal(g.checkBounties().filter(d => d.k === 'harvests').length, 0); g.s.stats.harvests++; const c = g.s.credits, d = g.checkBounties(); assert.equal(d[0].k, 'harvests'); assert.equal(g.s.credits - c, d.reduce((a, q) => a + q.v, 0)); assert.ok(g.s.inv.crate >= 1); assert.equal(g.s.hunt.length, 3);
+  const k = g.s.hunt[1].k; assert.ok(g.swapBounty(1)); assert.notEqual(g.s.hunt[1].k, k); assert.equal(g.swapBounty(1), false); g.s.stats.time += 121; assert.ok(g.swapBounty(1));
+});
+test('Beutekiste: drei Karten, mindestens eine seltene, spätestens die achte ist legendär, Einzelstücke nie doppelt', () => {
+  const g = fresh(0, 5); g.s.inv = {}; assert.equal(g.openCrate(3), null); g.s.inv.crate = 90; let dry = 0; const rare = [], n = [0, 0, 0, 0]; for (let i = 0; i < 90; i++) { const L = g.openCrate(i % 4); assert.equal(L.length, 3); assert.ok(L.some(q => q.r > 0)); for (const q of L) { n[q.r]++; assert.ok(q.v || q.core || ITEMS[q.k]); if (q.r === 3 && q.k) rare.push(q.k); } dry = L.some(q => q.r === 3) ? 0 : dry + 1; assert.ok(dry < 8); }
+  assert.equal(new Set(rare).size, rare.length); assert.equal(rare.length, 4); assert.ok(n[0] > n[2] && n[1] > n[2] && n[2] > n[3]); assert.equal(g.s.inv.crate, undefined); assert.equal(g.s.stats.crates, 90); g.s.inv.crate = 2; g.s.level = 9; g.s.runEarned = 5e6; assert.ok(g.relocate()); assert.equal(g.s.inv.crate, 2);
+});
+test('Nachtschicht: erst ab fünf Minuten, höchstens vier Stunden, Biene hilft', () => {
+  const g = new Game(SCENES.klein[2]()); assert.equal(g.awayPay(200), 0); assert.equal(g.awayPay(NaN), 0); const a = g.awayPay(3600); assert.ok(a > 0); assert.ok(Math.abs(g.awayPay(7200) - 2 * a) <= 1); assert.equal(g.awayPay(1e7), g.awayPay(14400)); g.s.drone.bee = 5; assert.ok(g.awayPay(3600) > a * 1.5); assert.equal(fresh(0, 1).awayPay(9999), 0);
+});

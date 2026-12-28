@@ -24,6 +24,7 @@ export const QUESTS = [
   Q('gpu', 'Bau eine GPU ein', 'Verdreifacht die Leistung, frisst aber Strom und macht warm. Behalt die Anzeigen oben rechts im Blick.', g => yes(best(g, 'gpu')), 150, 'rack'),
   Q('cmd', 'Übernimm die Kommandozentrale', 'Die große Monitorwand links neben dem Uplink. Klick sie an und gib einem Projekt einen Teil deiner Rechenleistung.', g => yes(Object.values(g.s.share).some(v => v)), 200, 'cmd'),
   Q('deko', 'Mach es dir gemütlich', 'Kauf ein Stück Einrichtung. Jedes verschiedene Teil bringt 3 % mehr Lohn, Kunden mögen Stil.', g => [g.s.ents.filter(e => e.kind === 'deko').length, 1], 150, 'term'),
+  Q('crate', 'Knack eine Beutekiste', 'Tablet, Aufträge: Drei Kopfgelder laufen immer nebenbei. Jedes bringt eine Kiste. Nimm sie in die Hand und schlag zu.', g => [g.s.stats.crates || 0, 1], 200),
   Q('order', 'Halt 80 % Ordnung bei zehn Kabeln', 'Schlechte Kabel mit X abnehmen, das Geld kommt zurück. Dann sauber neu ziehen.', g => [g.order >= 80 ? Math.min(10, g.s.cables.length) : Math.min(9, g.s.cables.length), 10], 250, 'rack', ['cool1']),
   Q('rankB', 'Bring ein Rack auf Rang B', 'Zwei laufende Server und 75 % Ordnung in einem Rack. Jeder Rang bringt einmal Geld und dauerhaft mehr Leistung.', g => yes(racks(g).some(e => e.best >= 1)), 250, 'rack', ['bridge', 'bridge', 'bridge']),
   Q('cool', 'Bring eine Kühlung zum Laufen', 'Chiller kaufen, Strom direkt von einer Stromquelle, blaue Leitung zum Kühlmodul im Rack.', g => yes(kind(g, 'cooler').some(d => d.on)), 400, 'term'),

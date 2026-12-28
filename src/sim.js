@@ -28,7 +28,7 @@ export function newState(chrome = 0, stats) {
 }
 
 const OC = .08; // Leistung je Taktstufe
-const NEWQ = ['bundle', 'rankB', 'rankA', 'rankS', 'melt', 'ghost', 'drone', 'oc']; // Quests nach Version 0.99, für alte Spielstände ohne Questkennung
+const NEWQ = ['bundle', 'rankB', 'rankA', 'rankS', 'melt', 'ghost', 'drone', 'oc', 'crate']; // Quests nach Version 0.99, für alte Spielstände ohne Questkennung
 export class Game {
   constructor(state) { this.s = state || newState(); this.listeners = {}; this.rnd = Math.random; this.acc = 0; const s = this.s; s.mess ||= [];
     for (const j of [...s.jobs, ...s.offers]) if (j.type === 'neat') j.text = j.text.replace('Note A oder besser', 'drei Sternen');
@@ -176,7 +176,7 @@ export class Game {
     this.s.credits -= cost;
     const c = { id: this.id(), type: p.type, color, a: p.io === 'out' ? kA : kB, b: p.io === 'out' ? kB : kA, pts, cost };
     { const q = this.evalPath(pts, p.type, c.a, c.b); if (this.bridgeable(q)) { c.br = q.at; for (const _ of q.at) this.take('bridge'); } }
-    this.s.cables.push(c); this.s.stats.cables++; this.indexCables(); this.update(0); { const n = this.s.cables.length, fresh = n > this.s.peakC; this.s.peakC = Math.max(n, this.s.peakC); this.train('cable', [0, 1, 2, 4][c.q.stars] * (fresh ? 1 : .15)); }
+    this.s.cables.push(c); this.s.stats.cables++; this.indexCables(); this.update(0); { const n = this.s.cables.length, fresh = n > this.s.peakC; this.s.peakC = Math.max(n, this.s.peakC); if (c.q.stars === 3) this.s.stats.star3 = (this.s.stats.star3 || 0) + 1; this.train('cable', [0, 1, 2, 4][c.q.stars] * (fresh ? 1 : .15)); }
     if (c.q.stars === 3) this.jobProgress('neat', 1);
     this.emit('cables'); return { c };
   }
@@ -315,7 +315,7 @@ export class Game {
     for (const e of racks) for (const d of e.devs) if (info(d.item).kind === 'pdu') { if (d.on && d.load > info(d.item).cap) { d.over = (d.over || 0) + dt; if (d.over > 4) { d.trip = true; d.over = 0; this.emit('alert', { t: 'Eine Stromleiste ist überlastet und abgeschaltet.', bad: 1 }); } } else d.over = 0; }
   }
   tick(dt) {
-    const s = this.s; s.stats.time += dt; this.update(dt); if ((this.stT = (this.stT || 0) + dt) > 1) { this.stT = 0; this.checkStickers(); }
+    const s = this.s; s.stats.time += dt; this.update(dt); if ((this.stT = (this.stT || 0) + dt) > 1) { this.stT = 0; this.checkStickers(); this.checkBounties(); }
     // Störungen
     const all = [...this.dev.values()].filter(x => isServer(x.d) && x.d.on);
     for (const { d, e } of all) if (e.temp > 92 && this.rnd() < dt / 40) this.fault(d, 'Überhitzt: Ein Server glüht!', 'heat');
@@ -465,6 +465,6 @@ export class Game {
   // ---------- Neustart ----------
   chromeGain() { return Math.floor(Math.sqrt(this.s.runEarned / 500000)); }
   canMove() { return this.s.level >= 8 && this.chromeGain() > 0; }
-  relocate() { if (!this.canMove()) return false; const st = this.s.stats; st.moves++; { const { light, firm } = this.s; const { cores, skill, drone, rep, stick, hi } = this.s; this.s = Object.assign(newState(this.s.chrome + this.chromeGain(), st), { light, firm, cores, skill, drone, rep, stick, hi }); this.grow(); this.ghostOn = false; } this.s.quest = QUESTS.findIndex(q => q.id === 'four'); this.s.mess = this.s.mess.slice(0, 5); this.rebuild(); this.rollOffers(); return true; }
+  relocate() { if (!this.canMove()) return false; const st = this.s.stats; st.moves++; { const { light, firm } = this.s; const { cores, skill, drone, rep, stick, hi, hunt, pity } = this.s, crate = this.s.inv.crate || 0; this.s = Object.assign(newState(this.s.chrome + this.chromeGain(), st), { light, firm, cores, skill, drone, rep, stick, hi, hunt, pity }); if (crate) this.s.inv.crate = crate; this.grow(); this.ghostOn = false; } this.s.quest = QUESTS.findIndex(q => q.id === 'four'); this.s.mess = this.s.mess.slice(0, 5); this.rebuild(); this.rollOffers(); return true; }
 }
 Object.assign(Game.prototype, GROW);

@@ -1,6 +1,7 @@
 // Langzeit-Fortschritt: Können (endlos), Kerne, Drohnen, Stammkunden, Schmelze, Datengeist. Alles hier überlebt einen Umzug.
 import { ITEMS } from './data.js';
 import { ALBUM } from './stickers.js';
+import { HUNT } from './bounty.js';
 export const SKILLS = {
   cable: { name: 'Kabelkunst', desc: '+1 % Rechenleistung je Stufe', how: 'Kabel mit Sternen verlegen', per: .01, base: 9 },
   sort: { name: 'Fingerfertigkeit', desc: '+4 % Erlös am Sortiertisch je Stufe', how: 'Teile richtig verfüttern', per: .04, base: 14 },
@@ -15,8 +16,8 @@ export const DRONES = {
   boost: { name: 'Kernverstärker', max: Infinity, cost: n => 4 + 2 * n, desc: 'Jede Stufe gibt für immer +3 % auf alle Datenerlöse. Ohne Obergrenze.', stat: n => `+${n * 3} % Erlös` },
 };
 export const GROW = {
-  ...ALBUM,
-  grow() { const s = this.s; s.cores ??= 0; s.skill ||= {}; s.drone ||= {}; s.rep ||= {}; s.ghostT ??= 160; s.courT ??= 280; s.stick ||= {}; s.peakC ??= s.cables.length; },
+  ...ALBUM, ...HUNT,
+  grow() { const s = this.s; s.cores ??= 0; s.skill ||= {}; s.drone ||= {}; s.rep ||= {}; s.ghostT ??= 160; s.courT ??= 280; s.stick ||= {}; s.hunt ||= []; s.peakC ??= s.cables.length; },
   skill(k) { return this.s.skill[k]?.l || 0; },
   skillNeed(k, l = this.skill(k)) { return Math.round(SKILLS[k].base * 1.24 ** l); },
   bonus(k) { return 1 + SKILLS[k].per * this.skill(k); },
@@ -49,7 +50,9 @@ export const GROW = {
   },
   // Datengeist: spukt ab und zu durch den Raum, wer ihn fängt, kassiert
   // Spielautomat: Geld je Engstelle, Kerne für jeden vollen Zehner beim Rekord
-  arcade(n) { const s = this.s, v = Math.round(110 * 1.9 ** (s.level - 1) / 110 * n), old = s.hi || 0, core = Math.max(0, Math.floor(n / 10) - Math.floor(old / 10)); this.earn(v); if (n > old) s.hi = n; if (core) this.addCores(core); return { v, core, rec: n > old && n > 0, hi: s.hi || 0 }; },
+  arcade(n) { const s = this.s, v = Math.round(110 * 1.9 ** (s.level - 1) / 110 * n), old = s.hi || 0, core = Math.max(0, Math.floor(n / 10) - Math.floor(old / 10)); this.earn(v); s.stats.gates = (s.stats.gates || 0) + n; if (n > old) s.hi = n; if (core) this.addCores(core); return { v, core, rec: n > old && n > 0, hi: s.hi || 0 }; },
+  // Nachtschicht: solange das Spiel zu ist, läuft alles gedrosselt weiter, höchstens vier Stunden
+  awayPay(sec) { if (!(sec > 300)) return 0; this.update(0); return Math.round((this.gross || 0) * Math.min(sec, 14400) * (.08 + .01 * this.droneLv('bee'))); },
   // Kurierdrohne: lässt ein Paket mit Teilen, Geld und manchmal Kernen da
   courierTick(dt) { const s = this.s; if (this.ghostOn || this.courierOn || this.busy || s.stats.harvests < 12) return; s.courT -= dt; if (s.courT <= 0) this.callCourier(); },
   callCourier() { this.courierOn = true; this.s.courT = 330 + this.rnd() * 260; this.emit('courier'); return true; },
