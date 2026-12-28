@@ -8,6 +8,7 @@ export function patchLamps() {
   C.lights_pars_begin += `
 float lampPool( vec3 vp, vec3 dir ) { if ( dot( dir, ( viewMatrix * vec4( 0., 1., 0., 0. ) ).xyz ) < .9 ) return 1.; vec3 w = transpose( mat3( viewMatrix ) ) * vp + cameraPosition; if ( w.y > 2.95 ) return .1;
   vec2 q = ( abs( fract( ( w.xz - vec2( 1.8, 1.5 ) ) / vec2( 3.6, 3. ) + .5 ) - .5 ) ) * vec2( 3.6, 3. ); q.x = max( q.x - .45, 0. ); float r = .32 + ( 2.85 - w.y ) * .6; return .2 + 1.45 * smoothstep( r * 1.2, r * .15, length( q ) ); }`;
+  C.opaque_fragment = 'if ( any( isnan( outgoingLight ) ) ) outgoingLight = vec3( 0. ); outgoingLight = clamp( outgoingLight, 0., 40. );\n' + C.opaque_fragment; // ein einziger ungültiger Pixel würde sonst über Spiegelung und Lichthof das ganze Bild überstrahlen
   C.lights_fragment_begin = C.lights_fragment_begin.replace(L, L + ' directLight.color *= lampPool( geometryPosition, directLight.direction );');
 }
 
@@ -33,4 +34,13 @@ export class FloorMirror {
     const pl = new THREE.Plane(new THREE.Vector3(0, 1, 0), -.002).applyMatrix4(v.matrixWorldInverse), c = new THREE.Vector4(pl.normal.x, pl.normal.y, pl.normal.z, pl.constant), e = v.projectionMatrix.elements, q = new THREE.Vector4((Math.sign(c.x) + e[8]) / e[0], (Math.sign(c.y) + e[9]) / e[5], -1, (1 + e[10]) / e[14]); c.multiplyScalar(2 / c.dot(q)); e[2] = c.x; e[6] = c.y; e[10] = c.z + 1; e[14] = c.w; v.projectionMatrixInverse.copy(v.projectionMatrix).invert();
     const vis = hide.map(o => o.visible), old = r.getRenderTarget(); hide.forEach(o => { o.visible = false; }); r.setRenderTarget(this.rt); r.clear(); r.render(scene, v); r.setRenderTarget(old); hide.forEach((o, i) => { o.visible = vis[i]; });
   }
+}
+
+// Bodennebel: zehn dünne, ziehende Schichten knapp über den Platten, gefärbt vom Raumlicht
+export function groundMist(time) {
+  const g = new THREE.Group(), P = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2).translate(.5, 0, .5), m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { t: time, k: { value: 0 }, S: { value: new THREE.Vector2(1, 1) }, a: { value: new THREE.Color() }, b: { value: new THREE.Color() } },
+    vertexShader: 'uniform vec2 S; varying vec3 w; varying float n; void main(){ vec4 p=modelMatrix*vec4(position,1.); w=p.xyz; vec4 v=viewMatrix*p; n=-v.z; gl_Position=projectionMatrix*v; }',
+    fragmentShader: `uniform float t,k; uniform vec2 S; uniform vec3 a,b; varying vec3 w; varying float n; float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5);} float N(vec2 p){vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
+      void main(){ vec2 p=w.xz*.9+vec2(t*.09,t*.05)+w.y*3.; float c=N(p)*.55+N(p*2.1-t*.07)*.3+N(p*4.3+t*.05)*.15; float y=w.y/.5, d=smoothstep(.28+y*.35,.85,c)*(1.-y*.8)*smoothstep(.1,.7,n); vec3 q=mix(a,b,smoothstep(0.,S.y,w.z))*.22+vec3(.075,.07,.11); gl_FragColor=vec4(q,d*k*.34); }` });
+  for (let i = 0; i < 10; i++) { const q = new THREE.Mesh(P, m); q.position.y = .03 + i * .045; q.renderOrder = 5 + i; g.add(q); } return g;
 }

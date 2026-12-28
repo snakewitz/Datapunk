@@ -19,19 +19,21 @@ Dann `http://localhost:8080` öffnen.
 | `src/quests.js` | Die Questreihe mit Zielen und Belohnungen |
 | `src/lab.js` | Testlabor: Szenen, Ereignisse und Schalter, Taste T im Spiel |
 | `src/world.js` | 3D-Welt (Three.js) |
+| `src/gear.js` | Alles zum Anfassen: Racks, Geräte, Buchsen, Stecker, Kabel, Bauteile, Werkbank |
 | `src/city.js` | Stadt vor dem Fenster: Hochhäuser, Werbung, Verkehr, Kanal, Regen |
 | `src/street.js` | Nachbarschaft vor dem Fenster: Häuser mit Zimmern, Neonschilder, Nudelbar, nasse Gasse |
 | `src/life.js` | Schwebebahn, Hologramm-Wal, Blitze |
-| `src/light.js` | Lampenkegel und Spiegelboden |
+| `src/light.js` | Lampenkegel, Spiegelboden, Bodennebel |
 | `src/main.js` | Steuerung, Zielen, Hauptschleife |
 | `src/ui.js` | Tablet, Kommandozentrale und Anzeigen |
+| `src/deck.js` | Bewegung in den Menüs: Hintergrund, kippende Karten, drehende Produkte, Halten zum Bestätigen |
 | `src/audio.js` | Live erzeugte Klänge |
 
 ## Tests
 
 - `npm test` prüft die Spielregeln.
 - `node tests/balance.mjs` schätzt, wie schnell man durch die Level kommt.
-- `node tests/e2e/play.cjs` spielt den Einstieg im Browser durch `node tests/e2e/esc.cjs` prüft die Esc-Taste `node tests/e2e/hud.cjs` die Meldungen und `node tests/e2e/lab.cjs` das Testmenü (alle brauchen Playwright und einen Server auf Port 8099).
+- `node tests/e2e/play.cjs` spielt den Einstieg im Browser durch `node tests/e2e/esc.cjs` prüft die Esc-Taste `node tests/e2e/hud.cjs` die Meldungen `node tests/e2e/lab.cjs` das Testmenü, `node tests/e2e/menu.cjs` alle Menüs und `node tests/e2e/city.cjs` Wetter und Aussicht (alle brauchen Playwright und einen Server auf Port 8099).
 
 Beim Ändern von `src/data.js` die IDs bestehender Gegenstände behalten, sonst laden alte Spielstände nicht mehr.
 

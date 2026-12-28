@@ -3,7 +3,7 @@ import { Game, newState, info, isServer, baseId, boundsOf, centerOf, footprint, 
 import { World, TABLE, BINS, sortPos } from './world.js';
 import { UI, $, nf, cr, itemName } from './ui.js';
 import * as snd from './audio.js';
-import { SCENES, ACTIONS, labTick } from './lab.js';
+import { SCENES, ACTIONS, WEATHER, labTick } from './lab.js';
 import { VERSION, G, CELL, U, RACK_U, RACK_BASE, RACK_H, ITEMS, CABLE, CABLE_COST } from './data.js';
 
 const KEY = 'datapunk.save', BACK = 'datapunk.backup', OKEY = 'datapunk.opts', V = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -17,12 +17,12 @@ const save = () => { if (!noSave) localStorage.setItem(KEY, JSON.stringify(game.
 const applyOpts = () => { cam.fov = opts.fov; world.quality = opts.quality; world.refl = opts.refl; world.city.flashK = opts.flash ? 1 : .12; world.resize(); for (const k of ['all', 'sfx', 'music', 'rain', 'hum']) snd.setVol(k, opts[k]); document.documentElement.style.setProperty('--hs', opts.hud); world.grade.enabled = !!opts.fx; };
 
 const labReset = () => { cancel(); heldSort = world.heldSort = null; pl.p.set(3.6, 1.66, 4.6); pl.yaw = 0; world.syncAll(); sel = 'hand'; drawHot(); ui.fresh(); save(); };
-const ui = new UI(game, { opts, canBack: () => !!game.s.lab?.scene && !!read(BACK), lab(a, k) { game.s.lab ||= {};
+const ui = new UI(game, { opts, canBack: () => !!game.s.lab?.scene && !!read(BACK), lab(a, k, v) { game.s.lab ||= {};
     if (a === 'scene') { const lab = game.s.lab; if (!lab.scene) { save(); localStorage.setItem(BACK, localStorage.getItem(KEY)); } game.s = SCENES[k][2](); game.s.lab = { ...lab, scene: 1 }; // eigener Stand wird vor der ersten Szene gesichert
       game.rebuild(); if (!game.s.offers.length) game.rollOffers(); labReset(); closeTerm(); ui.say(`<b>${SCENES[k][0]}</b>${SCENES[k][1]}`, 'lvl', 2200); return true; }
     if (a === 'back') { const r = read(BACK); if (!r) return 'Es gibt keinen gesicherten Stand.'; game.s = new Game(r).s; game.rebuild(); labReset(); closeTerm(); ui.say('<b>Willkommen zurück</b>Dein eigener Stand ist wieder da', 'lvl', 2200); return true; }
-    if (a === 'speed') { game.s.lab.speed = +k; return true; } if (a === 'sw') { const o = game.s.lab; o[k] = o[k] ? 0 : 1; labTick(game); return true; } if (a === 'quest') { game.s.quest = +k; game.questT = -3; return true; }
-    for (const G of Object.values(ACTIONS)) if (G[k]) { const r = G[k][1](game); save(); return r; } }, sound: snd.play, img: k => world.thumb(baseId(k)), close: () => closeTerm(), light: () => world.applyLight(), firm: () => { world.drawSign(); world.scrTm = 0; }, find(id) { marked = id; closeTerm(); ui.toast('Der gelbe Marker führt dich hin', 'good', 2200); }, place(k) { closeTerm(); select(k); }, setting(k, v, el) { opts[k] = v; localStorage.setItem(OKEY, JSON.stringify(opts)); applyOpts(); },
+    if (a === 'speed') { game.s.lab.speed = +k; return true; } if (a === 'wx') { game.s.lab.wx = WEATHER.find(w => w[0] === k)[1]; world.look(game.s.lab); return true; } if (a === 'look') { game.s.lab[k] = v; world.look(game.s.lab); return true; } if (a === 'sw') { const o = game.s.lab; o[k] = o[k] ? 0 : 1; labTick(game); return true; } if (a === 'quest') { game.s.quest = +k; game.questT = -3; return true; }
+    for (const G of Object.values(ACTIONS)) if (G[k]) { const r = G[k][1](game); save(); return r; } }, sound: snd.play, img: k => world.thumb(baseId(k)), spin: (k, a) => world.photo(baseId(k), a), close: () => closeTerm(), light: () => world.applyLight(), firm: () => { world.drawSign(); world.scrTm = 0; }, find(id) { marked = id; closeTerm(); ui.toast('Der gelbe Marker führt dich hin', 'good', 2200); }, place(k) { closeTerm(); select(k); }, setting(k, v, el) { opts[k] = v; localStorage.setItem(OKEY, JSON.stringify(opts)); applyOpts(); },
   reset() { cancel(); world.syncAll(); sel = 'hand'; closeTerm(); save(); ui.say('<b>Neuer Sektor</b>Leere Garage, frischer Plan', 'lvl', 2600); }, wipe() { noSave = true; localStorage.removeItem(KEY); location.reload(); },
   export: () => btoa(unescape(encodeURIComponent(JSON.stringify(game.s, (k, v) => k === 'q' ? undefined : v)))), import(t) { try { const s = JSON.parse(decodeURIComponent(escape(atob(t.trim())))); if (!s.v || !Array.isArray(s.ents)) return false; new Game(structuredClone(s)); noSave = true; localStorage.setItem(KEY, JSON.stringify(s)); location.reload(); return true; } catch { return false; } } });
 
@@ -197,6 +197,7 @@ addEventListener('keydown', e => {
   // Esc wirkt erst beim Loslassen: sonst löst derselbe Tastendruck die gerade gefangene Maus wieder und öffnet die Pause.
   if (e.code === 'KeyT' && !e.repeat && !e.ctrlKey && !e.metaKey && !e.target.matches?.('textarea,input[type=text]')) { if (ui.isOpen && !ui.cmd && ui.tab === 'lab') closeTerm(); else openLab(); return; }
   if (e.code === 'Escape') { if (!e.repeat) escArmed = playing || ui.isOpen || (paused && performance.now() - pausedAt > 150); return; }
+  if (ui.isOpen && /^Digit[1-8]$/.test(e.code) && !e.repeat && !e.target.matches?.('textarea,input[type=text],select')) { ui.key(+e.code[5] - 1); return; }
   if (!playing || e.ctrlKey || e.metaKey) return; if (!document.pointerLockElement && !e.repeat) lock(); if (!e.repeat) keys[e.code] = true; else return; if (/^(Space|Arrow)/.test(e.code)) e.preventDefault();
   if (/^Digit[1-9]$/.test(e.code)) { const b = bar(), from = Math.max(0, Math.min(b.indexOf(sel) - 4, b.length - 9)), k = b[from + +e.code[5] - 1]; if (k) select(k); } if (e.code === 'KeyQ') select('hand'); if (e.code === 'KeyR') { if (cab) { cab.alt++; cab.k = ''; } else rot = (rot + 1) % 4; S('tick'); } if (e.code === 'KeyE') { press(); down = false; }
   if (e.code === 'KeyC') { const n = 4; if (cab) { cab.color = (cab.color + 1) % n; opts['col_' + cab.port.type] = cab.color; localStorage.setItem(OKEY, JSON.stringify(opts)); ui.toast(`<span style="color:${CABLE[cab.port.type].colors[cab.color]}">Kabelfarbe ${cab.color + 1}</span>`, '', 1200); } else if (aim.cable) { aim.cable.color = (aim.cable.color + 1) % n; world.slow = 1; } S('tick'); }
