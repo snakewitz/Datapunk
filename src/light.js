@@ -15,15 +15,15 @@ float lampPool( vec3 vp, vec3 dir ) { if ( dot( dir, ( viewMatrix * vec4( 0., 1.
 // Spiegelung in der Bodenebene y = 0, je nach Rauheit der Platten weich gezeichnet
 export class FloorMirror {
   constructor() {
-    this.rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter }); this.cam = new THREE.PerspectiveCamera(); this.u = { uMir: { value: this.rt.texture }, uMirM: { value: new THREE.Matrix4() }, uMirK: { value: 0 } };
+    this.rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter }); this.cam = new THREE.PerspectiveCamera(); this.u = { uMir: { value: this.rt.texture }, uMirM: { value: new THREE.Matrix4() }, uMirK: { value: 0 }, uMirS: { value: new THREE.Vector2(.16, 0) } };
   }
   size(w, h) { this.rt.setSize(Math.max(4, w | 0), Math.max(4, h | 0)); }
   attach(m) {
     m.onBeforeCompile = s => { Object.assign(s.uniforms, this.u);
       s.vertexShader = 'uniform mat4 uMirM; varying vec4 vMir;\n' + s.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nvMir=uMirM*modelMatrix*vec4(transformed,1.);');
-      s.fragmentShader = 'uniform sampler2D uMir; uniform float uMirK; varying vec4 vMir;\n' + s.fragmentShader.replace('#include <opaque_fragment>', `if(uMirK>0.){ vec3 wn=inverseTransformDirection(normal,viewMatrix); vec2 u=vMir.xy/vMir.w+wn.xz*vec2(.05,.09); float ro=clamp(roughnessFactor,0.,1.),l=1.1+ro*5.6,st=.012+ro*.05;
+      s.fragmentShader = 'uniform sampler2D uMir; uniform float uMirK; uniform vec2 uMirS; varying vec4 vMir;\n' + s.fragmentShader.replace('#include <opaque_fragment>', `if(uMirK>0.){ vec3 wn=inverseTransformDirection(normal,viewMatrix); vec2 u=vMir.xy/vMir.w+wn.xz*vec2(.05,.09); float ro=clamp(roughnessFactor,0.,1.),l=max(0.,1.1+ro*5.6+uMirS.y),st=.012+ro*.05;
         vec3 r=textureLod(uMir,u,l).rgb*.34+textureLod(uMir,u+vec2(0.,st),l+.5).rgb*.22+textureLod(uMir,u-vec2(0.,st),l+.5).rgb*.22+textureLod(uMir,u+vec2(0.,st*2.4),l+1.2).rgb*.11+textureLod(uMir,u-vec2(0.,st*2.4),l+1.2).rgb*.11;
-        float f=pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),2.6); outgoingLight+=min(r,vec3(6.))*mix(.16,.95,f)*smoothstep(1.05,.18,ro)*uMirK; }\n#include <opaque_fragment>`); };
+        float f=pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),2.6); outgoingLight+=min(r,vec3(6.))*mix(uMirS.x,.95,f)*smoothstep(1.05,.18,ro)*uMirK; }\n#include <opaque_fragment>`); };
     m.customProgramCacheKey = () => 'floor-mirror'; m.needsUpdate = true;
   }
   render(r, scene, cam, hide) {
