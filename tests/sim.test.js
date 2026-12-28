@@ -115,3 +115,10 @@ test('Sticker: Stufen ohne Ende, jede bringt Kerne, nichts doppelt, Umzug behäl
   for (const k in STICKERS) { let a = 0; for (let l = 0; l < 14; l++) { const n = stickNeed(k, l); assert.ok(n > a, k + l); a = n; } } g.s.stats.repairs = 1e5; g.checkStickers(); assert.ok(g.stickLv('repairs') > 8); const l = g.stickLv('repairs'); g.s.level = 9; g.s.runEarned = 5e6; assert.ok(g.relocate()); assert.equal(g.stickLv('repairs'), l);
   const q = fresh(), c = q.s.cores; for (let i = 0; i < 3; i++) q.finish({ client: 'X', pay: 1, t: 0 }); assert.equal(q.s.stats.jobs, 3); for (let i = 0; i < 3; i++) q.tick(1); assert.ok(q.stickLv('jobs') === 1 && q.s.cores > c);
 });
+test('Klonen: kauft das Gerät samt Teilen zum vollen Preis, nie ohne Geld oder Level', () => {
+  const g = fresh(1e5, 3), k = 'srv1|cpu2|ram1', v = ITEMS.srv1.price + ITEMS.cpu2.price + ITEMS.ram1.price; assert.equal(g.cloneCost(k).v, v); g.s.level = g.cloneCost(k).lvl; assert.ok(g.clone(k)); assert.equal(g.s.credits, 1e5 - v); assert.equal(g.s.inv[k], 1); assert.ok(g.sellValue(k) < v); g.s.credits = v - 1; assert.equal(g.clone(k), false); g.s.credits = 1e9; g.s.level = 1; assert.equal(g.clone('srv3|cpu5'), false);
+});
+test('Kurierdrohne: kommt erst nach den ersten Ernten, bringt Geld und ein passendes Teil, nie zugleich mit dem Geist', () => {
+  const g = fresh(1000, 5); g.s.nextEvent = 9e9; g.s.ghostT = 9e9; g.s.courT = 2; let n = 0; g.on('courier', () => n++); g.s.stats.harvests = 3; for (let i = 0; i < 5; i++) g.tick(1); assert.equal(n, 0); g.s.stats.harvests = 20; for (let i = 0; i < 5; i++) g.tick(1); assert.equal(n, 1); g.s.ghostT = 0; for (let i = 0; i < 5; i++) g.tick(1); assert.ok(!g.ghostOn); g.courierOn = false;
+  for (let l = 1; l <= 12; l++) for (let i = 0; i < 40; i++) { const q = fresh(0, l); const L = q.courierLoot(); assert.ok(q.s.credits === L[0].v && L[0].v > 0); const it = ITEMS[L[1].k]; assert.ok(it.lvl <= l, L[1].k + ' auf Level ' + l); assert.equal(q.s.inv[L[1].k], 1); }
+});

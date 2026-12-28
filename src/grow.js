@@ -16,7 +16,7 @@ export const DRONES = {
 };
 export const GROW = {
   ...ALBUM,
-  grow() { const s = this.s; s.cores ??= 0; s.skill ||= {}; s.drone ||= {}; s.rep ||= {}; s.ghostT ??= 160; s.stick ||= {}; s.peakC ??= s.cables.length; },
+  grow() { const s = this.s; s.cores ??= 0; s.skill ||= {}; s.drone ||= {}; s.rep ||= {}; s.ghostT ??= 160; s.courT ??= 280; s.stick ||= {}; s.peakC ??= s.cables.length; },
   skill(k) { return this.s.skill[k]?.l || 0; },
   skillNeed(k, l = this.skill(k)) { return Math.round(SKILLS[k].base * 1.24 ** l); },
   bonus(k) { return 1 + SKILLS[k].per * this.skill(k); },
@@ -48,7 +48,14 @@ export const GROW = {
     this.give(m.to); this.s.stats.melts = (this.s.stats.melts || 0) + 1; if (rank === 'S') this.sRank(); this.emit('inv'); return { to: m.to, back };
   },
   // Datengeist: spukt ab und zu durch den Raum, wer ihn fängt, kassiert
-  ghostTick(dt) { const s = this.s; if (this.ghostOn || this.busy || s.stats.harvests < 5) return; s.ghostT -= dt; if (s.ghostT <= 0) this.callGhost(this.rnd() < .12); },
+  // Kurierdrohne: lässt ein Paket mit Teilen, Geld und manchmal Kernen da
+  courierTick(dt) { const s = this.s; if (this.ghostOn || this.courierOn || this.busy || s.stats.harvests < 12) return; s.courT -= dt; if (s.courT <= 0) this.callCourier(); },
+  callCourier() { this.courierOn = true; this.s.courT = 330 + this.rnd() * 260; this.emit('courier'); return true; },
+  courierLoot() {
+    const s = this.s, v = Math.round(Math.max(25 * 1.7 ** (s.level - 1), (this.gross || 0) * 25)), out = [{ v }]; this.earn(v); const TT = ['cpu', 'ram', 'gpu'].filter(t => ITEMS[t + 1].lvl <= s.level), T = TT[Math.floor(this.rnd() * TT.length)]; let t = 1; while (ITEMS[T + (t + 1)] && ITEMS[T + (t + 1)].lvl < s.level) t++; if (t > 1 && this.rnd() < .6) t--; const k = T + t; this.give(k); out.push({ k, n: 1 });
+    const x = this.rnd(); if (x < .3) { this.give('bridge', 2); out.push({ k: 'bridge', n: 2 }); } else if (x < .5) { this.give('tray', 4); out.push({ k: 'tray', n: 4 }); } else if (x < .75) { this.addCores(1); out.push({ core: 1 }); } s.stats.couriers = (s.stats.couriers || 0) + 1; this.emit('inv'); return out;
+  },
+  ghostTick(dt) { this.courierTick(dt); const s = this.s; if (this.courierOn) return; if (this.ghostOn || this.busy || s.stats.harvests < 5) return; s.ghostT -= dt; if (s.ghostT <= 0) this.callGhost(this.rnd() < .12); },
   callGhost(gold = false) { this.ghostOn = true; this.emit('ghost', { gold }); return true; },
   endGhost(caught, gold) { this.ghostOn = false; this.s.ghostT = 190 + this.rnd() * 200; if (!caught) return 0; const v = Math.round(Math.max(35 * 1.8 ** (this.s.level - 1), (this.gross || 0) * 40) * (gold ? 3 : 1)); this.s.stats.ghosts = (this.s.stats.ghosts || 0) + 1; this.earn(v); this.addCores(gold ? 4 : 1); return v; },
 };

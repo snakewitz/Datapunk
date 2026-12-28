@@ -311,7 +311,17 @@ flyTo(id, bin) { const m = this.sortM.get(id); if (m) m.userData.fly = { b: BINS
   // Minispiel auf eigener Bühne: der Raum ruht so lange
   renderSub(dt, t) { this.rp.scene = this.sub.scene; this.rp.camera = this.sub.cam; const gu = this.grade.uniforms; gu.t.value = t % 10; gu.toon.value = this.toon; gu.heat.value = Math.max(0, this.heat - .35) / .65; this.r.getDrawingBufferSize(gu.res.value); gu.hit.value = Math.max(0, gu.hit.value - dt * 2.5); this.shadows(); this.comp.render(dt); }
   syncAll() { for (const r of this.ents.values()) r.g.removeFromParent(); this.ents.clear(); for (const m of this.cableM.values()) m.removeFromParent(); this.cableM.clear(); this.tieM?.removeFromParent(); this.tieM = null; this.buildRoom(); this.syncPanels(); this.g.s.ents.forEach(e => this.syncEnt(e)); this.syncCables(); this.syncSort(); for (const m of this.messM.values()) m.removeFromParent(); this.messM.clear(); this.syncMess(); }
+  // Aufstellen: Möbel plumpsen auf den Boden, Geräte gleiten ins Rack
+  pop(id, dev) { (this.pops ||= []).push({ id, dev, t: 0 }); }
+  runPops(dt) {
+    this.pops = this.pops.filter(q => {
+      const r = this.ents.get(q.id); if (!r) return false; const d = q.dev && r.devs?.get(q.dev); if (q.dev && !d) return false; q.t += dt; const L = d ? [d.body, d.front] : [r.g]; for (const m of L) m.userData.p0 ||= m.position.clone();
+      if (d) { const k = Math.min(1, q.t / .3), e = 1 + 2.4 * (k - 1) ** 3 + 1.4 * (k - 1) ** 2; for (const m of L) m.position.z = m.userData.p0.z + .34 * (1 - e); }
+      else { const f = Math.min(1, q.t / .15), s = q.t > .15 ? Math.exp(-(q.t - .15) * 13) * Math.cos((q.t - .15) * 26) * .13 : 0; r.g.position.y = r.g.userData.p0.y + .3 * (1 - f * f); r.g.scale.set(1 + s * .6, 1 - s, 1 + s * .6); if (f === 1 && !q.hit) { q.hit = 1; const p = r.g.position; for (let i = 0; i < 3; i++) this.burst(new THREE.Vector3(p.x + (Math.random() - .5) * .7, p.y + .06, p.z + (Math.random() - .5) * .7), i ? '#b9a6ff' : '#9fdcf0', 9, .8); } }
+      this.shadows(); if (q.t < .62) return true; for (const m of L) { m.position.copy(m.userData.p0); m.scale.setScalar(1); } this.shadows(); return false; });
+  }
   update(dt, t) {
+    if (this.pops?.length) this.runPops(dt);
     if (this.sweeps?.length) this.sweeps = this.sweeps.filter(q => { q.t += dt / 1.1; q.m.position.y = .1 + 2.2 * Math.min(1, q.t); q.m.material.opacity = .8 * (1 - q.t * q.t); if (Math.random() < .5) this.burst(new THREE.Vector3((Math.random() - .5) * 1.1, 0, .34).add(q.m.position).applyMatrix4(q.m.parent.matrixWorld), q.c, 2, .5); if (q.t < 1) return true; q.m.removeFromParent(); q.m.geometry.dispose(); q.m.material.dispose(); return false; });
     if (this.sub) return this.renderSub(dt, t); this.rp.scene = this.scene; this.rp.camera = this.cam;
     this.time.value = t; this.slow = (this.slow || 0) + dt; const o = new THREE.Object3D(), c = new THREE.Color();

@@ -390,6 +390,9 @@ export class Game {
     const it = ITEMS[k], cost = this.cost(k) * n; if (this.s.level < it.lvl || this.s.credits < cost) return false; this.s.credits -= cost;
     this.give(k, n); return true;
   }
+  // Klonen: dasselbe Gerät samt Teilen noch einmal kaufen
+  cloneCost(k) { const L = k.split('|'); return { v: L.reduce((a, p) => a + this.cost(p), 0), lvl: Math.max(...L.map(p => ITEMS[p].lvl)) }; }
+  clone(k) { const { v, lvl } = this.cloneCost(k); if (this.s.level < lvl || this.s.credits < v) return false; this.s.credits -= v; this.give(k); return true; }
   scrapTier() { const l = this.s.level; return l >= 10 ? 4 : l >= 8 ? 3 : l >= 5 ? 2 : l >= 3 ? 1 : 0; }
   cost(k) { return k === 'scrap' ? [90, 600, 4600, 42000, 350000][this.scrapTier()] : ITEMS[k].price; }
   sellValue(k) { return Math.floor(k.split('|').reduce((a, p) => a + (ITEMS[p].cat === 'job' ? 0 : p === 'scrap' ? this.cost(p) * .5 : ITEMS[p].price), 0) * .6); }

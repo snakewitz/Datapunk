@@ -94,7 +94,7 @@ export class UI {
     $('tmain').innerHTML = h; fills($('tmain'));
   }
   // Alles Wichtige läuft durch eine Warteschlange: immer nur eine Meldung oben, die neue Quest kommt zuletzt.
-  say(html, cls = '', ms = 2400) { const m = { html, cls, ms }, i = this.queue.findIndex(q => q.quest || (cls === 'bad' && q.cls !== 'bad')); if (this.queue.some(q => q.html === html) || this.now?.html === html) return; i < 0 ? this.queue.push(m) : this.queue.splice(i, 0, m); }
+  say(html, cls = '', ms = 2400) { const m = { html, cls, ms }, i = cls === 'gold' ? (this.queue.length ? 0 : -1) : this.queue.findIndex(q => q.quest || (cls === 'bad' && q.cls !== 'bad')); if (this.queue.some(q => q.html === html) || this.now?.html === html) return; i < 0 ? this.queue.push(m) : this.queue.splice(i, 0, m); }
   pump(dt) {
     if (this.now) { if (this.now.quest && $('hud').hidden) return; if ((this.now.left -= dt) > 0) return; const el = this.now.el; if (el) { el.classList.add('out'); setTimeout(() => el.remove(), 180); this.gap = .22; } this.now = null; }
     if ((this.gap = (this.gap || 0) - dt) > 0 || this.hold) return; if ($('hud').hidden && !this.isOpen) return; const i = this.queue.findIndex(q => !q.quest || !$('hud').hidden); if (i < 0) return; const m = this.now = this.queue.splice(i, 1)[0];
