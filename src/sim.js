@@ -27,7 +27,8 @@ export function newState(chrome = 0, stats) {
     tut: { harvested: 0, jobs: 0 }, stats: stats || { earned: 0, harvests: 0, cables: 0, sorted: 0, repairs: 0, time: 0, moves: 0 } };
 }
 
-const NEWQ = ['bundle', 'rankB', 'rankA', 'rankS', 'melt', 'ghost', 'drone']; // Quests nach Version 0.99, für alte Spielstände ohne Questkennung
+const OC = .08; // Leistung je Taktstufe
+const NEWQ = ['bundle', 'rankB', 'rankA', 'rankS', 'melt', 'ghost', 'drone', 'oc']; // Quests nach Version 0.99, für alte Spielstände ohne Questkennung
 export class Game {
   constructor(state) { this.s = state || newState(); this.listeners = {}; this.rnd = Math.random; this.acc = 0; const s = this.s; s.mess ||= [];
     for (const j of [...s.jobs, ...s.offers]) if (j.type === 'neat') j.text = j.text.replace('Note A oder besser', 'drei Sternen');
@@ -233,7 +234,7 @@ export class Game {
     if (d.parts[it.part] === k) return { err: 'Schon eingebaut' }; if (!this.take(k)) return { err: 'Nicht dabei' };
     const old = d.parts[it.part]; if (old) this.give(old); d.parts[it.part] = k; this.update(0); this.emit('ent', e); return { old };
   }
-  packed(d) { return isServer(d) ? [d.item, ...['cpu', 'ram', 'gpu'].map(p => d.parts[p]).filter(Boolean)].join('|') : d.item; }
+  packed(d) { return isServer(d) ? [d.item, ...['cpu', 'ram', 'gpu', 'oc'].map(p => d.parts[p]).filter(Boolean)].join('|') : d.item; }
   unmount(d, quiet) {
     const { e } = this.dev.get(d.id); this.removeCables(this.cablesOf(d.id), true); this.give(this.packed(d));
     e.devs = e.devs.filter(x => x !== d); if (!quiet) { this.rebuild(); this.emit('ent', e); this.emit('cables'); }
@@ -259,8 +260,13 @@ export class Game {
   }
 
   // ---------- Simulation ----------
-  serverRate(d) { const p = d.parts; if (!p.cpu || !p.ram) return 0; return (ITEMS[p.cpu].val + (p.gpu ? ITEMS[p.gpu].val : 0)) * (1 + ITEMS[p.ram].val) * (info(d.item).boost || 1); }
-  serverWatt(d) { return info(d.item).watt + Object.values(d.parts).reduce((a, k) => a + ITEMS[k].watt, 0); }
+  serverRate(d) { const p = d.parts; if (!p.cpu || !p.ram) return 0; return (ITEMS[p.cpu].val + (p.gpu ? ITEMS[p.gpu].val : 0)) * (1 + ITEMS[p.ram].val) * (info(d.item).boost || 1) * (1 + OC * this.ocLv(d)); }
+  serverWatt(d) { return Math.round((info(d.item).watt + Object.values(d.parts).reduce((a, k) => a + ITEMS[k].watt, 0)) * (1 + .05 * this.ocLv(d))); }
+  // Übertakten: je Stufe +8 % Leistung und +5 % Verbrauch, höchstens Stufe 5
+  ocLv(d) { return d.parts?.oc ? ITEMS[d.parts.oc].tier : 0; }
+  ocCost(d) { const l = this.ocLv(d); return l >= 5 ? null : Math.round((ITEMS[d.item].price + ['cpu', 'ram', 'gpu'].reduce((a, p) => a + (d.parts[p] ? ITEMS[d.parts[p]].price : 0), 0)) * .08 * (l + 1)); }
+  canOc(d) { return isServer(d) && d.on && !this.broken(d.id) && this.ocLv(d) < 5; }
+  overclock(d, rank, got = 0) { if (!this.canOc(d)) return null; const c = this.ocCost(d); if (this.s.credits < c) return null; const back = Math.round(c * Math.min(.75, { S: .4, A: .2, B: .1, C: 0 }[rank] + got * .04)), core = rank === 'S' ? 1 : 0; this.s.credits -= c - back; d.parts.oc = 'oc' + (this.ocLv(d) + 1); this.s.stats.ocs = (this.s.stats.ocs || 0) + 1; if (core) this.sRank(); this.train('fix', { S: 3, A: 2, B: 1, C: 1 }[rank]); this.update(0); this.emit('ent', this.dev.get(d.id).e); return { l: this.ocLv(d), back, core }; }
   rowBonus(e) { // Racks in exakter Reihe, gleiche Ausrichtung
     let n = 0; const [ux, uz] = e.rot % 2 ? [0, 2] : [2, 0];
     for (const s of [1, -1]) for (let i = 1; i < 6; i++) { const q = this.cells.get((e.cx + ux * i * s) + ',' + (e.cz + uz * i * s)); if (q && q.kind === 'rack' && q.rot === e.rot && q.cx === e.cx + ux * i * s && q.cz === e.cz + uz * i * s) n++; else break; }
@@ -459,6 +465,6 @@ export class Game {
   // ---------- Neustart ----------
   chromeGain() { return Math.floor(Math.sqrt(this.s.runEarned / 500000)); }
   canMove() { return this.s.level >= 8 && this.chromeGain() > 0; }
-  relocate() { if (!this.canMove()) return false; const st = this.s.stats; st.moves++; { const { light, firm } = this.s; const { cores, skill, drone, rep, stick } = this.s; this.s = Object.assign(newState(this.s.chrome + this.chromeGain(), st), { light, firm, cores, skill, drone, rep, stick }); this.grow(); this.ghostOn = false; } this.s.quest = QUESTS.findIndex(q => q.id === 'four'); this.s.mess = this.s.mess.slice(0, 5); this.rebuild(); this.rollOffers(); return true; }
+  relocate() { if (!this.canMove()) return false; const st = this.s.stats; st.moves++; { const { light, firm } = this.s; const { cores, skill, drone, rep, stick, hi } = this.s; this.s = Object.assign(newState(this.s.chrome + this.chromeGain(), st), { light, firm, cores, skill, drone, rep, stick, hi }); this.grow(); this.ghostOn = false; } this.s.quest = QUESTS.findIndex(q => q.id === 'four'); this.s.mess = this.s.mess.slice(0, 5); this.rebuild(); this.rollOffers(); return true; }
 }
 Object.assign(Game.prototype, GROW);

@@ -48,6 +48,8 @@ export const GROW = {
     this.give(m.to); this.s.stats.melts = (this.s.stats.melts || 0) + 1; if (rank === 'S') this.sRank(); this.emit('inv'); return { to: m.to, back };
   },
   // Datengeist: spukt ab und zu durch den Raum, wer ihn fängt, kassiert
+  // Spielautomat: Geld je Engstelle, Kerne für jeden vollen Zehner beim Rekord
+  arcade(n) { const s = this.s, v = Math.round(110 * 1.9 ** (s.level - 1) / 110 * n), old = s.hi || 0, core = Math.max(0, Math.floor(n / 10) - Math.floor(old / 10)); this.earn(v); if (n > old) s.hi = n; if (core) this.addCores(core); return { v, core, rec: n > old && n > 0, hi: s.hi || 0 }; },
   // Kurierdrohne: lässt ein Paket mit Teilen, Geld und manchmal Kernen da
   courierTick(dt) { const s = this.s; if (this.ghostOn || this.courierOn || this.busy || s.stats.harvests < 12) return; s.courT -= dt; if (s.courT <= 0) this.callCourier(); },
   callCourier() { this.courierOn = true; this.s.courT = 330 + this.rnd() * 260; this.emit('courier'); return true; },
