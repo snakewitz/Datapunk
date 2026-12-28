@@ -66,12 +66,26 @@ export const LOOKS_G = { // Startpunkte zum Weiterdrehen
   Original: {}, Matt: { mir: .35, mirTop: .05, mirBlur: 1, spec: .45, env: .6, rough: .15, floorG: .4 }, Sanft: { bloom: .2, glow: .75, sign: .65, cap: 4, high: .5, cone: .5, beam: .4, flash: .4 },
   Klar: { bloom: .15, ca: 0, grain: 0, vig: .3, sharp: .4, haze: .3, dust: .4 }, Kino: { con: 1.12, vig: 1.3, grain: 1.7, sat: 1.05, warm: .15, exp: 1.12, haze: 1.5 },
 };
+// Hauptregler: einer je Gruppe, von -100 bis 100, 0 ist Standard. Jeder Wert läuft von seinem Standard zum linken oder rechten Ziel.
+export const MIX = {
+  Blendung: ['kaum', 'stark', 'Wie sehr Neon, Anzeigen und Lampen strahlen', { bloom: [0, 1], bloomR: [0, .3], glow: [.7, 1.5], sign: [.45, 1.6], cap: [1, 12], high: [.6, 0], flash: [.2, 1.5] }],
+  Spiegelung: ['matt', 'spiegelnd', 'Boden, Metall und Glanzlichter', { mir: [0, 1.8], mirTop: [0, .45], mirBlur: [1.5, -.8], floorG: [0, 2], env: [.35, 1.7], spec: [.1, 1.6], rough: [.35, -.2] }],
+  Raumlicht: ['dunkler', 'heller', 'Lampen, Neonlicht und Licht von draußen', { sun: [.45, 1.8], hemi: [.45, 2.2], envI: [.5, 2], neonL: [.45, 2], winL: [.4, 2], cityL: [.4, 2], cone: [.2, 1.6], beam: [0, 2] }],
+  Bild: ['schlicht', 'filmisch', 'Kontrast, Farben, dunkler Rand und Filmkorn', { con: [.92, 1.25], sat: [.95, 1.45], vig: [0, 1.6], ca: [0, 2.5], grain: [0, 3] }],
+  Stadt: ['ruhig', 'lebendig', 'Die Stadt vor dem Fenster, Regen und Luft', { city: [.35, 1.6], cityS: [.55, 1.5], glass: [.15, 1], fog: [.4, 1.6], rain: [.1, 1.8], mist: [0, .5], haze: [.3, 1.8], dust: [.2, 2] }],
+};
 const GKEY = 'datapunk.gfx', num = v => +(+v).toFixed(3);
 export const clean = o => { const r = {}; for (const k in o || {}) if (k === 'tone' ? TONES[o[k]] && o[k] !== 'aces' : OPT[k] && Number.isFinite(+o[k])) { const v = k === 'tone' ? o[k] : num(Math.max(OPT[k].min, Math.min(OPT[k].max, +o[k]))); if (v !== GDEF[k]) r[k] = v; } return r; }; // nur gültige, geänderte Werte
+export const mixAt = (g, t) => { const r = {}, a = Math.min(1, Math.abs(t) / 100); for (const [k, e] of Object.entries(MIX[g][3])) { const d = GDEF[k], z = e[t < 0 ? 0 : 1]; r[k] = num(k === 'cap' ? d * (z / d) ** a : d + (z - d) * a); } return r; }; // cap wirkt erst bei kleinen Werten, deshalb gleichmäßig in Stufen
+// Stellung des Hauptreglers aus den Werten ablesen. own: jemand hat danach einzelne Werte verstellt, t ist dann die ähnlichste Stellung
+export function mixOf(g, v) {
+  let b = 0, bd = Infinity; for (let i = 0; i <= 200; i++) { const t = i % 2 ? (i + 1) / 2 : -i / 2, m = mixAt(g, t); let d = 0; for (const k in m) d += Math.abs((v[k] ?? GDEF[k]) - m[k]) / (OPT[k].max - OPT[k].min); if (d < bd - 1e-9) { bd = d; b = t; } }
+  return { t: b || 0, own: bd > 1e-6 || GFX[g].some(([k, , d]) => !(k in MIX[g][3]) && (v[k] ?? d) !== d) };
+}
 export const loadG = () => { try { return clean(JSON.parse(localStorage.getItem(GKEY))); } catch { return {}; } };
 export const saveG = v => localStorage.setItem(GKEY, JSON.stringify(Object.fromEntries(Object.entries(clean(v)).filter(([k]) => !OPT[k]?.lab))));
 const de = v => String(v).replace('.', ',');
-export const toText = (v, info = '') => { const c = clean(v), L = Object.entries(c).map(([k, x]) => k === 'tone' ? `tone = ${x}   (Farbkurve ${TONES[x][0]}, Standard Film)` : `${k} = ${x}   (${OPT[k].n}, Standard ${de(OPT[k].d)})`); return [`DATAPUNK Grafikwerte, Version ${VERSION}`, ...L.length ? L : ['Alles auf Standard'], info].filter(Boolean).join('\n'); };
+export const toText = (v, info = '') => { const c = clean(v), L = Object.entries(c).map(([k, x]) => k === 'tone' ? `tone = ${x}   (Farbkurve ${TONES[x][0]}, Standard Film)` : `${k} = ${x}   (${OPT[k].n}, Standard ${de(OPT[k].d)})`); return [`DATAPUNK Grafikwerte, Version ${VERSION}`, ...Object.keys(c).length ? [Object.keys(MIX).map(g => { const m = mixOf(g, c); return `${g} ${m.t > 0 ? '+' : ''}${m.t}${m.own ? ' mit eigenen Feinheiten' : ''}`; }).join(', '), ...L] : ['Alles auf Standard'], info].filter(Boolean).join('\n'); };
 export const fromText = t => { const r = {}; let n = 0; for (const m of String(t).matchAll(/^\s*(\w+)\s*=\s*(-?[\d.,]+|[a-z]+)/gm)) if (OPT[m[1]] || m[1] === 'tone') { r[m[1]] = m[1] === 'tone' ? m[2] : m[2].replace(',', '.'); n++; } return n || /Alles auf Standard/.test(t) ? clean(r) : null; };
 
 // Gemeinsame Werte für alle Materialien. three.js kopiert Vektoren je Material, einfache Objekte bleiben geteilt.
