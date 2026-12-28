@@ -1,5 +1,5 @@
 // Alle Spielinhalte & Balancing-Werte an einer Stelle.
-export const VERSION = '1.3';    // steht im Titelbild und in der Pause, bei jedem Update erhöhen
+export const VERSION = '1.4';    // steht im Titelbild und in der Pause, bei jedem Update erhöhen
 export const G = 0.025;          // Kabelraster in Metern
 export const CELL = 24;          // Rasterpunkte pro Bodenkachel (0,6 m)
 export const U = 5;              // Rasterpunkte pro Höheneinheit
@@ -43,8 +43,9 @@ export const ITEMS = {
   d_koi:   { cat: 'rare', name: 'Holo-Koi', price: 900, lvl: 1, kind: 'deko', h: 1.45, desc: 'Schwimmt im Kreis, braucht kein Wasser. Nur aus Beutekisten.' },
   d_bot:   { cat: 'rare', name: 'Schrottkumpel', price: 900, lvl: 1, kind: 'deko', h: 1.2, desc: 'Außer Dienst, aber gute Gesellschaft. Nur aus Beutekisten.' },
   d_plant: { cat: 'deko', name: 'Neon-Bonsai', price: 80, lvl: 1, kind: 'deko', h: 1.1, desc: 'Kunstlaub, echte Ruhe.' },
-  d_lamp:  { cat: 'deko', name: 'Lichtsäule', price: 140, lvl: 1, kind: 'deko', h: 1.9, desc: 'Taucht die Ecke in Pink.' },
-  d_vend:  { cat: 'deko', name: 'Nudelautomat', price: 600, lvl: 3, kind: 'deko', h: 1.9, desc: 'Heiß, scharf, rund um die Uhr.' },
+  d_lamp:  { cat: 'deko', name: 'Lichtsäule', price: 140, lvl: 1, kind: 'deko', h: 1.9, desc: 'Anklicken wechselt die Lichtstimmung im ganzen Raum.' },
+  d_radio: { cat: 'deko', name: 'Ghettoblaster', price: 420, lvl: 2, kind: 'deko', h: .95, desc: 'Anklicken wechselt den Sender: Lo-Fi, Synthwave, Chiptunes.' },
+  d_vend:  { cat: 'deko', name: 'Nudelautomat', price: 600, lvl: 3, kind: 'deko', h: 1.9, desc: 'Eine Portion Nudeln bringt drei Minuten lang 25 % mehr aus jeder Ernte.' },
   d_game:  { cat: 'deko', name: 'Spielautomat', price: 2400, lvl: 4, kind: 'deko', h: 1.75, desc: 'Spielbar! Funkenflug ohne Ende. Zahlt pro Engstelle und Kerne für Rekorde.' },
   d_holo:  { cat: 'deko', name: 'Holo-Skulptur', price: 15000, lvl: 6, kind: 'deko', h: 1.7, desc: 'Dreht sich. Bedeutet nichts. Teuer.' },
   // Stromquellen: care = muss von Hand versorgt werden, dur = Laufzeit in s bei Volllast, refill = Preis einer vollen Ladung

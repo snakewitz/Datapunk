@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { Kit, rod, ring, turn as turnZ, bev, STEEL, DARK, BRASS } from './gear.js';
 import { Face } from './fixgame.js';
+import { beat } from './audio.js';
 const turn = (...a) => turnZ(...a).rotateX(-Math.PI / 2), V = (x, y, z) => new THREE.Vector3(x, y, z), TAU = Math.PI * 2, sph = (r, x, y, z, sx = 1, sy = 1, sz = 1) => new THREE.SphereGeometry(r, 28, 20).scale(sx, sy, sz).translate(x, y, z);
 const NAVY = ['#1d1a2e', { m: .5, r: .45 }], GOLD = ['#f2b632', { m: .85, r: .24 }], PINK = ['#ff2f6d', { m: .15, r: .35 }], RED = ['#d3123f', { m: .1, r: .4 }], INKB = ['#0b0914', { m: .1, r: .5 }], CY = ['#12dfff', { m: 0, r: .4, e: 1.6 }], HOT = ['#ff2f6d', { m: 0, r: .4, e: 1.6 }], RUST = ['#b8683a', { m: .55, r: .55 }], TEAL = ['#2f8f96', { m: .45, r: .42 }];
 const G = {}, kit = (n, f) => G[n] ||= (() => { const k = new Kit(); f(k); return k.build(); })();
@@ -20,6 +21,15 @@ function make(key, add, mat) {
     }), mat);
     const arm = add(kit('catarm', k => { k.add(rod(.036, .15, 0, .075, 0, 'y', 20), ...GOLD); k.add(sph(.046, 0, .165, .004, 1, .95, .9), ...GOLD); k.add(new THREE.TorusGeometry(.038, .009, 10, 26).rotateX(Math.PI / 2).translate(0, .115, 0), ...RED); for (const x of [-.02, 0, .02]) k.add(sph(.0085, x, .188, .036), ...PINK); k.add(sph(.014, 0, .16, .04), ...PINK); }), mat); arm.position.set(-.145, .5, .02); arm.rotation.z = .16;
     return t => { arm.rotation.x = .35 + Math.sin(t * 3.4) * .55; };
+  }
+  if (key === 'd_radio') {
+    add(kit('radio', k => {
+      k.add(bev(.5, .3, .42, 0, .16, 0, .016), ...['#3a2a22', { m: .1, r: .75 }]); for (const y of [.06, .16, .26]) k.box(.504, .012, .424, 0, y, 0, INKB); for (const x of [-.2, .2]) k.box(.04, .3, .428, x, .16, 0, ['#5a4030', { m: .1, r: .7 }]);
+      k.add(bev(.56, .33, .2, 0, .485, 0, .03), ...PINK); k.add(bev(.52, .15, .012, 0, .43, .1, .008), ...NAVY); k.add(bev(.52, .1, .012, 0, .57, .1, .008), ...INKB); for (const s of [-1, 1]) { k.add(ring(.087, .009, 0, 0, 0, 44).translate(s * .165, .435, .11), ...STEEL); k.add(rod(.008, .1, s * .235, .69, 0, 'y', 12), ...STEEL); k.add(bev(.03, .34, .205, s * .272, .485, 0, .008), ...NAVY); } k.add(rod(.014, .5, 0, .745, 0, 'x', 16), ...INKB); k.add(bev(.11, .085, .02, 0, .43, .108, .006), ...STEEL); k.box(.085, .035, .006, 0, .44, .12, INKB); for (const x of [-.018, .018]) k.add(rod(.009, .008, x, .44, .124, 'z', 14), ...BRASS);
+      for (let i = 0; i < 6; i++) k.add(bev(.034, .018, .034, -.13 + i * .052, .658, .035, .004), ...(i === 1 ? ['#ffd92e', { m: .1, r: .4 }] : STEEL)); k.add(rod(.022, .018, .21, .57, .115, 'z', 22), ...BRASS); k.add(rod(.022, .018, -.21, .57, .115, 'z', 22), ...BRASS); k.add(rod(.004, .3, 0, 0, 0, 'y', 8).rotateZ(-.5).translate(.29, .8, -.06), ...STEEL); k.add(sph(.009, .362, .932, -.06), ...HOT);
+    }), mat);
+    const cone = kit('radiocone', k => { k.add(turnZ([[.082, .012], [.074, .018], [.066, .008], [.03, -.012], [.028, 0], [0, .008]], 0, 0, 0, 40), ...['#15121f', { m: .2, r: .6 }]); k.add(ring(.074, .003, 0, 0, .017, 40), ...CY); }), C = [-1, 1].map(s => { const m = add(cone, mat); m.position.set(s * .165, .435, .108); return m; }), bars = [...Array(9)].map((_, i) => { const m = add(G.eq ||= new THREE.BoxGeometry(.026, 1, .004).translate(0, .5, 0), new THREE.MeshBasicMaterial({ color: new THREE.Color(['#12dfff', '#8d5bff', '#ff2f6d'][Math.floor(i / 3)]).multiplyScalar(1.15) }), false); m.position.set(-.136 + i * .034, .532, .108); return m; });
+    return t => { const b = beat(), p = b ? 1 - b % 1 : 0, k = p ** 3; for (const c of C) c.scale.setScalar(1 + k * .07), c.position.z = .108 + k * .008; for (const [i, m] of bars.entries()) m.scale.y = b ? .008 + .066 * (.25 + .75 * Math.abs(Math.sin(b * (1.7 + i * .43) + i * 1.3))) * (.45 + .55 * k) : .006 + .006 * Math.abs(Math.sin(t + i)); };
   }
   if (key === 'd_lava') {
     add(kit('lava', k => { k.add(turn([[0, 0], [.2, 0], [.205, .02], [.2, .05], [.12, .2], [.09, .34], [.12, .43], [.135, .45], [0, .45]], 0, 0, 0, 44), ...NAVY); k.add(new THREE.TorusGeometry(.197, .008, 10, 50).rotateX(Math.PI / 2).translate(0, .055, 0), ...CY); k.add(new THREE.TorusGeometry(.134, .01, 10, 50).rotateX(Math.PI / 2).translate(0, .45, 0), ...BRASS); k.add(turn([[0, 1.24], [.092, 1.24], [.096, 1.26], [.07, 1.4], [.03, 1.42], [0, 1.42]], 0, 0, 0, 40), ...NAVY); k.add(new THREE.TorusGeometry(.092, .009, 10, 44).rotateX(Math.PI / 2).translate(0, 1.245, 0), ...BRASS); k.add(sph(.02, 0, 1.43, 0), ...HOT); }), mat);

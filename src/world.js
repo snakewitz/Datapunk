@@ -197,7 +197,7 @@ export class World {
     const raw = add, box = (w, h, d, x = 0, y = 0, z = 0) => bev(w, h, d, x, y, z, Math.min(.012, w * .2, h * .2, d * .2)), met = (c, r = .4) => skin(c, r), glow = (c, i = 1.8) => new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(i) }), cyl = (a, b, h, y, n = 24) => new THREE.CylinderGeometry(a, b, h, n).translate(0, y, 0);
     add = (ge, m, sh) => raw(m.isMeshStandardMaterial ? proj(ge) : ge, m, sh);
     if (k === 'd_melt') { const f = furnace(this.kitOn); f.g.traverse(m => { if (m.isMesh && m.parent) m.userData.src = 1; }); for (const m of [...f.g.children]) { const o = raw(m.geometry, m.material, m.castShadow); o.position.copy(m.position); } f.face.draw('sleep', '#ffb52e'); return null; }
-    if (/^d_(cat|lava|koi|bot)$/.test(k)) return rareDeko(k, raw, this.kitOn);
+    if (/^d_(cat|lava|koi|bot|radio)$/.test(k)) return rareDeko(k, raw, this.kitOn);
     if (k === 'd_lock') { // Spind, Tür zeigt nach vorn
       const m = met('#4a2f9e'), d = met('#5a3cba'); add(bev(.56, 1.78, .5, 0, .93, 0, .015), m); for (const x of [-.22, .22]) for (const z of [-.18, .18]) add(box(.05, .05, .05, x, .025, z), met('#14121f')); add(bev(.52, 1.7, .025, 0, .93, .258, .01), d); add(bev(.03, .16, .03, .2, .95, .285, .008), met('#ffd92e')); for (let i = 0; i < 4; i++) add(box(.26, .012, .012, 0, 1.68 - i * .035, .272), met('#14121f')); add(box(.5, .02, .012, 0, 1.795, .262), glow('#ff2f6d', 1.6)); const L = this.locker(); const f = add(new THREE.PlaneGeometry(.5, 1.47), L.m, false); f.geometry = new THREE.PlaneGeometry(.5, 1.47); f.position.set(0, .82, .2725); /* eigene UVs, add() legt sonst Weltmaß an */ f.renderOrder = 1; return null; }
     if (k === 'd_plant') { add(cyl(.2, .15, .34, .17), met('#20232e')); add(cyl(.205, .205, .02, .32), glow('#12dfff')); add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([V(0, .3, 0), V(.09, .5, .02), V(-.05, .68, 0), V(.03, .85, 0)]), 16, .028, 8), std({ color: '#5b3b2c', roughness: .9 })); for (const [x, y, z, r, c] of [[-.12, .84, .03, .15, '#ff5c93'], [.12, .92, -.03, .17, '#ff2f6d'], [.02, 1.0, .06, .12, '#ff8fb4'], [.14, .7, .05, .09, '#ff5c93']]) add(new THREE.IcosahedronGeometry(r, 1).scale(1.15, .6, 1).translate(x, y, z), std({ color: c, emissive: c, emissiveIntensity: .35, roughness: .8, flatShading: true })); }
@@ -329,6 +329,7 @@ flyTo(id, bin) { const m = this.sortM.get(id); if (m) m.userData.fly = { b: BINS
     return new THREE.Mesh(this.flG ||= new THREE.PlaneGeometry(.066, .066).translate(.02, .2, .3065), m);
   }
   // Aufstellen: Möbel plumpsen auf den Boden, Geräte gleiten ins Rack
+  wob(id) { this.pop(id); Object.assign(this.pops.at(-1), { t: .15, hit: 1 }); } // nur federn, nicht fallen
   pop(id, dev) { (this.pops ||= []).push({ id, dev, t: 0 }); }
   runPops(dt) {
     this.pops = this.pops.filter(q => {
