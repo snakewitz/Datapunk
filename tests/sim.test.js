@@ -1,6 +1,6 @@
 import test from 'node:test'; import assert from 'node:assert/strict';
 import { Game, newState, isServer } from '../src/sim.js';
-import { ITEMS } from '../src/data.js';
+import { ITEMS } from '../src/data.js'; import { SCENES, ACTIONS } from '../src/lab.js';
 
 const fresh = (credits = 1e6, level = 12) => { const s = newState(); s.mess = []; s.inv = {}; s.quest = 99; s.credits = credits; s.level = level; return new Game(s); };
 // Verlegt ein Kabel über Zwischenpunkte wie der Spieler
@@ -42,3 +42,6 @@ test('Alter Spielstand ohne Quests startet beim ersten offenen Ziel', () => { co
 test('Kabelsterne: Ecken sind gratis, jede Regel kostet genau einen Stern', () => { const g = fresh(), p = g.port.get('UPL:o11').g, at = (dx, dy, dz = 0) => [p[0] + dx, p[1] + dy, p[2] + dz], E = (...pts) => g.evalPath(pts, 'net', 'UPL:o11');
   assert.equal(E(p, at(12, 0), at(12, -9)).stars, 3); assert.equal(E(p, at(12, 0), at(12, -9), at(16, -9), at(16, -20), at(20, -20), at(20, -30), at(24, -30), at(24, -40), at(28, -40), at(28, -50)).stars, 3, 'viele Ecken');
   const air = E(p, at(0, 0, 40)); assert.deepEqual(air.ok, [true, false, true]); const left = E(p, at(-20, 0)); assert.deepEqual(left.ok, [true, true, false]); assert.equal(left.score, 70); });
+for (const [k, [name, , make]] of Object.entries(SCENES)) test('Testszene ' + name, () => { const g = new Game(make()), sv = [...g.dev.values()].filter(x => isServer(x.d)); assert.equal(sv.length, { start: 0, klein: 4, mittel: 15, gross: 60 }[k]); for (let i = 0; i < 480; i++) { g.s.nextEvent = 999; g.tick(.25); }
+  assert.ok(sv.every(x => x.d.on), 'alle Server laufen'); assert.ok(!g.s.ents.some(e => e.trip)); if (sv.length) assert.ok(g.order >= 70, 'Ordnung ' + g.order); if (k === 'gross') assert.equal(g.hot, 0);
+  for (const G of Object.values(ACTIONS)) for (const [n, f] of Object.values(G)) { const r = f(g); assert.ok(r === true || typeof r === 'string', n); g.tick(.25); } });

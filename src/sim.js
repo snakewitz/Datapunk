@@ -281,8 +281,8 @@ export class Game {
   // ---------- Quests, Müll, Stil ----------
   get quest() { return questAt(this, this.s.quest); }
   questP() { const [a, b] = this.quest.p(this); return [Math.min(a, b), b]; }
-  checkQuest() {
-    const [a, b] = this.questP(); if (a < b) return false; const q = this.quest; this.s.quest++; this.questT = 0; if (q.c) this.earn(q.c);
+  checkQuest(force) {
+    const [a, b] = this.questP(); if (a < b && !force) return false; const q = this.quest; this.s.quest++; this.questT = 0; if (q.c) this.earn(q.c);
     for (const k of q.items || []) this.give(k); this.emit('quest', q); return true;
   }
   clean(id) {

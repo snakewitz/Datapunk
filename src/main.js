@@ -3,19 +3,26 @@ import { Game, newState, info, isServer, baseId, boundsOf, centerOf, footprint, 
 import { World, TABLE, BINS, sortPos } from './world.js';
 import { UI, $, nf, cr, itemName } from './ui.js';
 import * as snd from './audio.js';
+import { SCENES, ACTIONS, labTick } from './lab.js';
 import { G, CELL, U, RACK_U, RACK_BASE, RACK_H, ITEMS, CABLE, CABLE_COST } from './data.js';
 
-const KEY = 'datapunk.save', OKEY = 'datapunk.opts', V = (x, y, z) => new THREE.Vector3(x, y, z);
+const TEST = new URLSearchParams(location.search).has('test'), KEY = TEST ? 'datapunk.test' : 'datapunk.save', OKEY = 'datapunk.opts', V = (x, y, z) => new THREE.Vector3(x, y, z);
 const read = k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
 const opts = { sens: 1, fov: 72, all: 1, sfx: .6, music: .3, rain: .3, hum: .25, quality: 1, fx: 1, hud: 1, inv: 0, bob: 1, ...read(OKEY) };
-let saved = read(KEY), game; try { game = new Game(saved?.v ? saved : undefined); } catch (e) { console.error('Spielstand defekt, Kopie liegt unter datapunk.broken', e); localStorage.setItem('datapunk.broken', localStorage.getItem(KEY)); saved = null; game = new Game(); }
+let saved = read(KEY) || (TEST ? read('datapunk.save') : null), game; // Testmodus startet mit einer Kopie des echten Spielstands
+ try { game = new Game(saved?.v ? saved : undefined); } catch (e) { console.error('Spielstand defekt, Kopie liegt unter datapunk.broken', e); localStorage.setItem('datapunk.broken', localStorage.getItem(KEY)); saved = null; game = new Game(); }
 await Promise.all([500, 700].map(w => document.fonts.load(`${w} 20px "Chakra Petch"`))).catch(() => {});
 const world = new World($('c'), game), cam = world.cam;
 const pl = { p: V(3.6, 1.66, 4.6), yaw: 0, pitch: -.06, bob: 0 }, keys = {}; let playing = false, noSave = false;
 const save = () => { if (!noSave) localStorage.setItem(KEY, JSON.stringify(game.s, (k, v) => k === 'q' ? undefined : v)); };
 const applyOpts = () => { cam.fov = opts.fov; world.quality = opts.quality; world.resize(); for (const k of ['all', 'sfx', 'music', 'rain', 'hum']) snd.setVol(k, opts[k]); document.documentElement.style.setProperty('--hs', opts.hud); world.grade.enabled = !!opts.fx; };
 
-const ui = new UI(game, { opts, sound: snd.play, img: k => world.thumb(baseId(k)), close: () => closeTerm(), place(k) { closeTerm(); select(k); }, setting(k, v, el) { opts[k] = v; localStorage.setItem(OKEY, JSON.stringify(opts)); applyOpts(); },
+const labReset = () => { cancel(); heldSort = world.heldSort = null; pl.p.set(3.6, 1.66, 4.6); pl.yaw = 0; world.syncAll(); sel = 'hand'; drawHot(); ui.fresh(); save(); };
+const ui = new UI(game, { opts, test: TEST, lab(a, k) {
+    if (a === 'scene') { const lab = game.s.lab; game.s = SCENES[k][2](); game.s.lab = lab || {}; game.rebuild(); if (!game.s.offers.length) game.rollOffers(); labReset(); closeTerm(); ui.say(`<b>${SCENES[k][0]}</b>${SCENES[k][1]}`, 'lvl', 2200); return true; }
+    if (a === 'copy') { const r = read('datapunk.save'); if (!r) return 'Es gibt noch keinen echten Spielstand.'; const lab = game.s.lab; game.s = new Game(r).s; game.s.lab = lab || {}; game.rebuild(); labReset(); closeTerm(); return true; }
+    if (a === 'speed') { game.s.lab.speed = +k; return true; } if (a === 'sw') { const o = game.s.lab; o[k] = o[k] ? 0 : 1; labTick(game); return true; } if (a === 'quest') { game.s.quest = +k; game.questT = -3; return true; }
+    for (const G of Object.values(ACTIONS)) if (G[k]) { const r = G[k][1](game); save(); return r; } }, sound: snd.play, img: k => world.thumb(baseId(k)), close: () => closeTerm(), place(k) { closeTerm(); select(k); }, setting(k, v, el) { opts[k] = v; localStorage.setItem(OKEY, JSON.stringify(opts)); applyOpts(); },
   reset() { cancel(); world.syncAll(); sel = 'hand'; closeTerm(); save(); ui.say('<b>Neuer Sektor</b>Leere Garage, frischer Plan', 'lvl', 2600); }, wipe() { noSave = true; localStorage.removeItem(KEY); location.reload(); },
   export: () => btoa(unescape(encodeURIComponent(JSON.stringify(game.s, (k, v) => k === 'q' ? undefined : v)))), import(t) { try { const s = JSON.parse(decodeURIComponent(escape(atob(t.trim())))); if (!s.v || !Array.isArray(s.ents)) return false; new Game(structuredClone(s)); noSave = true; localStorage.setItem(KEY, JSON.stringify(s)); location.reload(); return true; } catch { return false; } } });
 
@@ -149,6 +156,7 @@ document.addEventListener('pointerlockerror', () => { lockAsked = -1e9; });
 function resume() { snd.start(); $('title').hidden = true; $('hud').hidden = false; playing = true; paused = false; lock(); }
 function pause() { if (!playing) return; playing = false; down = false; for (const k in keys) keys[k] = false; if (ui.isOpen) return; paused = true; pausedAt = performance.now(); document.exitPointerLock?.(); $('title').hidden = false; $('hud').hidden = true; $('go').textContent = 'Weiterspielen'; $('ttxt').textContent = 'Pause. Dein Spielstand ist gesichert.'; save(); }
 function openTerm(t) { cancel(); playing = false; down = false; for (const k in keys) keys[k] = false; ui.open(t); $('hud').hidden = true; document.exitPointerLock?.(); S('tick'); }
+$('mode').textContent = TEST ? 'Echtes Spiel' : 'Testmodus'; $('mode').onclick = () => { save(); location.href = TEST ? location.pathname : '?test'; }; $('labtag').hidden = !TEST; if (TEST) labTick(game);
 $('opt').onclick = () => { $('title').hidden = true; paused = false; openTerm('set'); };
 function closeTerm() { ui.close(); resume(); }
 $('go').onclick = resume; document.addEventListener('pointerlockchange', () => { if (document.pointerLockElement) { everLocked = true; lockAsked = -1e9; if (!playing) document.exitPointerLock(); } else if (playing) pause(); });
@@ -159,6 +167,7 @@ addEventListener('wheel', e => { if (!playing) return; const b = bar(), i = b.in
 addEventListener('keydown', e => {
   if (e.code === 'Tab') { e.preventDefault(); if (ui.isOpen) closeTerm(); else if (playing) openTerm(); return; } 
   // Esc wirkt erst beim Loslassen: sonst löst derselbe Tastendruck die gerade gefangene Maus wieder und öffnet die Pause.
+  if (TEST && e.code === 'KeyT' && !e.repeat && (playing || ui.isOpen && ui.tab === 'lab')) { if (ui.isOpen) closeTerm(); else openTerm('lab'); return; }
   if (e.code === 'Escape') { if (!e.repeat) escArmed = playing || ui.isOpen || (paused && performance.now() - pausedAt > 150); return; }
   if (!playing || e.ctrlKey || e.metaKey) return; if (!document.pointerLockElement && !e.repeat) lock(); if (!e.repeat) keys[e.code] = true; else return; if (/^(Space|Arrow)/.test(e.code)) e.preventDefault();
   if (/^Digit[1-9]$/.test(e.code)) { const b = bar(), from = Math.max(0, Math.min(b.indexOf(sel) - 4, b.length - 9)), k = b[from + +e.code[5] - 1]; if (k) select(k); } if (e.code === 'KeyQ') select('hand'); if (e.code === 'KeyR') { if (cab) { cab.alt++; cab.k = ''; } else rot = (rot + 1) % 4; S('tick'); } if (e.code === 'KeyE') { press(); down = false; }
@@ -180,8 +189,9 @@ function wayMark() { // Marker: über dem Ziel, oder als Pfeil am Bildrand
 }
 let last = performance.now(), T = 0, simT = 0, hudT = 0, saveT = 0;
 function frame(now) {
+  if (TEST) { frame.c = (frame.c || 0) + 1; if (now - (frame.f0 ||= now) > 500) { $('labtag').textContent = 'Testmodus, Taste T' + (game.s.lab.fps ? ` · ${Math.round(frame.c * 1000 / (now - frame.f0))} FPS` : '') + (game.s.lab.speed > 1 ? ` · Tempo ×${game.s.lab.speed}` : ''); frame.f0 = now; frame.c = 0; } }
   requestAnimationFrame(frame); const dt = Math.max(0, Math.min(.1, (now - last) / 1000)); last = now; T += dt; const active = playing || ui.isOpen;
-  if (active) { simT += dt; while (simT >= .25) { simT -= .25; game.tick(.25); } if ((saveT += dt) > 10) { saveT = 0; save(); } }
+  if (active) { simT += dt; while (simT >= .25) { simT -= .25; for (let i = TEST ? game.s.lab.speed || 1 : 1; i--;) { game.tick(.25); if (TEST) labTick(game); } } if ((saveT += dt) > 10) { saveT = 0; save(); } }
   if (playing) {
     move(dt); aim = look(); if (cab) planCable(); const P = cab ? null : plan(); world.setGhost(P?.ghost); const hot = P?.type === 'part' ? P.dev : sel === 'hand' && !cab && aim.reach && !aim.port && !aim.cable && aim.dev; world.setHL(hot ? devBox(game.dev.get(hot.id).e, hot.slot, info(hot.item).u) : aim.bin != null && heldSort != null ? { pos: V(BINS[aim.bin].x, 1, BINS[aim.bin].z), size: V(.42, .22, .52) } : aim.item ? { pos: sortPos(aim.item), size: V(.15, .08, .15) } : null, P?.type === 'part' && !P.ok ? '#ff5367' : '#ffe14d');
     const ring = cab ? game.ports.filter(p => game.compatible(cab.port, p)) : aim.port ? [aim.port] : [], rk = (cab ? 'c' : 'h') + (aim.port?.key || '') + ring.length; if (ringsDirty || rk !== world.rk) { world.rk = rk; ringsDirty = false; world.setRings(ring, aim.port); }
