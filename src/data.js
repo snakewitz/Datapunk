@@ -1,5 +1,5 @@
 // Alle Spielinhalte & Balancing-Werte an einer Stelle.
-export const VERSION = '0.99';    // steht im Titelbild und in der Pause, bei jedem Update erhöhen
+export const VERSION = '1.0';    // steht im Titelbild und in der Pause, bei jedem Update erhöhen
 export const G = 0.025;          // Kabelraster in Metern
 export const CELL = 24;          // Rasterpunkte pro Bodenkachel (0,6 m)
 export const U = 5;              // Rasterpunkte pro Höheneinheit
@@ -18,8 +18,9 @@ export const UPLINK = [
 ];
 
 export const ITEMS = {
-  rack:  { cat: 'bau', name: 'Rack 16U', price: 110, lvl: 1, desc: '16 Höheneinheiten, Kabelkanäle links und rechts.' },
+  rack:  { cat: 'bau', name: 'Rack 16U', price: 110, lvl: 1, desc: '16 Höheneinheiten. In den Kabelkanälen links, rechts und oben werden Kabel zu einem Strang.' },
   tray:  { cat: 'bau', name: 'Kabeltrasse', price: 12, lvl: 2, desc: 'Hängt auf 2,4 m. Kabel darauf gelten als sauber geführt.' },
+  bridge: { cat: 'bau', kind: 'bridge', name: 'Kabelbrücke', price: 18, lvl: 1, desc: 'Hebt ein Kabel über ein anderes. Wird beim Verlegen von selbst eingesetzt, solange du welche dabei hast.' },
   srv1:  { cat: 'server', name: 'Gehäuse Mk1', price: 90, lvl: 1, u: 2, max: 2, watt: 20, desc: 'Nimmt Teile bis Stufe 2.' },
   srv2:  { cat: 'server', name: 'Gehäuse Mk2', price: 1000, lvl: 4, u: 2, max: 3, watt: 30, boost: 1.1, desc: 'Teile bis Stufe 3, +10 % Leistung.' },
   srv3:  { cat: 'server', name: 'Gehäuse Mk3', price: 16000, lvl: 7, u: 2, max: 5, watt: 50, boost: 1.25, desc: 'Teile bis Stufe 5, +25 % Leistung.' },
@@ -73,6 +74,7 @@ export const UPGRADES = {
   ice:    { name: 'Black ICE', desc: 'Störungen treten 20 % seltener auf', max: 4, cost: 600, mul: 4 },
   fan:    { name: 'Turbolüfter', desc: '+25 % passive Kühlung je Rack', max: 4, cost: 350, mul: 4 },
   tank:   { name: 'Reservetank', desc: 'Stromquellen laufen 30 % länger', max: 4, cost: 200, mul: 3.8 },
+  route:  { name: 'Kabel-Instinkt', desc: 'Stufe 1: Klick auf zwei Anschlüsse im Rack, das Kabel findet seinen Weg im Kanal. Stufe 2: auch bis zur Wand. Stufe 3: G verkabelt das ganze Rack', max: 3, cost: 500, mul: 7 },
   legs:   { name: 'Cyberbeine', desc: '+15 % Lauftempo', max: 3, cost: 300, mul: 4 },
 };
 export const CLIENTS = ['Kurogane Heavy', 'Neon Lotus', 'Helix Mutual', 'Ghostline', 'Vanta & Söhne', 'Sankt Chrom Klinik', 'Hafenbande 9', 'Orbital Nord'];

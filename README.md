@@ -35,7 +35,7 @@ Dann `http://localhost:8080` öffnen.
 
 - `npm test` prüft die Spielregeln.
 - `node tests/balance.mjs` schätzt, wie schnell man durch die Level kommt.
-- `node tests/e2e/play.cjs` spielt den Einstieg im Browser durch `node tests/e2e/esc.cjs` prüft die Esc-Taste `node tests/e2e/hud.cjs` die Meldungen `node tests/e2e/lab.cjs` das Testmenü, `node tests/e2e/menu.cjs` alle Menüs, `node tests/e2e/duck.cjs` das Ducken, `node tests/e2e/sort.cjs` den Sortiertisch, `node tests/e2e/fix.cjs` die Störungs-Minispiele und `node tests/e2e/city.cjs` Wetter und Aussicht (alle brauchen Playwright und einen Server auf Port 8099).
+- `node tests/e2e/play.cjs` spielt den Einstieg im Browser durch `node tests/e2e/esc.cjs` prüft die Esc-Taste `node tests/e2e/hud.cjs` die Meldungen `node tests/e2e/lab.cjs` das Testmenü, `node tests/e2e/menu.cjs` alle Menüs, `node tests/e2e/duck.cjs` das Ducken, `node tests/e2e/sort.cjs` den Sortiertisch, `node tests/e2e/fix.cjs` die Störungs-Minispiele, `node tests/e2e/cable.cjs` Kabelstränge, Brücken und Rack-Ränge und `node tests/e2e/city.cjs` Wetter und Aussicht (alle brauchen Playwright und einen Server auf Port 8099).
 
 Beim Ändern von `src/data.js` die IDs bestehender Gegenstände behalten, sonst laden alte Spielstände nicht mehr.
 

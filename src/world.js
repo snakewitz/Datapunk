@@ -10,7 +10,7 @@ import { City } from './city.js';
 import { Street } from './street.js';
 import { Life } from './life.js';
 import { patchLamps, FloorMirror, groundMist } from './light.js';
-import { Kit, KITS, kitMat, SOCK, PART, LAY, bev, cableGeo, jacket, device, rackGeo, trayGeo, benchGeo, junk, crystal, genKit, chillerKit, skin, proj } from './gear.js';
+import { Kit, KITS, kitMat, SOCK, PART, LAY, bev, cableGeo, bridgeKit, tieKit, rankPlate, jacket, device, rackGeo, trayGeo, benchGeo, junk, crystal, genKit, chillerKit, skin, proj } from './gear.js';
 import { info, isServer, baseId, centerOf, DIRS, PANEL } from './sim.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z), PX = 32;
@@ -26,6 +26,7 @@ const box = (w, h, d, x = 0, y = 0, z = 0) => new THREE.BoxGeometry(w, h, d).tra
 function canvasTex(w, h, draw, repeat) { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 16; if (repeat) { t.wrapS = t.wrapT = THREE.RepeatWrapping; } return t; }
 const font = (s, b = 700) => `${b} ${s}px "Chakra Petch", sans-serif`;
 
+const LANES = []; for (const b of [0, 1, 2, 3]) for (const a of [0, 1, -1, 2, -2]) LANES.push([a, b]); LANES.sort((p, q) => Math.hypot(p[0], p[1] * 1.25) - Math.hypot(q[0], q[1] * 1.25));
 export class World {
   constructor(canvas, game) {
     this.g = game; const r = this.r = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
@@ -244,9 +245,23 @@ export class World {
   }
   dropEnt(e) { this.ents.get(e.id)?.g.removeFromParent(); this.ents.delete(e.id); this.shadows(); }
   liveOf(c) { const u = c.b.split(':')[0], d = this.g.dev.get(+u)?.d; return !!(d ? d.on : this.g.ent.get(+u)?.on); }
+  // Kabel eines Strangs liegen als Bündel nebeneinander: jedes bekommt eine feste Lage im Querschnitt
+  laneOf(c) { const used = new Set(); for (const x of this.g.matesOf(c)) { const m = this.cableM.get(x.id); if (m) used.add(m.userData.lane); } let l = 0; while (used.has(l)) l++; return l; }
+  cablePts(c, lane) {
+    const [a, b] = LANES[lane % LANES.length], st = .0175 / G; let out = this.g.lanePts(c.pts).map(({ p, n }, i, L) => n && i && i < L.length - 1 ? p.map((v, x) => v + (n[x] ? n[x] * (b * st - .18) : a * st)) : p);
+    for (const k of c.br || []) { const q = this.g.bridgeAt(c, k); if (!q) continue; const o = (d, h) => q.p.map((v, x) => v + q.d[x] * d + q.n[x] * h), at = out.findIndex((p, i) => i && [0, 1, 2].every(x => q.p[x] >= Math.min(p[x], out[i - 1][x]) - 1e-6 && q.p[x] <= Math.max(p[x], out[i - 1][x]) + 1e-6)); if (at > 0) out.splice(at, 0, ...[o(-4.2, 0), o(-2, 1.35), o(2, 1.35), o(4.2, 0)].filter((p, i, L) => (i || p.join() !== out[at - 1].join()) && (i < 3 || p.join() !== out[at].join()))); } return out;
+  }
   syncCables() {
-    const live = new Set(); for (const c of this.g.s.cables) { live.add(c.id); if (this.cableM.has(c.id)) continue; const m = new THREE.Mesh(cableGeo(c.pts, c.type, CABLE[c.type].r, this.g.port.get(c.a)?.n, this.g.port.get(c.b)?.n, CABLE[c.type].colors[c.color], c.id), [this.cableMat(c.type, c.color, false), this.kitOff]); m.receiveShadow = true; this.scene.add(m); this.cableM.set(c.id, m); m.userData.c = c; }
-    for (const [id, m] of this.cableM) if (!live.has(id)) { m.removeFromParent(); m.geometry.dispose(); this.cableM.delete(id); } this.slow = 1;
+    const live = new Set(); let dirty = false; for (const c of this.g.s.cables) { live.add(c.id); if (this.cableM.has(c.id)) continue; const lane = this.laneOf(c), m = new THREE.Mesh(cableGeo(this.cablePts(c, lane), c.type, CABLE[c.type].r, this.g.port.get(c.a)?.n, this.g.port.get(c.b)?.n, CABLE[c.type].colors[c.color], c.id), [this.cableMat(c.type, c.color, false), this.kitOff]); m.receiveShadow = true; this.scene.add(m); this.cableM.set(c.id, m); m.userData.c = c; m.userData.lane = lane; dirty = true; }
+    for (const [id, m] of this.cableM) if (!live.has(id)) { m.removeFromParent(); m.geometry.dispose(); this.cableM.delete(id); dirty = true; } this.slow = 1; if (dirty) this.syncTies();
+  }
+  // Lichtlauf über ein Rack, wenn es im Rang steigt
+  sweep(id, color) { const r = this.ents.get(id); if (!r) return; const m = new THREE.Mesh(new THREE.BoxGeometry(1.22, .05, .64), new THREE.MeshBasicMaterial({ color: new THREE.Color(color).multiplyScalar(2.2), transparent: true, opacity: .8, blending: THREE.AdditiveBlending, depthWrite: false })); r.g.add(m); (this.sweeps ||= []).push({ m, t: 0, c: color }); }
+  syncTies() { // Klettbänder um Stränge, Stahlbögen unter Brücken
+    if (this.tieM) { this.tieM.removeFromParent(); this.tieM.geometry.dispose(); this.tieM = null; } const k = new Kit(); let n = 0;
+    for (const b of this.g.bundles()) { const A = V(...b.a), B = V(...b.b), d = B.clone().sub(A), len = d.length(); d.divideScalar(len); const mid = b.a.map((v, i) => Math.round((v + b.b[i]) / 2)), nn = this.g.lanePts([mid, mid.map((v, i) => v + Math.round(Math.abs(d.getComponent(i))))])[0]?.n || [0, 1, 0], N = V(...nn), Ls = b.set.map(c => LANES[(this.cableM.get(c.id)?.userData.lane || 0) % LANES.length]), a0 = Math.min(...Ls.map(l => l[0])), a1 = Math.max(...Ls.map(l => l[0])), b0 = Math.min(...Ls.map(l => l[1])), b1 = Math.max(...Ls.map(l => l[1])), r = CABLE[b.set[0].type].r, X = d.clone().cross(N), sg = X.x + X.y + X.z, c = Math.max(1, Math.round(len * G / .34)); for (let i = 0; i < c; i++) { const at = A.clone().addScaledVector(d, len * (i + .5) / c).multiplyScalar(G).addScaledVector(X, sg * (a0 + a1) / 2 * .0175).addScaledVector(N, b0 * .0175 - .18 * G - r); tieKit(k, at, d.toArray(), nn, (a1 - a0) * .0175 + r * 2, (b1 - b0) * .0175 + r * 2, CABLE[b.set[0].type].colors[b.set[0].color]); n++; } }
+    for (const c of this.g.s.cables) for (const key of c.br || []) { const q = this.g.bridgeAt(c, key); if (q) { bridgeKit(k, q.p, q.d, q.n, CABLE[c.type].colors[c.color]); n++; } }
+    if (n) { this.tieM = new THREE.Mesh(k.build(), this.kitOn); this.tieM.castShadow = true; this.scene.add(this.tieM); }
   }
   labelBox(k, n) { return canvasTex(256, 256, x => { x.fillStyle = '#a27c52'; x.fillRect(0, 0, 256, 256); x.fillStyle = '#c9a677'; x.fillRect(108, 0, 40, 256); x.fillStyle = '#f2f0e6'; x.fillRect(16, 84, 224, 104); x.fillStyle = '#14191b'; x.font = font(34); x.textAlign = 'center'; const w = info(k).name.split(' '); x.fillText(w[0].slice(0, 12), 128, 122); x.fillText((w.slice(1).join(' ') + (n > 1 ? ' ×' + n : '')).slice(0, 13), 128, 166); }); }
 
@@ -293,12 +308,13 @@ flyTo(id, bin) { const m = this.sortM.get(id); if (m) m.userData.fly = { b: BINS
 
   // Minispiel auf eigener Bühne: der Raum ruht so lange
   renderSub(dt, t) { this.rp.scene = this.sub.scene; this.rp.camera = this.sub.cam; const gu = this.grade.uniforms; gu.t.value = t % 10; gu.toon.value = this.toon; gu.heat.value = Math.max(0, this.heat - .35) / .65; this.r.getDrawingBufferSize(gu.res.value); gu.hit.value = Math.max(0, gu.hit.value - dt * 2.5); this.shadows(); this.comp.render(dt); }
-  syncAll() { for (const r of this.ents.values()) r.g.removeFromParent(); this.ents.clear(); for (const m of this.cableM.values()) m.removeFromParent(); this.cableM.clear(); this.buildRoom(); this.syncPanels(); this.g.s.ents.forEach(e => this.syncEnt(e)); this.syncCables(); this.syncSort(); for (const m of this.messM.values()) m.removeFromParent(); this.messM.clear(); this.syncMess(); }
+  syncAll() { for (const r of this.ents.values()) r.g.removeFromParent(); this.ents.clear(); for (const m of this.cableM.values()) m.removeFromParent(); this.cableM.clear(); this.tieM?.removeFromParent(); this.tieM = null; this.buildRoom(); this.syncPanels(); this.g.s.ents.forEach(e => this.syncEnt(e)); this.syncCables(); this.syncSort(); for (const m of this.messM.values()) m.removeFromParent(); this.messM.clear(); this.syncMess(); }
   update(dt, t) {
+    if (this.sweeps?.length) this.sweeps = this.sweeps.filter(q => { q.t += dt / 1.1; q.m.position.y = .1 + 2.2 * Math.min(1, q.t); q.m.material.opacity = .8 * (1 - q.t * q.t); if (Math.random() < .5) this.burst(new THREE.Vector3((Math.random() - .5) * 1.1, 0, .34).add(q.m.position).applyMatrix4(q.m.parent.matrixWorld), q.c, 2, .5); if (q.t < 1) return true; q.m.removeFromParent(); q.m.geometry.dispose(); q.m.material.dispose(); return false; });
     if (this.sub) return this.renderSub(dt, t); this.rp.scene = this.scene; this.rp.camera = this.cam;
     this.time.value = t; this.slow = (this.slow || 0) + dt; const o = new THREE.Object3D(), c = new THREE.Color();
     if (this.slow > .12) { this.slow = 0; let n = 0, b = 0; this.look(this.g.s.lab);
-      for (const r of this.ents.values()) { const e = r.e; if (r.chil && r.chil.on !== !!e.on) { r.chil.on = !!e.on; r.chil.m.material = r.chil.on ? this.kitOn : this.kitOff; } if (e.kind !== 'rack') continue; const dir = DIRS[e.rot], any = e.devs.some(d => isServer(d) && d.on), bad = e.devs.some(d => this.g.broken(d.id)); r.strip.material.color.set(bad ? (t % .8 < .4 ? '#ff3b4e' : '#3a0d14') : e.temp > 72 ? '#ff7a1f' : any ? '#19d3c5' : '#1c3a40');
+      for (const r of this.ents.values()) { const e = r.e; if (r.chil && r.chil.on !== !!e.on) { r.chil.on = !!e.on; r.chil.m.material = r.chil.on ? this.kitOn : this.kitOff; } if (e.kind !== 'rack') continue; if (r.rank !== (e.best ? e.rank || '' : '')) { r.rank = e.best ? e.rank || '' : ''; if (r.plate) r.plate.visible = !!r.rank; if (r.rank) { if (!r.plate) { r.plate = new THREE.Mesh(this.plateGeo ||= new THREE.PlaneGeometry(.27, .18).translate(-.42, 2.315, .262), null); r.g.add(r.plate); const b = new THREE.Mesh(this.plateBack ||= bev(.285, .195, .014, -.42, 2.315, .253), skin('#1a1c26', .4)); r.plate.add(b); } this.plateM ||= {}; r.plate.material = this.plateM[r.rank] ||= std({ map: rankPlate(r.rank), metalness: r.rank === 'C' ? .5 : .35, roughness: .32, emissive: '#fff', emissiveMap: rankPlate(r.rank), emissiveIntensity: .28 }); } } const dir = DIRS[e.rot], any = e.devs.some(d => isServer(d) && d.on), bad = e.devs.some(d => this.g.broken(d.id)); r.strip.material.color.set(bad ? (t % .8 < .4 ? '#ff3b4e' : '#3a0d14') : e.temp > 72 ? '#ff7a1f' : any ? e.rank === 'S' ? '#ffb52e' : '#19d3c5' : '#1c3a40');
         for (const q of r.devs.values()) { const d = q.d, on = !!d.on; if (q.on !== on) { q.on = on; q.body.material = q.f.kit[+on]; q.front.material = q.f.face[+on]; }
           const y = (RACK_BASE + d.slot * U) * G, put = (u, yy, out) => { o.position.set(r.g.position.x + dir.u[0] * u + dir.n[0] * out, y + yy, r.g.position.z + dir.u[1] * u + dir.n[1] * out); o.rotation.y = e.rot * Math.PI / 2; };
           if (n < 700) { const blink = t % .5 < .25; put(q.sw ??= d.item.startsWith('sw') ? -.215 : .215, .222, .3); o.scale.set(1, 1, 1); o.updateMatrix(); this.led.setMatrixAt(n, o.matrix); this.led.setColorAt(n++, c.set(d.fault || d.trip ? (blink ? '#ff2a3d' : '#300') : d.hack ? (blink ? '#ff3df0' : '#302') : on ? '#3dff9e' : d.pow ? '#ffb02e' : '#2a3135').multiplyScalar(1.6)); }
