@@ -1,5 +1,5 @@
 // Alle Spielinhalte & Balancing-Werte an einer Stelle.
-export const VERSION = '1.7';    // steht im Titelbild und in der Pause, bei jedem Update erhöhen
+export const VERSION = '1.8';    // steht im Titelbild und in der Pause, bei jedem Update erhöhen
 export const G = 0.025;          // Kabelraster in Metern
 export const CELL = 24;          // Rasterpunkte pro Bodenkachel (0,6 m)
 export const U = 5;              // Rasterpunkte pro Höheneinheit
@@ -84,6 +84,7 @@ export const UPGRADES = {
   fan:    { name: 'Turbolüfter', desc: '+25 % passive Kühlung je Rack', max: 4, cost: 350, mul: 4 },
   tank:   { name: 'Reservetank', desc: 'Stromquellen laufen 30 % länger', max: 4, cost: 200, mul: 3.8 },
   route:  { name: 'Kabel-Instinkt', desc: 'Stufe 1: Klick auf zwei Anschlüsse im Rack, das Kabel findet seinen Weg im Kanal. Stufe 2: auch bis zur Wand. Stufe 3: G verkabelt das ganze Rack', max: 3, cost: 500, mul: 7 },
+  suit:   { name: 'Taucheranzug', desc: 'Ein Scan mehr je Tauchgang in der Datenmine', max: 4, cost: 400, mul: 4 },
   legs:   { name: 'Cyberbeine', desc: '+15 % Lauftempo', max: 3, cost: 300, mul: 4 },
 };
 export const CLIENTS = ['Kurogane Heavy', 'Neon Lotus', 'Helix Mutual', 'Ghostline', 'Vanta & Söhne', 'Sankt Chrom Klinik', 'Hafenbande 9', 'Orbital Nord'];

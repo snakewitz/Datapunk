@@ -11,6 +11,7 @@ export const BOUNTY = {
   repairs: { t: n => `Behebe ${n} Störungen`, n: [2, 3], art: 'repairs', on: g => g.s.level >= 3 },
   srank: { t: n => n > 1 ? `Hol ${n} Mal Rang S` : 'Hol einmal Rang S', n: [1, 2, 3], art: 'srank', on: g => g.s.stats.srank > 0 },
   jobs: { t: n => n > 1 ? `Schließ ${n} Aufträge ab` : 'Schließ einen Auftrag ab', n: [1, 2, 3], art: 'jobs' },
+  layers: { t: n => `Räum ${n} Schichten in der Datenmine leer`, n: [3, 5, 7], art: 'layers', on: g => g.s.stats.dives > 0 },
   bosses: { t: () => 'Besieg einen Endgegner', n: [1], art: 'bosses', on: g => g.s.boss > 0 },
   ghosts: { t: n => n > 1 ? `Fang ${n} Datengeister` : 'Fang einen Datengeist', n: [1, 2], art: 'ghosts', on: g => g.s.stats.harvests >= 5 },
   cranks: { t: n => n > 1 ? `Wirf ${n} Mal eine Stromquelle an` : 'Wirf eine Stromquelle mit dem Anlasser an', n: [1, 2], art: 'cranks', on: gens },

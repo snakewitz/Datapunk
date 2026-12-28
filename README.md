@@ -29,6 +29,7 @@ Dann `http://localhost:8080` öffnen.
 | `src/buddies.js`, `src/courier.js` | Drohnen, Datengeist und verirrte Kurierdrohne im Raum |
 | `src/meltgame.js`, `src/crankgame.js`, `src/sparkgame.js` | Minispiele Schmelze, Anlasser und Übertakten |
 | `src/boss.js`, `src/bossgame.js` | Leiter der Endgegner und der Kampf |
+| `src/mine.js`, `src/minegame.js` | Datenmine: Logik ohne Raten und die Bühne dazu |
 | `src/people.js` | Nachbarschaft: Geschichten, Porträts, Gefallen |
 | `src/graffiti.js`, `src/spraygame.js` | Graffiti-Motive aus Schablonen und das Sprühspiel |
 | `src/sectors.js` | Sektoren für den Umzug mit Stärken, Schwächen und Postkarten |
@@ -45,7 +46,7 @@ Dann `http://localhost:8080` öffnen.
 
 - `npm test` prüft die Spielregeln.
 - `node tests/balance.mjs` schätzt, wie schnell man durch die Level kommt.
-- `node tests/e2e/play.cjs` spielt den Einstieg im Browser durch `node tests/e2e/esc.cjs` prüft die Esc-Taste `node tests/e2e/hud.cjs` die Meldungen `node tests/e2e/lab.cjs` das Testmenü, `node tests/e2e/menu.cjs` alle Menüs, `node tests/e2e/duck.cjs` das Ducken, `node tests/e2e/sort.cjs` den Sortiertisch, `node tests/e2e/fix.cjs` die Störungs-Minispiele, `node tests/e2e/cable.cjs` Kabelstränge, Brücken und Rack-Ränge, `node tests/e2e/grow.cjs` Geist, Drohnen und Schmelze, `node tests/e2e/crank.cjs` Anlasser, `node tests/e2e/clone.cjs` Klonen, Aufstellen und Kurierdrohne, `node tests/e2e/spark.cjs` Übertakten und Spielautomat, `node tests/e2e/crate.cjs` Kopfgelder und Beutekiste, `node tests/e2e/touch.cjs` Einrichtung, Radio und Datensturm, `node tests/e2e/spray.cjs` Graffiti, `node tests/e2e/boss.cjs` Endgegner, `node tests/e2e/chat.cjs` Nachrichten und `node tests/e2e/city.cjs` Wetter und Aussicht (alle brauchen Playwright und einen Server auf Port 8099).
+- `node tests/e2e/play.cjs` spielt den Einstieg im Browser durch `node tests/e2e/esc.cjs` prüft die Esc-Taste `node tests/e2e/hud.cjs` die Meldungen `node tests/e2e/lab.cjs` das Testmenü, `node tests/e2e/menu.cjs` alle Menüs, `node tests/e2e/duck.cjs` das Ducken, `node tests/e2e/sort.cjs` den Sortiertisch, `node tests/e2e/fix.cjs` die Störungs-Minispiele, `node tests/e2e/cable.cjs` Kabelstränge, Brücken und Rack-Ränge, `node tests/e2e/grow.cjs` Geist, Drohnen und Schmelze, `node tests/e2e/crank.cjs` Anlasser, `node tests/e2e/clone.cjs` Klonen, Aufstellen und Kurierdrohne, `node tests/e2e/spark.cjs` Übertakten und Spielautomat, `node tests/e2e/crate.cjs` Kopfgelder und Beutekiste, `node tests/e2e/touch.cjs` Einrichtung, Radio und Datensturm, `node tests/e2e/spray.cjs` Graffiti, `node tests/e2e/boss.cjs` Endgegner, `node tests/e2e/chat.cjs` Nachrichten, `node tests/e2e/mine.cjs` Datenmine und `node tests/e2e/city.cjs` Wetter und Aussicht (alle brauchen Playwright und einen Server auf Port 8099).
 
 Beim Ändern von `src/data.js` die IDs bestehender Gegenstände behalten, sonst laden alte Spielstände nicht mehr.
 

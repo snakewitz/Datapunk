@@ -37,6 +37,7 @@ export const QUESTS = [
   Q('full', 'Betreib sechs Server in einem Rack', 'Mit Stromleiste und Switch passt das genau auf 16 Einheiten.', g => [full(g), 6], 600, 'rack'),
   Q('rankA', 'Bring ein Rack auf Rang A', 'Vier Server und 90 % Ordnung. Tipp: Kabel-Instinkt im Tablet unter Implantate findet den Weg im Kanal für dich.', g => yes(racks(g).some(e => e.best >= 2)), 700, 'rack'),
   Q('t2', 'Rüste einen Server mit Stufe 2 aus', 'CPU und RAM. Alte Teile wandern beim Tausch ins Gepäck und lassen sich verkaufen.', g => [Math.min(1, +(best(g, 'cpu') > 1)) + Math.min(1, +(best(g, 'ram') > 1)), 2], 700, 'term'),
+  Q('mine', 'Tauch in die Datenmine', 'Tablet, Aufträge: Datenmine. Räum eine Schicht leer und bring die Beute heim. Im Zweifel hilft das Radar rechts.', g => [g.s.stats.layers || 0, 1], 350, 'term'),
   Q('oc', 'Übertakte einen Server', 'Ziel auf einen laufenden Server und drück B. Jede Stufe bringt 8 % mehr Leistung, bis Stufe 5.', g => [g.s.stats.ocs || 0, 1], 600, 'rack'),
   Q('upl', 'Bau den Uplink aus', 'Wenn die Netz-Anzeige rot wird, verschenkst du Leistung.', g => [g.s.uplink, 1], 700, 'term'),
   Q('ghost', 'Fang einen Datengeist', 'Alle paar Minuten spukt einer durch den Raum. Dreimal anklicken, bevor er weg ist. Er lässt Kerne ◈ fallen.', g => [g.s.stats.ghosts || 0, 1], 700),
