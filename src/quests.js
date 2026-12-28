@@ -19,6 +19,7 @@ export const QUESTS = [
   Q('two', 'Bring zwei Server zum Laufen', 'Teile für den zweiten sind im Gepäck. Steck beide an Stromleiste und Switch.', g => [on(g).length, 2], 100, 'rack'),
   Q('grade', 'Verleg drei Kabel mit drei Sternen', 'Drei Regeln: nichts kreuzen, nicht frei hängen lassen, nichts verdecken. Beim Ziehen siehst du sofort, was fehlt. Ecken sind immer erlaubt.', g => [g.s.cables.filter(c => c.q.stars === 3).length, 3], 120, 'rack', ['scrap']),
   Q('bundle', 'Leg zwei Kabel zu einem Strang zusammen', 'In den Kabelkanälen links und rechts am Rack dürfen Kabel aufeinander liegen. Zieh das zweite einfach denselben Weg, dann bindet sie ein Klettband.', g => [Math.min(1, g.s.cables.filter(c => c.q.join > 11).length), 1], 120, 'rack', ['bridge', 'bridge']),
+  Q('tie', 'Zurr den Strang fest', 'Ziel mit leerer Hand auf den Kabelstrang und klick. Ein festes Klettband bringt dem Rack 1 % mehr Leistung, bis zu 6 %.', g => [g.s.stats.ties || 0, 1], 80, 'rack'),
   Q('scrap', 'Sortier eine Schrottkiste', 'Zehn Teile vom Schwarzmarkt, die Hälfte brauchbar. Was du richtig verfütterst, gehört dir.', g => [g.s.stats.scrap || 0, 1], 100, 'table'),
   Q('four', 'Betreib vier Server gleichzeitig', 'Kauf im Schwarzmarkt nach. Dein Schwungrad schafft 400 W, für mehr brauchst du den Benzingenerator.', g => [on(g).length, 4], 200, 'term', ['gpu1']),
   Q('gpu', 'Bau eine GPU ein', 'Verdreifacht die Leistung, frisst aber Strom und macht warm. Behalt die Anzeigen oben rechts im Blick.', g => yes(best(g, 'gpu')), 150, 'rack'),

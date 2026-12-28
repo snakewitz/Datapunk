@@ -4,6 +4,7 @@ import { ALBUM } from './stickers.js';
 import { HUNT, RARE } from './bounty.js';
 import { TOWN } from './sectors.js';
 import { DUEL, BOSSB } from './boss.js';
+import { CHAT } from './people.js';
 export { BOSSB };
 import { WALLART, SPRAYB } from './graffiti.js';
 export { SPRAYB };
@@ -22,13 +23,13 @@ export const DRONES = {
   boost: { name: 'Kernverstärker', max: Infinity, cost: n => 4 + 2 * n, desc: 'Jede Stufe gibt für immer +3 % auf alle Datenerlöse. Ohne Obergrenze.', stat: n => `+${n * 3} % Erlös` },
 };
 export const GROW = {
-  ...ALBUM, ...HUNT, ...TOWN, ...WALLART, ...DUEL,
-  grow() { const s = this.s; s.cores ??= 0; s.skill ||= {}; s.drone ||= {}; s.rep ||= {}; s.ghostT ??= 160; s.courT ??= 280; s.stick ||= {}; s.hunt ||= []; s.done ||= {}; s.gal ||= {}; s.arts ||= []; s.peakC ??= s.cables.length; },
+  ...ALBUM, ...HUNT, ...TOWN, ...WALLART, ...DUEL, ...CHAT,
+  grow() { const s = this.s; s.cores ??= 0; s.skill ||= {}; s.drone ||= {}; s.rep ||= {}; s.ghostT ??= 160; s.courT ??= 280; s.stick ||= {}; s.hunt ||= []; s.done ||= {}; s.gal ||= {}; s.arts ||= []; s.peakC ??= s.cables.length; s.chat ||= {}; },
   skill(k) { return this.s.skill[k]?.l || 0; },
   skillNeed(k, l = this.skill(k)) { return Math.round(SKILLS[k].base * 1.24 ** l); },
   bonus(k) { return 1 + SKILLS[k].per * this.skill(k); },
   train(k, n) {
-    const q = this.s.skill[k] ||= { l: 0, x: 0 }; q.x += n; let up = 0; while (q.x >= this.skillNeed(k)) { q.x -= this.skillNeed(k); q.l++; up++; if (q.l % 5 === 0) this.addCores(2); }
+    const q = this.s.skill[k] ||= { l: 0, x: 0 }; q.x += n * (this.friend('mika') ? 1.25 : 1); let up = 0; while (q.x >= this.skillNeed(k)) { q.x -= this.skillNeed(k); q.l++; up++; if (q.l % 5 === 0) this.addCores(2); }
     if (up) this.emit('skill', { k, l: q.l, name: SKILLS[k].name, core: q.l % 5 === 0 }); return up;
   },
   sRank() { this.addCores(1); this.s.stats.srank = (this.s.stats.srank || 0) + 1; },
@@ -64,13 +65,13 @@ export const GROW = {
   },
   // Datensturm: eine Weile laufen die Puffer doppelt so schnell voll und jede Ernte zählt doppelt
   stormTick(dt) {
-    this.bossTick();
+    this.bossTick(); this.chatTick();
     const s = this.s; if (s.food > 0) s.food = Math.max(0, s.food - dt); if (this.storm > 0) { if ((this.storm -= dt) <= 0) { this.storm = 0; this.emit('stormend', { v: this.stormV }); } return; }
     if (this.busy || this.ghostOn || this.courierOn || s.stats.harvests < 25 || !(this.rate > 0)) return; s.stormT = (s.stormT ?? 300) - dt * this.mod('luck'); if (s.stormT <= 0) this.startStorm();
   },
   startStorm(t = 45) { this.storm = this.stormL = t; this.stormV = 0; this.s.stormT = 460 + this.rnd() * 320; this.s.stats.storms = (this.s.stats.storms || 0) + 1; this.emit('storm'); return true; },
   // Einrichtung zum Anfassen
-  noodles() { const v = Math.round(this.huntPay() * .25), s = this.s; if (s.credits < v) return { v }; s.credits -= v; s.food = 180; return { v, ok: true }; },
+  noodles() { const v = Math.round(this.huntPay() * .25), s = this.s; if (s.credits < v) return { v }; s.credits -= v; s.food = this.friend('juno') ? 360 : 180; return { v, ok: true }; },
   ready(k, sec) { const s = this.s, T = s.fun ||= {}; if ((T[k] || 0) > s.stats.time) return false; T[k] = s.stats.time + sec; return true; },
   petCat() { if (!this.ready('cat', 150)) return 0; const v = Math.round(this.huntPay() * .4); this.earn(v); return v; },
   botGift() { if (!this.ready('bot', 280)) return null; const q = this.rnd() < .5 ? ['bridge', 1] : ['tray', 2]; this.give(...q); return { k: q[0], n: q[1] }; },
