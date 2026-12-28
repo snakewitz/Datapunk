@@ -392,16 +392,20 @@ export class Game {
       items.push({ id: this.id(), bin, item, z: -.85 + row * .33 + (r() - .5) * .14, x: col * .2 + (r() - .5) * .06, a: r() * 6.3 });
     }
     for (let i = items.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)), a = items[i], b = items[j]; [a.bin, b.bin] = [b.bin, a.bin]; [a.item, b.item] = [b.item, a.item]; }
-    this.s.sort = { kind: k, items, combo: 0, best: 0, miss: 0 }; this.emit('sort'); return true;
+    items[Math.floor(r() * items.length)].lucky = true; // ein Glücksteil je Kiste
+    this.s.sort = { kind: k, items, combo: 0, best: 0, miss: 0, box: 3, n: items.length, time: 0 }; this.emit('sort'); return true;
   }
-  sortInto(id, bin) {
+  crack() { const S = this.s.sort; if (!S?.box) return 0; if (!--S.box) this.emit('sort'); return S.box; } // drei Schläge, dann ist die Kiste offen
+  sortPar(S) { return (S.n || 12) * 2.6; } // Sekunden für Rang S
+  sortInto(id, bin, time = 1e9) {
     const S = this.s.sort, it = S?.items.find(i => i.id === id); if (!it) return null;
     if (it.bin !== bin) { S.combo = 0; S.miss++; return { ok: false }; }
     S.combo++; S.best = Math.max(S.best, S.combo); S.items = S.items.filter(i => i !== it); this.s.stats.sorted++;
     const f = 1 + .25 * this.up('sort'); let v = 0;
     if (it.item) this.give(it.item); else { v = (S.kind === 'scrap' ? this.cost('scrap') * .05 : 3 * 1.6 ** (this.s.level - 1)) * f * (1 + Math.min(1, S.combo * .08)); this.earn(v); }
-    let done = null; if (!S.items.length) { this.s.sort = null; done = { perfect: S.miss === 0 }; if (done.perfect) { done.bonus = (S.kind === 'scrap' ? this.cost('scrap') * .2 : 20 * 1.6 ** (this.s.level - 1)) * f; this.earn(done.bonus); } if (S.kind === 'shards') this.jobProgress('sort', 1); else this.s.stats.scrap = (this.s.stats.scrap || 0) + 1; this.emit('sort'); }
-    return { ok: true, v, combo: S.combo, done, item: it.item };
+    if (it.lucky) { const x = (S.kind === 'scrap' ? this.cost('scrap') * .05 : 3 * 1.6 ** (this.s.level - 1)) * f * 3; this.earn(x); v += x; }
+    let done = null; if (!S.items.length) { this.s.sort = null; done = { perfect: S.miss === 0, rank: S.miss ? (S.miss < 3 ? 'B' : 'C') : time <= this.sortPar(S) ? 'S' : 'A' }; if (done.perfect) { done.bonus = (S.kind === 'scrap' ? this.cost('scrap') * .2 : 20 * 1.6 ** (this.s.level - 1)) * f * (done.rank === 'S' ? 2 : 1); this.earn(done.bonus); } if (S.kind === 'shards') this.jobProgress('sort', 1); else this.s.stats.scrap = (this.s.stats.scrap || 0) + 1; this.emit('sort'); }
+    return { ok: true, v, combo: S.combo, done, item: it.item, lucky: it.lucky };
   }
 
   // ---------- Neustart ----------

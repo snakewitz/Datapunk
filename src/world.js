@@ -10,10 +10,11 @@ import { City } from './city.js';
 import { Street } from './street.js';
 import { Life } from './life.js';
 import { patchLamps, FloorMirror, groundMist } from './light.js';
-import { Kit, KITS, kitMat, SOCK, PART, LAY, BIN, bev, cableGeo, jacket, device, rackGeo, trayGeo, benchGeo, benchMat, junk, crystal, genKit, chillerKit, skin, proj } from './gear.js';
+import { Kit, KITS, kitMat, SOCK, PART, LAY, bev, cableGeo, jacket, device, rackGeo, trayGeo, benchGeo, junk, crystal, genKit, chillerKit, skin, proj } from './gear.js';
 import { info, isServer, baseId, centerOf, DIRS, PANEL } from './sim.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z), PX = 32;
+import { Bots, matTex, inked, INK } from './sortgame.js';
 export const SHARD = ['#ff4d6d', '#ffd23f', '#3dff9e', '#38c8ff'], PARTC = ['#ffd23f', '#3dff9e', '#38c8ff', '#8a8f94'];
 export const TABLE = { x0: 0, x1: 1.05, z0: 2.45, z1: 4.75, y: .9, zc: 3.6 };
 export const BINS = [0, 1, 2, 3].map(i => ({ x: .27, z: TABLE.zc - .84 + i * .56 }));
@@ -33,9 +34,9 @@ export class World {
     const rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4 }); this.comp = new EffectComposer(r, rt); this.comp.addPass(new RenderPass(this.scene, this.cam));
     this.bloom = new UnrealBloomPass(new THREE.Vector2(4, 4), .5, 0, 1); this.bloom.compositeMaterial.uniforms.bloomFactors.value = [.75, .5, .24, .07, .015]; this.comp.addPass(this.bloom); // enger Lichthof um die Röhren, kein Schleier über dem Bild
     this.comp.addPass(new OutputPass());
-    this.grade = new ShaderPass({ uniforms: { tDiffuse: { value: null }, t: { value: 0 }, hit: { value: 0 } }, vertexShader: 'varying vec2 u; void main(){u=uv; gl_Position=vec4(position.xy,0.,1.);}', // Vignette, feines Korn, Farbsaum bei Treffern
-      fragmentShader: 'uniform sampler2D tDiffuse; uniform float t,hit; varying vec2 u; void main(){vec2 q=u-.5; float r=dot(q,q); vec2 o=q*r*(.006+hit*.03); vec3 c=vec3(texture2D(tDiffuse,u+o).r,texture2D(tDiffuse,u).g,texture2D(tDiffuse,u-o).b); float l=dot(c,vec3(.3,.6,.1)); c=mix(vec3(l),c,1.18); c=mix(c*vec3(1.,.93,1.1),c*vec3(1.05,1.,.96),smoothstep(0.,.7,l)); c*=1.-r*.85; c+=(fract(sin(dot(u*vec2(917.,613.)+t,vec2(12.98,78.23)))*43758.5)-.5)*.022; gl_FragColor=vec4(c,1.);}' }); this.comp.addPass(this.grade); this.quality = 1;
-    this.time = { value: 0 }; this.ents = new Map(); this.cableM = new Map(); this.mats = new Map(); this.sortM = new Map();
+    this.grade = new ShaderPass({ uniforms: { tDiffuse: { value: null }, t: { value: 0 }, hit: { value: 0 }, toon: { value: 0 }, heat: { value: 0 }, res: { value: new THREE.Vector2(1, 1) } }, vertexShader: 'varying vec2 u; void main(){u=uv; gl_Position=vec4(position.xy,0.,1.);}', // Vignette, feines Korn, Farbsaum bei Treffern
+      fragmentShader: 'uniform sampler2D tDiffuse; uniform float t,hit,toon,heat; uniform vec2 res; varying vec2 u; float L(vec2 p){return dot(min(texture2D(tDiffuse,p).rgb,1.),vec3(.35,.5,.15));} void main(){vec2 q=u-.5; float r=dot(q,q); vec2 o=q*r*(.006+hit*.03); vec3 c=vec3(texture2D(tDiffuse,u+o).r,texture2D(tDiffuse,u).g,texture2D(tDiffuse,u-o).b); float l=dot(c,vec3(.3,.6,.1)); c=mix(vec3(l),c,1.18); c=mix(c*vec3(1.,.93,1.1),c*vec3(1.05,1.,.96),smoothstep(0.,.7,l)); c*=1.-r*.85; if(toon>0.){vec2 e=1.4/res*max(1.,res.y/900.); float a=L(u-e),b=L(u+e),g=L(u+vec2(e.x,-e.y)),h=L(u+vec2(-e.x,e.y)),k=length(vec2(a-b,g-h))*smoothstep(-.02,.1,max(max(a,b),max(g,h))-L(u)); float m=max(c.r,max(c.g,c.b)),p=m*6.,s=(floor(p)+smoothstep(.35,.65,fract(p)))/6.; vec3 d=c*(mix(m,s,.75)+.012)/(m+.012); d=mix(vec3(dot(d,vec3(.33))),d,1.22); vec2 z=u*res/max(1.,res.y/900.)*mat2(.707,-.707,.707,.707)/7.; float dt=length(fract(z)-.5),sh=smoothstep(.42,.08,m); d*=1.-.34*(1.-smoothstep(sh*.46-.09,sh*.46+.03,dt)); d*=1.-.8*smoothstep(.2,.5,k); float an=atan(q.y,q.x*1.6),ray=step(.8,fract(sin(floor(an*42.)*12.9+floor(t*14.))*437.5))*smoothstep(.17,.34,r); d=mix(d,vec3(1.,.85,.25),ray*heat*.75); c=mix(c,d,toon);} c+=(fract(sin(dot(u*vec2(917.,613.)+t,vec2(12.98,78.23)))*43758.5)-.5)*.022; gl_FragColor=vec4(c,1.);}' }); this.comp.addPass(this.grade); this.quality = 1;
+    this.time = { value: 0 }; this.ents = new Map(); this.cableM = new Map(); this.mats = new Map(); this.sortM = new Map(); this.heldPos = V(0, 1, 0); this.toon = this.heat = 0; this.eye = null;
     this.softT = canvasTex(128, 128, x => { const g = x.createRadialGradient(64, 64, 0, 64, 64, 64); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(.5, 'rgba(255,255,255,.45)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 128, 128); }); this.messM = new Map(); this.thumbs = {};
     this.mirror = new FloorMirror(); this.refl = 1; this.makeEnv(); this.makeShared(); this.roomG = new THREE.Group(); this.scene.add(this.roomG); this.makeCity(); this.makeFixtures(); this.makeHelpers();
     this.syncAll();
@@ -125,8 +126,8 @@ export class World {
   makeFixtures() {
     const f = this.fix = new THREE.Group(); this.scene.add(f); const add = (g, m) => { const x = new THREE.Mesh(g, m); x.castShadow = x.receiveShadow = true; f.add(x); return x; }, metal = std({ color: '#2c3040', metalness: .7, roughness: .4 });
     this.makeCommand(add, metal);
-    const K = (g, m = this.kitOn) => add(g, m); K(benchGeo(TABLE)); const mm = add(new THREE.PlaneGeometry(.45, 2.1).rotateX(-Math.PI / 2).translate(.76, .9, 3.6), std({ map: benchMat(), roughness: .62, metalness: .1 })); mm.castShadow = false;
-    this.binM = BINS.map((b, i) => { const q = BIN(i), m = K(q.body, kitMat(this.time, 1, '#222')), t = K(q.trim); m.position.set(b.x, .9, b.z); t.position.copy(m.position); const l = new THREE.Mesh(new THREE.PlaneGeometry(.4, .1), new THREE.MeshBasicMaterial({ color: new THREE.Color(1.1, 1.1, 1.1) })); l.position.set(b.x + .2125, .97, b.z); l.rotation.y = Math.PI / 2; f.add(l); m.userData.label = l; return m; });
+    const K = (g, m = this.kitOn) => add(g, m); K(benchGeo(TABLE)); const mm = this.matM = add(new THREE.PlaneGeometry(.47, 2.1).rotateX(-Math.PI / 2).translate(.735, .901, 3.6), std({ roughness: .8, metalness: 0, emissive: '#ffffff', emissiveIntensity: .11 })); mm.castShadow = false;
+    this.bots = new Bots(f, BINS, this.time, this.kitOn);
   }
   // Kommandozentrale: drei Monitore als Halbrund an der Nordwand, darunter ein schmales Pult
   makeCommand(add, metal) {
@@ -255,12 +256,22 @@ export class World {
     else if (it.u) { const f = device(baseId(k), isServer({ item: k }) ? Object.fromEntries(k.split('|').slice(1).map(p => [ITEMS[p].part, p])) : null, this.time); for (const m of [new THREE.Mesh(f.geo, f.kit[1]), new THREE.Mesh(f.front, f.face[1])]) { m.position.set(0, -.12, -.1); g.add(m); } }
     else { const m = new THREE.Mesh(new THREE.BoxGeometry(.3, .3, .3), std({ map: this.labelBox(k, 1), roughness: .85 })); g.add(m); } return g;
   }
-  syncSort() {
-    const S = this.g.s.sort, live = new Set(); for (const it of S?.items || []) { live.add(it.id); if (this.sortM.has(it.id)) continue; let m; if (it.item) m = this.itemMesh(it.item); else if (S.kind === 'shards') m = this.itemMesh(null, it.bin); else { m = new THREE.Group(); const q = it.id % 4, C = this.junkG ||= [], j = new THREE.Mesh(C[q] ||= junk(q), this.kitOn); j.castShadow = true; m.add(j); } m.position.copy(sortPos(it)); m.position.y += .5 + Math.random() * .3; m.rotation.y = it.a; m.userData.it = it; this.scene.add(m); this.sortM.set(it.id, m); }
+  syncSort(from) {
+    const S = this.g.s.sort, live = new Set(); for (const it of S?.items || []) { live.add(it.id); if (this.sortM.has(it.id) || S.box > 0) continue; let m; if (it.item) m = this.itemMesh(it.item); else if (S.kind === 'shards') m = this.itemMesh(null, it.bin); else { m = new THREE.Group(); const q = it.id % 4, C = this.junkG ||= [], j = new THREE.Mesh(C[q] ||= junk(q), this.kitOn); j.castShadow = true; m.add(j); } m.position.copy(sortPos(it)); if (from) { const p = from.clone(); p.y += .15; m.userData.toss = { from: p, t: 0, d: .45 + Math.random() * .35, h: .35 + Math.random() * .3 }; m.position.copy(p); } m.rotation.y = it.a; m.userData.it = it; m.userData.ink = inked(m.children[0], .005); this.scene.add(m); this.sortM.set(it.id, m); }
     for (const [id, m] of this.sortM) if (!live.has(id) && !m.userData.fly) { m.removeFromParent(); this.sortM.delete(id); }
-    const names = S?.kind === 'shards' ? ['ROT', 'GELB', 'GRÜN', 'BLAU'] : ['CPU', 'RAM', 'GPU', 'SCHROTT'], col = S?.kind === 'shards' ? SHARD : PARTC; if (this.binKey !== names[0]) { this.binKey = names[0]; this.binM.forEach((m, i) => { m.material.color.set(col[i]).multiplyScalar(.6); const l = m.userData.label; l.material.map?.dispose(); l.material.map = canvasTex(704, 176, x => { x.fillStyle = '#05070c'; x.fillRect(0, 0, 704, 176); x.fillStyle = col[i]; x.globalAlpha = .13; for (let y = 0; y < 176; y += 8) x.fillRect(0, y, 704, 3); x.globalAlpha = 1; x.fillRect(16, 16, 12, 144); x.fillRect(676, 16, 12, 144); x.fillRect(16, 16, 60, 8); x.fillRect(628, 152, 60, 8); x.font = font(110); x.textAlign = 'center'; x.fillText(names[i], 352, 126); }); l.material.needsUpdate = true; }); }
+    const names = S?.kind === 'shards' ? ['ROT', 'GELB', 'GRÜN', 'BLAU'] : ['CPU', 'RAM', 'GPU', 'SCHROTT'], col = S?.kind === 'shards' ? SHARD : PARTC; if (this.binKey !== names[0]) { this.binKey = names[0]; this.bots.names(names, col); const M = this.matM.material; M.map?.dispose(); M.map = M.emissiveMap = matTex(col); M.needsUpdate = true; }
   }
-  flyTo(id, bin) { const m = this.sortM.get(id); if (m) m.userData.fly = { b: BINS[bin], t: 0, from: m.position.clone() }; }
+flyTo(id, bin) { const m = this.sortM.get(id); if (m) m.userData.fly = { b: BINS[bin], t: 0, from: m.position.clone() }; return m; }
+  // Teile auf dem Tisch: fliegen in Mäuler, purzeln aus der Kiste, hängen an der Hand
+  animSort(dt, t) {
+    for (const [id, m] of this.sortM) {
+      const u = m.userData, f = u.fly, q = u.toss, held = id === this.heldSort, hot = id === this.hoverSort; if (f) { f.t += dt * 4.5; const k = Math.min(1, f.t); m.position.lerpVectors(f.from, V(f.b.x - .03, 1, f.b.z), k); m.position.y += Math.sin(k * 3.14) * .16; m.rotation.y += dt * 14; m.rotation.x += dt * 9; m.scale.setScalar((1 + .35 * this.toon) * (1 - k * .45)); if (k === 1) { if (f.keep) m.visible = false; else { m.removeFromParent(); this.sortM.delete(id); } } continue; }
+      m.visible = true; if (q) { q.t += dt / q.d; const k = Math.min(1, q.t); m.position.lerpVectors(q.from, sortPos(u.it), k); m.position.y += Math.sin(k * 3.14) * q.h; m.rotation.y += dt * 9 * (1 - k); if (k === 1) u.toss = null; } else m.position.lerp(held ? this.heldPos : sortPos(u.it), 1 - Math.exp(-dt * (held ? 30 : 12)));
+      m.rotation.x *= Math.exp(-dt * 8); if (held) m.rotation.y += dt * 1.5; const s = (1 + .35 * this.toon) * (held ? 1.12 : hot ? 1.2 + .04 * Math.sin(t * 12) : 1); m.scale.setScalar(m.scale.x + (s - m.scale.x) * Math.min(1, dt * 16));
+      u.ink.visible = this.toon > .4 || !!u.it.lucky; u.ink.material = hot ? INK.hot : u.it.lucky ? INK.gold : INK.black; if (u.it.lucky && Math.random() < dt * 5) this.burst(m.position, '#ffe98a', 1, .35);
+    }
+    this.bots.update(dt, t, this.eye || this.cam.position, this.toon);
+  }
 
   // ---------- Hilfsobjekte ----------
   makeHelpers() {
@@ -295,21 +306,21 @@ export class World {
       for (const m of this.cableM.values()) { const c = m.userData.c, l = this.liveOf(c); if (m.userData.l !== l) { m.userData.l = l; m.material = [this.cableMat(c.type, c.color, l), l ? this.kitOn : this.kitOff]; } }
     }
 
-    for (const [id, m] of this.sortM) { const f = m.userData.fly; if (f) { f.t += dt * 4.5; const k = Math.min(1, f.t); m.position.lerpVectors(f.from, V(f.b.x, .95, f.b.z), k); m.position.y += Math.sin(k * 3.14) * .18; m.rotation.y += dt * 12; if (k === 1) { m.removeFromParent(); this.sortM.delete(id); } } else if (id === this.heldSort) { const p = V(0, -.07, -.5).applyMatrix4(this.cam.matrixWorld); m.position.lerp(p, Math.min(1, dt * 22)); m.rotation.y += dt * 2; } else { const p = sortPos(m.userData.it); m.position.lerp(p, Math.min(1, dt * 12)); } }
+    this.animSort(dt, t);
     if (this.upl) { const load = Math.min(1, (this.g.comp || 0) / this.g.compCap || 0); for (const [m, ax, sp] of this.upl.spin) m.rotation[ax] += sp * (.5 + load) * dt; for (const [m, q, o, sp] of this.upl.pulse) q.getPointAt((o + t * sp * (.35 + load)) % 1, m.position); }
     for (const r of this.ents.values()) { const q = r.gen; if (!q) continue; const e = r.e, k = e.on ? .35 + .65 * Math.min(1, (e.load || 0) / info(e.item).cap) : 0; q.v += (k - q.v) * Math.min(1, dt * 2); for (const [m, ax, sp] of q.spin) m.rotation[ax] += sp * q.v * dt;
       for (const [m, c0, fl] of q.glow) m.color.copy(c0).multiplyScalar(.12 + 1.7 * q.v * (fl ? .8 + .2 * Math.sin(t * 13 + 3 * Math.sin(t * 7)) : 1)); q.lamp.color.set(e.trip ? (t % .5 < .25 ? '#ff2a3d' : '#300') : e.on ? '#3dff9e' : '#ffb02e');
       if (q.bar) { const f = e.charge || 0; q.bar.scale.x = Math.max(.001, f); q.bar.material.color.set(f < .15 ? (t % .6 < .3 ? '#ff2f6d' : '#401020') : f < .4 ? '#ffb02e' : '#3dff9e'); } }
-    if (this.sortM.size) this.shadows();
+    if (this.sortM.size || this.toon) this.shadows();
     const pa = this.pts.geometry.attributes; this.pp.forEach((q, i) => { if (q.l <= 0) return; q.l -= dt; q.v.y -= dt * 2.2; q.p.addScaledVector(q.v, dt); if (q.l <= 0) q.p.y = -9; const f = Math.max(0, q.l / q.L); pa.position.setXYZ(i, q.p.x, q.p.y, q.p.z); pa.color.setXYZ(i, q.c.r * f * 2, q.c.g * f * 2, q.c.b * f * 2); }); pa.position.needsUpdate = pa.color.needsUpdate = true;
     this.city.update(t); if (this.envT > 0 && (this.envT -= dt) <= 0) this.captureEnv();
     // Das Stadtlicht wechselt langsam mit den Werbewänden
     this.winL.intensity = (5 + Math.sin(t * .7) * 1.2) * this.lightK; this.cityL.color.set('#86a8ff').lerp(this.lc[0], .42 + .34 * Math.sin(t * .21)); this.cityL.intensity = this.cityL.userData.i * this.lightK * (.9 + .1 * Math.sin(t * 1.1) * Math.sin(t * .37)); { const c = this.city, f = c.flash, w = c.life.near; if (w > .01) this.cityL.color.lerp(WAL, w * .6); if (f > .004) { this.cityL.color.lerp(BLITZ, Math.min(1, f * 2)); this.cityL.intensity += f * 7; } }
     if ((this.scrTm = (this.scrTm || 0) - dt) <= 0) { this.scrTm = 1; this.drawCommand(Math.floor(t)); } if (this.g.s.light.fx !== 'ruhig') this.applyLight(t);
     for (const r of this.ents.values()) if (r.spin) { r.spin.rotation.y = t * .5; r.spin.rotation.x = Math.sin(t * .4) * .4; } this.sign.material.color.setScalar(Math.sin(t * 1.3) > .97 && t * 20 % 2 < 1 ? .7 : 2.4);
-    this.way.visible = !!this.wayP; if (this.wayP) { this.way.position.copy(this.wayP); this.way.position.y += Math.sin(t * 3) * .06; this.way.rotation.y = t * 1.8; this.wayR.position.set(this.wayP.x, .012, this.wayP.z); this.wayR.scale.setScalar(.6 + (t * .8 % 1) * .9); this.wayR.material.opacity = .8 * (1 - t * .8 % 1); } this.wayR.visible = !!this.wayP;
+    const wn = this.wayP ? this.wayNear = Math.max(0, Math.min(1, (Math.hypot(this.wayP.x - this.cam.position.x, this.wayP.z - this.cam.position.z) - 1.7) / .9)) : 0; this.way.visible = wn > .01; this.way.material.opacity = .95 * wn; if (this.wayP) { this.way.position.copy(this.wayP); this.way.position.y += Math.sin(t * 3) * .06; this.way.rotation.y = t * 1.8; this.wayR.position.set(this.wayP.x, .012, this.wayP.z); this.wayR.scale.setScalar(.6 + (t * .8 % 1) * .9); this.wayR.material.opacity = .8 * (1 - t * .8 % 1); } this.wayR.visible = wn > .01;
     const du = this.dust.geometry.attributes.position; for (let i = 0; i < du.count; i++) { du.setY(i, (du.getY(i) + dt * .03) % 2.9); du.setX(i, du.getX(i) + Math.sin(t * .3 + i) * dt * .02); } du.needsUpdate = true;
-    const gu = this.grade.uniforms; gu.t.value = t % 10; gu.hit.value = Math.max(0, gu.hit.value - dt * 2.5);
+    const gu = this.grade.uniforms; gu.t.value = t % 10; gu.toon.value = this.toon; gu.heat.value = Math.max(0, this.heat - .35) / .65; if (this.toon) this.r.getDrawingBufferSize(gu.res.value); gu.hit.value = Math.max(0, gu.hit.value - dt * 2.5);
     const mir = this.quality && this.refl; this.mirror.u.uMirK.value = mir ? 1 : 0; if (mir) { this.cam.updateMatrixWorld(); const w = this.city.water; w.forEach(m => { m.visible = false; }); this.mirror.render(this.r, this.scene, this.cam, [this.floor, this.hand, this.way, this.wayR, this.rings, this.hl, this.dust]); w.forEach(m => { m.visible = !this.city.slim; }); }
     this.comp.render(dt);
   }
