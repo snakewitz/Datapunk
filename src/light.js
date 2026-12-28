@@ -1,0 +1,36 @@
+// Licht im Raum: Lampenkegel statt gleichmäßiger Helligkeit, nasser Spiegelboden, Umgebungslicht aus der echten Szene.
+import * as THREE from 'three';
+
+// Das Deckenlicht ist eine Richtungslichtquelle (ein Schatten für alles). Dieser Zusatz bündelt es zu Kegeln unter den Lampen.
+const L = 'getDirectionalLightInfo( directionalLight, directLight );';
+export function patchLamps() {
+  const C = THREE.ShaderChunk; if (C.lights_fragment_begin.includes('lampPool')) return; if (!C.lights_fragment_begin.includes(L)) throw new Error('three.js: Lichtblock nicht gefunden');
+  C.lights_pars_begin += `
+float lampPool( vec3 vp, vec3 dir ) { if ( dot( dir, ( viewMatrix * vec4( 0., 1., 0., 0. ) ).xyz ) < .9 ) return 1.; vec3 w = transpose( mat3( viewMatrix ) ) * vp + cameraPosition; if ( w.y > 2.95 ) return .1;
+  vec2 q = ( abs( fract( ( w.xz - vec2( 1.8, 1.5 ) ) / vec2( 3.6, 3. ) + .5 ) - .5 ) ) * vec2( 3.6, 3. ); q.x = max( q.x - .45, 0. ); float r = .32 + ( 2.85 - w.y ) * .6; return .2 + 1.45 * smoothstep( r * 1.2, r * .15, length( q ) ); }`;
+  C.lights_fragment_begin = C.lights_fragment_begin.replace(L, L + ' directLight.color *= lampPool( geometryPosition, directLight.direction );');
+}
+
+// Spiegelung in der Bodenebene y = 0, je nach Rauheit der Platten weich gezeichnet
+export class FloorMirror {
+  constructor() {
+    this.rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter }); this.cam = new THREE.PerspectiveCamera(); this.u = { uMir: { value: this.rt.texture }, uMirM: { value: new THREE.Matrix4() }, uMirK: { value: 0 } };
+  }
+  size(w, h) { this.rt.setSize(Math.max(4, w | 0), Math.max(4, h | 0)); }
+  attach(m) {
+    m.onBeforeCompile = s => { Object.assign(s.uniforms, this.u);
+      s.vertexShader = 'uniform mat4 uMirM; varying vec4 vMir;\n' + s.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nvMir=uMirM*modelMatrix*vec4(transformed,1.);');
+      s.fragmentShader = 'uniform sampler2D uMir; uniform float uMirK; varying vec4 vMir;\n' + s.fragmentShader.replace('#include <opaque_fragment>', `if(uMirK>0.){ vec3 wn=inverseTransformDirection(normal,viewMatrix); vec2 u=vMir.xy/vMir.w+wn.xz*vec2(.05,.09); float ro=clamp(roughnessFactor,0.,1.),l=1.1+ro*5.6,st=.012+ro*.05;
+        vec3 r=textureLod(uMir,u,l).rgb*.34+textureLod(uMir,u+vec2(0.,st),l+.5).rgb*.22+textureLod(uMir,u-vec2(0.,st),l+.5).rgb*.22+textureLod(uMir,u+vec2(0.,st*2.4),l+1.2).rgb*.11+textureLod(uMir,u-vec2(0.,st*2.4),l+1.2).rgb*.11;
+        float f=pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),2.6); outgoingLight+=min(r,vec3(6.))*mix(.16,.95,f)*smoothstep(1.05,.18,ro)*uMirK; }\n#include <opaque_fragment>`); };
+    m.customProgramCacheKey = () => 'floor-mirror'; m.needsUpdate = true;
+  }
+  render(r, scene, cam, hide) {
+    const v = this.cam, p = new THREE.Vector3().setFromMatrixPosition(cam.matrixWorld), rot = new THREE.Matrix4().extractRotation(cam.matrixWorld), look = new THREE.Vector3(0, 0, -1).applyMatrix4(rot).add(p); look.y *= -1; const up = new THREE.Vector3(0, 1, 0).applyMatrix4(rot); up.y *= -1;
+    v.position.set(p.x, -p.y, p.z); v.up.copy(up); v.lookAt(look); v.near = cam.near; v.far = cam.far; v.updateMatrixWorld(); v.projectionMatrix.copy(cam.projectionMatrix);
+    this.u.uMirM.value.set(.5, 0, 0, .5, 0, .5, 0, .5, 0, 0, .5, .5, 0, 0, 0, 1).multiply(v.projectionMatrix).multiply(v.matrixWorldInverse);
+    // schräge Nahebene: nichts von unterhalb des Bodens
+    const pl = new THREE.Plane(new THREE.Vector3(0, 1, 0), -.002).applyMatrix4(v.matrixWorldInverse), c = new THREE.Vector4(pl.normal.x, pl.normal.y, pl.normal.z, pl.constant), e = v.projectionMatrix.elements, q = new THREE.Vector4((Math.sign(c.x) + e[8]) / e[0], (Math.sign(c.y) + e[9]) / e[5], -1, (1 + e[10]) / e[14]); c.multiplyScalar(2 / c.dot(q)); e[2] = c.x; e[6] = c.y; e[10] = c.z + 1; e[14] = c.w; v.projectionMatrixInverse.copy(v.projectionMatrix).invert();
+    const vis = hide.map(o => o.visible), old = r.getRenderTarget(); hide.forEach(o => { o.visible = false; }); r.setRenderTarget(this.rt); r.clear(); r.render(scene, v); r.setRenderTarget(old); hide.forEach((o, i) => { o.visible = vis[i]; });
+  }
+}

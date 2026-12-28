@@ -4,17 +4,17 @@ import { World, TABLE, BINS, sortPos } from './world.js';
 import { UI, $, nf, cr, itemName } from './ui.js';
 import * as snd from './audio.js';
 import { SCENES, ACTIONS, labTick } from './lab.js';
-import { G, CELL, U, RACK_U, RACK_BASE, RACK_H, ITEMS, CABLE, CABLE_COST } from './data.js';
+import { VERSION, G, CELL, U, RACK_U, RACK_BASE, RACK_H, ITEMS, CABLE, CABLE_COST } from './data.js';
 
 const KEY = 'datapunk.save', BACK = 'datapunk.backup', OKEY = 'datapunk.opts', V = (x, y, z) => new THREE.Vector3(x, y, z);
 const read = k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
-const opts = { sens: 1, fov: 72, all: 1, sfx: .6, music: .3, rain: .3, hum: .25, quality: 1, fx: 1, hud: 1, inv: 0, bob: 1, ...read(OKEY) };
+const opts = { sens: 1, fov: 72, all: 1, sfx: .6, music: .3, rain: .3, hum: .25, quality: 1, refl: 1, fx: 1, hud: 1, inv: 0, bob: 1, ...read(OKEY) };
 let saved = read(KEY), game; try { game = new Game(saved?.v ? saved : undefined); } catch (e) { console.error('Spielstand defekt, Kopie liegt unter datapunk.broken', e); localStorage.setItem('datapunk.broken', localStorage.getItem(KEY)); saved = null; game = new Game(); }
 await Promise.all([500, 700].map(w => document.fonts.load(`${w} 20px "Chakra Petch"`))).catch(() => {});
 const world = new World($('c'), game), cam = world.cam;
 const pl = { p: V(3.6, 1.66, 4.6), yaw: 0, pitch: -.06, bob: 0 }, keys = {}; let playing = false, noSave = false, marked = null;
 const save = () => { if (!noSave) localStorage.setItem(KEY, JSON.stringify(game.s, (k, v) => k === 'q' ? undefined : v)); };
-const applyOpts = () => { cam.fov = opts.fov; world.quality = opts.quality; world.resize(); for (const k of ['all', 'sfx', 'music', 'rain', 'hum']) snd.setVol(k, opts[k]); document.documentElement.style.setProperty('--hs', opts.hud); world.grade.enabled = !!opts.fx; };
+const applyOpts = () => { cam.fov = opts.fov; world.quality = opts.quality; world.refl = opts.refl; world.resize(); for (const k of ['all', 'sfx', 'music', 'rain', 'hum']) snd.setVol(k, opts[k]); document.documentElement.style.setProperty('--hs', opts.hud); world.grade.enabled = !!opts.fx; };
 
 const labReset = () => { cancel(); heldSort = world.heldSort = null; pl.p.set(3.6, 1.66, 4.6); pl.yaw = 0; world.syncAll(); sel = 'hand'; drawHot(); ui.fresh(); save(); };
 const ui = new UI(game, { opts, canBack: () => !!game.s.lab?.scene && !!read(BACK), lab(a, k) { game.s.lab ||= {};
@@ -116,6 +116,10 @@ function dismantle(full) {
   if (aim.dev) game.unmount(aim.dev); else if (aim.e) game.removeEnt(aim.e); else return false; S('unplug'); S('mount'); save(); return true;
 }
 
+// X antippen: Möbel in die Hand nehmen und woanders hinstellen. X halten legt sie ins Gepäck.
+const canPick = () => aim.reach && aim.e?.kind === 'deko' && !cab && !moving && heldSort == null;
+function pickup() { const e = aim.e, r = e.rot; game.removeEnt(e); select(e.item); rot = r; S('unplug'); drawHot(); save(); }
+
 // F: Gerät im Rack greifen, F oder Klick setzt es ab. Besetzter Platz heißt tauschen.
 function moveTarget() { if (!moving || !aim.reach || aim.kind !== 'rack' || !aim.front) return null; const d = moving, e = aim.e, u = info(d.item).u, o = aim.dev, s = o ? o.slot : Math.max(0, Math.min(RACK_U - u, aim.slot - aim.slot % 2)); return { e, slot: s, o: o === d ? null : o, self: o === d, ok: o === d || (o ? info(o.item).u === u : game.slotFree(e, s, u)), ghost: { ...devBox(e, s, u), ok: true } }; }
 function grab() {
@@ -160,7 +164,7 @@ function tip() {
 }
 const sellHint = k => { const q = sellTarget(); return q?.v ? k('V halten', 'Verkaufen +' + cr(q.v)) : ''; };
 function keysHint() { const k = (a, b) => `<span><kbd>${a}</kbd>${b}</span>`; if (moving) return k('Klick', moveTarget()?.o ? 'Tauschen' : 'Absetzen') + k('Rechtsklick', 'Abbrechen'); if (cab) return k('Klick', 'Punkt setzen') + k('R', 'Weg wechseln') + k('C', 'Farbe') + k('Shift', 'ohne Magnet') + k('Rechtsklick', 'zurück'); if (heldSort != null || game.s.sort && aim.kind === 'table') return k('Klick', heldSort != null ? 'in die passende Kiste' : 'Teil greifen'); if (sel !== 'hand') { const t = info(sel); return (sel === 'rack' || t.kind === 'chiller' || t.kind === 'gen' || t.kind === 'deko' ? k('R', 'Drehen') : '') + k('Klick', t.part ? 'in Server einbauen' : t.u ? 'ins Rack schieben' : t.cat === 'job' || sel === 'scrap' ? 'am Sortiertisch ausleeren' : 'Aufstellen') + sellHint(k) + k('Q', 'Hand'); }
-  if (aim.cable) return k('X', 'Kabel entfernen') + k('C', 'Umfärben'); if (aim.dev && aim.reach) return (isServer(aim.dev) ? k('Maus halten', 'Daten ernten') : '') + k('F', 'Verschieben') + k('X halten', 'Ausbauen') + sellHint(k); if (aim.e && aim.reach) return (aim.kind === 'gen' && info(aim.e.item).care ? k('Maus halten', info(aim.e.item).care) : '') + k('X halten', 'Komplett abbauen') + sellHint(k); if (aim.kind === 'cmd' && aim.reach) return k('Klick', 'Kommandozentrale steuern') + k('Tab', 'Tablet'); return k('Tab', 'Tablet') + k('Mausrad', 'Gepäck') + k('Rechtsklick', 'Zoom'); }
+  if (aim.cable) return k('X', 'Kabel entfernen') + k('C', 'Umfärben'); if (aim.dev && aim.reach) return (isServer(aim.dev) ? k('Maus halten', 'Daten ernten') : '') + k('F', 'Verschieben') + k('X halten', 'Ausbauen') + sellHint(k); if (aim.e && aim.reach) return (aim.kind === 'gen' && info(aim.e.item).care ? k('Maus halten', info(aim.e.item).care) : '') + (canPick() ? k('X', 'Umstellen') + k('X halten', 'Einpacken') : k('X halten', 'Komplett abbauen')) + sellHint(k); if (aim.kind === 'cmd' && aim.reach) return k('Klick', 'Kommandozentrale steuern') + k('Tab', 'Tablet'); return k('Tab', 'Tablet') + k('Mausrad', 'Gepäck') + k('Rechtsklick', 'Zoom'); }
 function waypoint() { // Wo spielt die aktuelle Quest?
   const s = game.s, q = game.quest, m = q.m, r = s.ents.filter(e => e.kind === 'rack'), mid = (e, y) => { const [x, z] = centerOf(e); return V(x * G, y, z * G); }, near = L => L.sort((a, b) => a.distanceTo(pl.p) - b.distanceTo(pl.p))[0] || null, gen = () => near(game.gens.map(e => mid(e, info(e.item).h + .3))), upl = V(4.2, 2.1, .15);
   if (marked) { const x = game.dev.get(marked)?.e || game.ent.get(marked); if (!x || aim.reach && aim.e === x) marked = null; else return mid(x, x.kind === 'rack' ? 2.55 : info(x.item).h + .3); } // aus der Kommandozentrale gesucht
@@ -199,7 +203,7 @@ addEventListener('keydown', e => {
   if (e.code === 'KeyF') { aim = look(); grab(); }
   if (e.code === 'KeyX') { moving = null; xT = 0; keys.xDone = dismantle(false); }
 });
-addEventListener('keyup', e => { keys[e.code] = false; if (e.code === 'Escape' && escArmed) { escArmed = false; if (ui.isOpen) closeTerm(); else if (paused) resume(); else if (playing) pause(); } }); addEventListener('blur', () => { for (const k in keys) keys[k] = false; down = false; }); addEventListener('resize', () => world.resize()); addEventListener('beforeunload', save); document.addEventListener('visibilitychange', () => { if (document.hidden) save(); snd.mute(document.hidden); });
+addEventListener('keyup', e => { if (e.code === 'KeyX' && playing && keys.KeyX && !keys.xDone && canPick()) pickup(); keys[e.code] = false; if (e.code === 'Escape' && escArmed) { escArmed = false; if (ui.isOpen) closeTerm(); else if (paused) resume(); else if (playing) pause(); } }); addEventListener('blur', () => { for (const k in keys) keys[k] = false; down = false; }); addEventListener('resize', () => world.resize()); addEventListener('beforeunload', save); document.addEventListener('visibilitychange', () => { if (document.hidden) save(); snd.mute(document.hidden); });
 
 // ---------- Hauptschleife ----------
 function blocked(x, z) { const r = .22, W = game.room.w * .6, D = game.room.d * .6; if (x < r || z < r || x > W - r || z > D - r) return true; const hit = b => x > b[0] - r && x < b[3] + r && z > b[2] - r && z < b[5] + r; return STATIC.some(s => hit(s.b)) || game.s.ents.some(e => e.kind !== 'tray' && hit(entBox(e))); }
@@ -227,8 +231,8 @@ function frame(now) {
     const sq = keys.KeyV ? sellTarget() : null; if (sq?.no) { ui.toast(sq.no, 'bad'); S('bad'); keys.KeyV = false; } else if (sq && !keys.vDone && (vId === null || vId === sq.id)) { vId = sq.id; if ((vT += dt / sq.t) >= 1) { sellNow(sq); vT = 0; if (sel === 'hand') keys.vDone = true; } } else { vT = 0; if (!keys.KeyV) { vId = null; keys.vDone = false; } }
     document.querySelector('#cross circle').style.strokeDashoffset = 113 * (1 - Math.min(1, hold || xT || vT));
     if ((hudT -= dt) <= 0) { hudT = .1; $('tip').innerHTML = tip(); const k = keysHint(); if (k !== frame.k) $('keys').innerHTML = frame.k = k; if ((frame.n = (frame.n || 0) + 1) % 3 === 0) { ui.hud(); world.wayP = waypoint(); snd.hum(game.gens.filter(e => e.on && e.load).length * .18 + onCount() * .05); } }
-  } else { if (ui.isOpen && (hudT -= dt) <= 0) { hudT = .5; ui.live(); } if (!ui.isOpen && !saved && !frame.played) { cam.position.set(5.9 + Math.sin(T * .12) * .3, 1.6, 5.1); cam.rotation.set(-.03, 1.32 + Math.sin(T * .1) * .06, 0); } }
+  } else { if (ui.isOpen && (hudT -= dt) <= 0) { hudT = .5; ui.live(); } if (!ui.isOpen && !saved && !frame.played) { cam.position.set(4.3 + Math.sin(T * .12) * .3, 1.6, 3.7); cam.rotation.set(.02, 1.5 + Math.sin(T * .1) * .1, 0); } }
   ui.roll(dt); if (playing) frame.played = true; if (!ui.isOpen || ui.cmd) world.update(dt, T); // das Tablet deckt alles ab, hinter der Zentrale sieht man das Licht
 }
-$('help').innerHTML = [['W A S D', 'Laufen, Shift rennt'], ['Maus', 'Umsehen, Klick benutzt, Rechtsklick zoomt'], ['Halten', 'Über Server streichen und Daten ernten'], ['Mausrad', 'Gepäck durchschalten, Q leert die Hand'], ['Tab', 'Tablet: kaufen, Aufträge, Ausbau'], ['R / C / X', 'Drehen, Kabelfarbe, Abbauen'], ['F', 'Gerät im Rack verschieben oder tauschen'], ['V halten', 'Teil verkaufen für 60 %'], ['T', 'Testmenü'], ['Esc', 'Pause öffnen und schließen, Tablet schließen']].map(([a, b]) => `<dt><kbd>${a}</kbd></dt><dd>${b}</dd>`).join('');
-move(0); applyOpts(); drawHot(); ui.hud(); ui.roll(.01); if (game.migrated) ui.say('<b>Neu: eigener Strom</b>Der Wandkasten ist weg. Stromquellen und Lieferungen liegen im Gepäck.', 'lvl', 9000); $('go').textContent = saved ? 'Weiterspielen' : 'Spiel starten'; window.datapunk = { game, world, pl, get aim() { return aim; }, get cab() { return cab; } }; requestAnimationFrame(frame);
+$('help').innerHTML = [['W A S D', 'Laufen, Shift rennt'], ['Maus', 'Umsehen, Klick benutzt, Rechtsklick zoomt'], ['Halten', 'Über Server streichen und Daten ernten'], ['Mausrad', 'Gepäck durchschalten, Q leert die Hand'], ['Tab', 'Tablet: kaufen, Aufträge, Ausbau'], ['R / C / X', 'Drehen, Kabelfarbe, Abbauen'], ['X antippen', 'Möbel umstellen'], ['F', 'Gerät im Rack verschieben oder tauschen'], ['V halten', 'Teil verkaufen für 60 %'], ['T', 'Testmenü'], ['Esc', 'Pause öffnen und schließen, Tablet schließen']].map(([a, b]) => `<dt><kbd>${a}</kbd></dt><dd>${b}</dd>`).join('');
+$('ver').textContent = 'Version ' + VERSION; move(0); applyOpts(); drawHot(); ui.hud(); ui.roll(.01); if (game.migrated) ui.say('<b>Neu: eigener Strom</b>Der Wandkasten ist weg. Stromquellen und Lieferungen liegen im Gepäck.', 'lvl', 9000); $('go').textContent = saved ? 'Weiterspielen' : 'Spiel starten'; window.datapunk = { game, world, pl, get aim() { return aim; }, get cab() { return cab; } }; requestAnimationFrame(frame);

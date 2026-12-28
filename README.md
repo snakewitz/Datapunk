@@ -19,6 +19,8 @@ Dann `http://localhost:8080` öffnen.
 | `src/quests.js` | Die Questreihe mit Zielen und Belohnungen |
 | `src/lab.js` | Testlabor: Szenen, Ereignisse und Schalter, Taste T im Spiel |
 | `src/world.js` | 3D-Welt (Three.js) |
+| `src/city.js` | Stadt vor dem Fenster: Hochhäuser, Werbung, Verkehr, Kanal, Regen |
+| `src/light.js` | Lampenkegel und Spiegelboden |
 | `src/main.js` | Steuerung, Zielen, Hauptschleife |
 | `src/ui.js` | Tablet, Kommandozentrale und Anzeigen |
 | `src/audio.js` | Live erzeugte Klänge |
