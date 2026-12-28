@@ -46,7 +46,7 @@ export const ACTIONS = {
 function free(g, which, L) { const s = g.s; if (!L[s[which] + 1]) return 'Schon voll ausgebaut.'; const keep = [s.credits, s.level]; s.credits = 1e12; s.level = 99; g.buyInfra(which); const back = s.credits - 1e12 + L[s[which]].cost; [s.credits, s.level] = keep; s.credits += back; return true; } // Kabelerstattung bleibt
 // Wetter bleibt, bis man es wieder ändert. Regler: Name, Beschriftung, Standard, Höchstwert
 export const WEATHER = [['wx0', 'auto', 'Wechselt von selbst'], ['wx1', 'regen', 'Regen'], ['wx2', 'gewitter', 'Gewitter'], ['wx5', 'nieseln', 'Nieseln'], ['wx3', 'nebel', 'Nebel'], ['wx4', 'klar', 'Klare Nacht']];
-export const LOOKS = [['fog', 'Nebel in der Stadt', 1, 2], ['rain', 'Regenmenge', 1, 2], ['mist', 'Bodennebel im Raum', 0, 1], ['haze', 'Dunst unter den Lampen', 1, 2.5], ['dust', 'Staub in der Luft', 1, 3]];
+export const LOOKS = [['fog', 'Nebel in der Stadt', .98, 2], ['rain', 'Regenmenge', .78, 2], ['mist', 'Bodennebel im Raum', 0, 1], ['haze', 'Dunst unter den Lampen', .97, 2.5], ['dust', 'Staub in der Luft', .69, 3]];
 export const SWITCHES = { rich: 'Geld geht nie aus', power: 'Strom wird nie leer', calm: 'Keine zufälligen Störungen', fps: 'Bilder pro Sekunde anzeigen' };
 export function labTick(g) { const o = g.s.lab ||= {}; if (o.rich) g.s.credits = Math.max(g.s.credits, 1e9); if (o.power) for (const e of gens(g)) { e.charge = 1; e.trip = false; e.over = 0; } if (o.calm) g.s.nextEvent = 999; }
 export const questList = QUESTS.map((q, i) => [i, q.t]);

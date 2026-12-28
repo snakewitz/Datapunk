@@ -1,56 +1,57 @@
 // Grafiktest: alle Regler mit Standardwert und Grenzen, dazu die Eingriffe in die Shader. Das Aussehen mit Standardwerten ist das normale Spiel.
 import * as THREE from 'three';
 import { VERSION } from './data.js';
+import { LOOKS } from './lab.js';
 
 // [Kürzel, Name, Standard, von, bis, Wert für „aus“, Erklärung]. lab: liegt wie im Testmenü im Spielstand
 export const GFX = {
   Blendung: [
-    ['bloom', 'Lichthof', .5, 0, 2, 0, 'Der Schein rund um helle Stellen'],
+    ['bloom', 'Lichthof', .14, 0, 2, 0, 'Der Schein rund um helle Stellen'],
     ['bloomR', 'Lichthof, Weite', 0, 0, 1, 0, 'Wie weit der Schein ausläuft'],
-    ['bloomT', 'Lichthof, ab Helligkeit', 1, 0, 4, 4, 'Höher heißt: nur noch das Hellste strahlt'],
+    ['bloomT', 'Lichthof, ab Helligkeit', .96, 0, 4, 4, 'Höher heißt: nur noch das Hellste strahlt'],
     ['glow', 'Leuchtkraft', 1, 0, 2, 0, 'Neon, Anzeigen, Lämpchen und Kabel'],
-    ['sign', 'Schriftzug an der Wand', 1, 0, 2, 0, 'Dein gelber Firmenname'],
+    ['sign', 'Schriftzug an der Wand', 1.01, 0, 2, 0, 'Dein gelber Firmenname'],
     ['cap', 'Obergrenze für Helles', 12, .6, 12, .6, 'Kleiner heißt: nichts wird heller als dieser Wert'],
     ['high', 'Helle Stellen dämpfen', 0, 0, 1, 0, 'Nimmt nur dem Hellen die Spitze'],
-    ['flash', 'Blitze bei Gewitter', 1, 0, 1.5, 0, 'Wie hell ein Blitz den Raum trifft'],
+    ['flash', 'Blitze bei Gewitter', .72, 0, 1.5, 0, 'Wie hell ein Blitz den Raum trifft'],
   ],
   Spiegelung: [
-    ['mir', 'Bodenspiegelung', 1, 0, 2, 0, 'Das Spiegelbild auf den nassen Platten'],
-    ['mirTop', 'Spiegelung von oben', .16, 0, .6, 0, 'Wenn du steil nach unten schaust'],
-    ['mirBlur', 'Spiegelung, Unschärfe', 0, -1, 3, 3, 'Höher heißt: weicher und verschwommener'],
-    ['floorG', 'Neonschein am Boden', 1, 0, 4, 0, 'Farbige Flecken vor den Wänden'],
-    ['env', 'Spiegelung in Metall', 1, 0, 2, 0, 'Raum und Stadt im Lack und im Metall'],
-    ['spec', 'Glanzlichter', 1, 0, 2, 0, 'Helle Punkte, wo Lampen sich spiegeln'],
-    ['rough', 'Oberflächen matter', 0, -.3, .6, .6, 'Höher heißt: stumpfer, tiefer heißt: polierter'],
-    ['bump', 'Oberflächenstruktur', 1, 0, 2, 0, 'Kratzer, Riffeln und feine Unebenheiten'],
+    ['mir', 'Bodenspiegelung', .99, 0, 2, 0, 'Das Spiegelbild auf den nassen Platten'],
+    ['mirTop', 'Spiegelung von oben', .15, 0, .6, 0, 'Wenn du steil nach unten schaust'],
+    ['mirBlur', 'Spiegelung, Unschärfe', -.51, -1, 3, 3, 'Höher heißt: weicher und verschwommener'],
+    ['floorG', 'Neonschein am Boden', .29, 0, 4, 0, 'Farbige Flecken vor den Wänden'],
+    ['env', 'Spiegelung in Metall', .67, 0, 2, 0, 'Raum und Stadt im Lack und im Metall'],
+    ['spec', 'Glanzlichter', .43, 0, 2, 0, 'Helle Punkte, wo Lampen sich spiegeln'],
+    ['rough', 'Oberflächen matter', .02, -.3, .6, .6, 'Höher heißt: stumpfer, tiefer heißt: polierter'],
+    ['bump', 'Oberflächenstruktur', 1.19, 0, 2, 0, 'Kratzer, Riffeln und feine Unebenheiten'],
   ],
   Raumlicht: [
     ['sun', 'Deckenlampen', 1, 0, 2.5, 0, 'Das warme Licht von oben'],
-    ['hemi', 'Grundlicht', 1, 0, 3, 0, 'Gleichmäßige Aufhellung überall'],
-    ['envI', 'Umgebungslicht', 1, 0, 3, 0, 'Farbiges Licht, das Wände und Stadt zurückwerfen'],
-    ['neonL', 'Neonlicht im Raum', 1, 0, 3, 0, 'Farbiges Licht auf Wänden und Racks'],
-    ['winL', 'Neonlicht am Fenster', 1, 0, 3, 0, 'Der farbige Schein beim Fenster'],
-    ['cityL', 'Stadtlicht durchs Fenster', 1, 0, 3, 0, 'Wandert mit den Werbewänden'],
-    ['cone', 'Sichtbare Lampenkegel', 1, 0, 3, 0, 'Die hellen Kegel unter den Lampen'],
-    ['beam', 'Lichtstrahlen am Fenster', 1, 0, 4, 0, 'Schräge Strahlen im Raum'],
+    ['hemi', 'Grundlicht', 1.5, 0, 3, 0, 'Gleichmäßige Aufhellung überall'],
+    ['envI', 'Umgebungslicht', 1.14, 0, 3, 0, 'Farbiges Licht, das Wände und Stadt zurückwerfen'],
+    ['neonL', 'Neonlicht im Raum', 0, 0, 3, 0, 'Farbiges Licht auf Wänden und Racks'],
+    ['winL', 'Neonlicht am Fenster', .23, 0, 3, 0, 'Der farbige Schein beim Fenster'],
+    ['cityL', 'Stadtlicht durchs Fenster', .9, 0, 3, 0, 'Wandert mit den Werbewänden'],
+    ['cone', 'Sichtbare Lampenkegel', .85, 0, 3, 0, 'Die hellen Kegel unter den Lampen'],
+    ['beam', 'Lichtstrahlen am Fenster', .9, 0, 4, 0, 'Schräge Strahlen im Raum'],
     ['shD', 'Schattentiefe', 1, 0, 1, 0, 'Wie dunkel Schatten werden'],
-    ['shS', 'Schatten weicher', 1, 0, 5, 0, 'Höher heißt: weichere Kanten'],
+    ['shS', 'Schatten weicher', 0, 0, 5, 0, 'Höher heißt: weichere Kanten'],
   ],
   Bild: [
-    ['exp', 'Belichtung', 1.2, .3, 2.5, 1.2, 'Gesamte Helligkeit wie an einer Kamera'],
-    ['con', 'Kontrast', 1, .6, 1.6, 1, 'Abstand zwischen Hell und Dunkel'],
+    ['exp', 'Belichtung', 1.31, .3, 2.5, 1.31, 'Gesamte Helligkeit wie an einer Kamera'],
+    ['con', 'Kontrast', 1.31, .6, 1.6, 1, 'Abstand zwischen Hell und Dunkel'],
     ['lift', 'Dunkles aufhellen', 0, 0, .3, 0, 'Zeigt mehr in den Schatten'],
-    ['sat', 'Farbkraft', 1.18, 0, 2, 0, 'Null ist schwarzweiß'],
+    ['sat', 'Farbkraft', 1.72, 0, 2, 0, 'Null ist schwarzweiß'],
     ['warm', 'Farbstimmung', 0, -1, 1, 0, 'Links kühl, rechts warm'],
-    ['vig', 'Dunkler Rand', .85, 0, 2.5, 0, 'Abdunklung zu den Ecken hin'],
-    ['ca', 'Farbsaum', 1, 0, 5, 0, 'Bunte Kanten am Bildrand'],
-    ['grain', 'Filmkorn', 1, 0, 5, 0, 'Feines Rauschen über dem Bild'],
-    ['sharp', 'Schärfe', 0, 0, 1, 0, 'Betont feine Kanten'],
-    ['res', 'Auflösung', 1, .5, 2, 1, 'Höher ist feiner, kostet aber Leistung'],
+    ['vig', 'Dunkler Rand', .76, 0, 2.5, 0, 'Abdunklung zu den Ecken hin'],
+    ['ca', 'Farbsaum', .59, 0, 5, 0, 'Bunte Kanten am Bildrand'],
+    ['grain', 'Filmkorn', .82, 0, 5, 0, 'Feines Rauschen über dem Bild'],
+    ['sharp', 'Schärfe', .07, 0, 1, 0, 'Betont feine Kanten'],
+    ['res', 'Auflösung', 1.16, .5, 2, 1, 'Höher ist feiner, kostet aber Leistung'],
   ],
   Stadt: [
-    ['city', 'Stadt, Helligkeit', 1, .1, 2, .1, 'Alles vor dem Fenster'],
-    ['cityS', 'Stadt, Farbkraft', 1, 0, 2, 0, 'Null ist schwarzweiß'],
+    ['city', 'Stadt, Helligkeit', .99, .1, 2, .1, 'Alles vor dem Fenster'],
+    ['cityS', 'Stadt, Farbkraft', 1.3, 0, 2, 0, 'Null ist schwarzweiß'],
     ['glass', 'Tropfen am Fenster', 1, 0, 1, 0, 'Regentropfen und Schlieren am Glas'],
     ['fog', 'Nebel in der Stadt', 1, 0, 2, 0, 'Dunst zwischen den Häusern', 'lab'],
     ['rain', 'Regenmenge', 1, 0, 2, 0, 'Fallender Regen draußen', 'lab'],
@@ -60,19 +61,21 @@ export const GFX = {
   ],
 };
 export const TONES = { aces: ['Film', THREE.ACESFilmicToneMapping], agx: ['Sanft', THREE.AgXToneMapping], neutral: ['Neutral', THREE.NeutralToneMapping], rein: ['Flach', THREE.ReinhardToneMapping] };
+for (const o of Object.values(GFX).flat()) if (o[7] === 'lab') o[2] = LOOKS.find(l => l[0] === o[0])[2]; // Standard steht im Testmenü
 export const ALL = Object.values(GFX).flat(), OPT = Object.fromEntries(ALL.map(o => [o[0], { n: o[1], d: o[2], min: o[3], max: o[4], off: o[5], lab: o[7] === 'lab' }]));
 export const GDEF = { ...Object.fromEntries(ALL.map(o => [o[0], o[2]])), tone: 'aces' };
-export const LOOKS_G = { // Startpunkte zum Weiterdrehen
-  Original: {}, Matt: { mir: .35, mirTop: .05, mirBlur: 1, spec: .45, env: .6, rough: .15, floorG: .4 }, Sanft: { bloom: .2, glow: .75, sign: .65, cap: 4, high: .5, cone: .5, beam: .4, flash: .4 },
-  Klar: { bloom: .15, ca: 0, grain: 0, vig: .3, sharp: .4, haze: .3, dust: .4 }, Kino: { con: 1.12, vig: 1.3, grain: 1.7, sat: 1.05, warm: .15, exp: 1.12, haze: 1.5 },
+export const LOOKS_G = { // Startpunkte zum Weiterdrehen, Früher ist der Standard bis Version 2.9
+  Original: {}, Matt: { mir: .35, mirTop: .05, mirBlur: 1, spec: .2, env: .4, rough: .15, floorG: .1 }, Sanft: { bloom: .05, glow: .75, sign: .65, cap: 4, high: .5, cone: .5, beam: .4, flash: .4 },
+  Klar: { bloom: .05, ca: 0, grain: 0, vig: .3, sharp: .4, haze: .3, dust: .4 }, Kino: { con: 1.45, vig: 1.3, grain: 1.7, sat: 1.5, warm: .15, exp: 1.25, haze: 1.5 },
+  Früher: { mirTop: .16, mirBlur: 0, floorG: 1, grain: 1, bloom: .5, bloomT: 1, sign: 1, flash: 1, mir: 1, env: 1, spec: 1, rough: 0, bump: 1, hemi: 1, envI: 1, neonL: 1, winL: 1, cityL: 1, cone: 1, beam: 1, shS: 1, exp: 1.2, con: 1, sat: 1.18, vig: .85, ca: 1, sharp: 0, res: 1, city: 1, cityS: 1, fog: 1, rain: 1, haze: 1, dust: 1 },
 };
 // Hauptregler: einer je Gruppe, von -100 bis 100, 0 ist Standard. Jeder Wert läuft von seinem Standard zum linken oder rechten Ziel.
 export const MIX = {
   Blendung: ['kaum', 'stark', 'Wie sehr Neon, Anzeigen und Lampen strahlen', { bloom: [0, 1], bloomR: [0, .3], glow: [.7, 1.5], sign: [.45, 1.6], cap: [1, 12], high: [.6, 0], flash: [.2, 1.5] }],
-  Spiegelung: ['matt', 'spiegelnd', 'Boden, Metall und Glanzlichter', { mir: [0, 1.8], mirTop: [0, .45], mirBlur: [1.5, -.8], floorG: [0, 2], env: [.35, 1.7], spec: [.1, 1.6], rough: [.35, -.2] }],
-  Raumlicht: ['dunkler', 'heller', 'Lampen, Neonlicht und Licht von draußen', { sun: [.45, 1.8], hemi: [.45, 2.2], envI: [.5, 2], neonL: [.45, 2], winL: [.4, 2], cityL: [.4, 2], cone: [.2, 1.6], beam: [0, 2] }],
-  Bild: ['schlicht', 'filmisch', 'Kontrast, Farben, dunkler Rand und Filmkorn', { con: [.92, 1.25], sat: [.95, 1.45], vig: [0, 1.6], ca: [0, 2.5], grain: [0, 3] }],
-  Stadt: ['ruhig', 'lebendig', 'Die Stadt vor dem Fenster, Regen und Luft', { city: [.35, 1.6], cityS: [.55, 1.5], glass: [.15, 1], fog: [.4, 1.6], rain: [.1, 1.8], mist: [0, .5], haze: [.3, 1.8], dust: [.2, 2] }],
+  Spiegelung: ['matt', 'spiegelnd', 'Boden, Metall und Glanzlichter', { mir: [0, 1.8], mirTop: [0, .45], mirBlur: [1.5, -1], floorG: [0, 1.2], env: [.2, 1.5], spec: [.05, 1.4], rough: [.35, -.2] }],
+  Raumlicht: ['dunkler', 'heller', 'Lampen, Neonlicht und Licht von draußen', { sun: [.45, 1.8], hemi: [.65, 2.8], envI: [.55, 2.2], neonL: [0, 1], winL: [0, 1.2], cityL: [.35, 2], cone: [.2, 1.6], beam: [0, 2] }],
+  Bild: ['schlicht', 'filmisch', 'Kontrast, Farben, dunkler Rand und Filmkorn', { con: [1, 1.55], sat: [1.1, 2], vig: [0, 1.6], ca: [0, 2.5], grain: [0, 3] }],
+  Stadt: ['ruhig', 'lebendig', 'Die Stadt vor dem Fenster, Regen und Luft', { city: [.35, 1.6], cityS: [.6, 1.8], glass: [.15, 1], fog: [.4, 1.6], rain: [.1, 1.8], mist: [0, .5], haze: [.3, 1.8], dust: [.2, 2] }],
 };
 const GKEY = 'datapunk.gfx', num = v => +(+v).toFixed(3);
 export const clean = o => { const r = {}; for (const k in o || {}) if (k === 'tone' ? TONES[o[k]] && o[k] !== 'aces' : OPT[k] && Number.isFinite(+o[k])) { const v = k === 'tone' ? o[k] : num(Math.max(OPT[k].min, Math.min(OPT[k].max, +o[k]))); if (v !== GDEF[k]) r[k] = v; } return r; }; // nur gültige, geänderte Werte
