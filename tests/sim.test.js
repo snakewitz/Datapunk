@@ -162,3 +162,7 @@ test('Graffiti: drei Motive zur Wahl, Bonus nach Rang, Galerie zählt einmal, Bi
 test('Kabelserie: steigt mit jedem Drei-Sterne-Kabel, reißt bei schlechtem, wieder verlegte zahlen nichts', () => {
   const g = new Game(SCENES.klein[2]()); g.s.credits = 0; const good = { q: { stars: 3 } }; let c0 = g.s.cores, last = 0; for (let i = 1; i <= 5; i++) { const r = g.neat(good, true); assert.equal(r.n, i); assert.ok(r.v > last); last = r.v; } assert.equal(g.s.cores, c0 + 1); const cr = g.s.credits; assert.equal(g.neat(good, false).v, undefined); assert.equal(g.s.credits, cr); assert.equal(g.neat({ q: { stars: 1 } }, true).lost, 6); assert.equal(g.s.run, 0);
 });
+test('Endgegner: Leiter steigt nur bei Sieg, Lohn wächst, Sperrzeit, Erlös bleibt nach dem Umzug', () => {
+  const g = new Game(SCENES.klein[2]()); g.s.level = 4; g.s.stats.harvests = 20; g.update(0); let call = null; g.on('boss', b => call = b); g.bossTick(); assert.equal(call.n, 'Der Eintreiber'); const m0 = g.mult, l = g.bossEnd(false, 'C'); assert.ok(!l.win); assert.equal(g.rung(), 0); assert.ok(g.bossWait() > 0); g.s.stats.time += 100; assert.equal(g.bossWait(), 0); const w = g.bossEnd(true, 'S', 2); assert.ok(w.win && w.v > l.v); assert.equal(g.rung(), 1); assert.equal(g.s.inv.crate, 1); assert.ok(Math.abs(g.mult / m0 - 1.02) < 1e-9); assert.notEqual(g.boss().n, 'Der Eintreiber');
+  g.s.boss = 13; assert.equal(g.boss().lap, 2); assert.ok(g.boss().hp <= 24 && g.boss().sp <= 1.9); g.s.level = 9; g.s.runEarned = 5e6; assert.ok(g.relocate('hafen')); assert.equal(g.rung(), 13);
+});

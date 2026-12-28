@@ -3,6 +3,8 @@ import { ITEMS } from './data.js';
 import { ALBUM } from './stickers.js';
 import { HUNT, RARE } from './bounty.js';
 import { TOWN } from './sectors.js';
+import { DUEL, BOSSB } from './boss.js';
+export { BOSSB };
 import { WALLART, SPRAYB } from './graffiti.js';
 export { SPRAYB };
 export { RARE };
@@ -20,7 +22,7 @@ export const DRONES = {
   boost: { name: 'Kernverstärker', max: Infinity, cost: n => 4 + 2 * n, desc: 'Jede Stufe gibt für immer +3 % auf alle Datenerlöse. Ohne Obergrenze.', stat: n => `+${n * 3} % Erlös` },
 };
 export const GROW = {
-  ...ALBUM, ...HUNT, ...TOWN, ...WALLART,
+  ...ALBUM, ...HUNT, ...TOWN, ...WALLART, ...DUEL,
   grow() { const s = this.s; s.cores ??= 0; s.skill ||= {}; s.drone ||= {}; s.rep ||= {}; s.ghostT ??= 160; s.courT ??= 280; s.stick ||= {}; s.hunt ||= []; s.done ||= {}; s.gal ||= {}; s.arts ||= []; s.peakC ??= s.cables.length; },
   skill(k) { return this.s.skill[k]?.l || 0; },
   skillNeed(k, l = this.skill(k)) { return Math.round(SKILLS[k].base * 1.24 ** l); },
@@ -62,6 +64,7 @@ export const GROW = {
   },
   // Datensturm: eine Weile laufen die Puffer doppelt so schnell voll und jede Ernte zählt doppelt
   stormTick(dt) {
+    this.bossTick();
     const s = this.s; if (s.food > 0) s.food = Math.max(0, s.food - dt); if (this.storm > 0) { if ((this.storm -= dt) <= 0) { this.storm = 0; this.emit('stormend', { v: this.stormV }); } return; }
     if (this.busy || this.ghostOn || this.courierOn || s.stats.harvests < 25 || !(this.rate > 0)) return; s.stormT = (s.stormT ?? 300) - dt * this.mod('luck'); if (s.stormT <= 0) this.startStorm();
   },

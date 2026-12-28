@@ -10,6 +10,7 @@ import { City } from './city.js';
 import { Street } from './street.js';
 import { Life } from './life.js';
 import { patchLamps, FloorMirror, groundMist } from './light.js';
+import { bossModel } from './bossgame.js';
 import { draw as drawArt, GLOW } from './graffiti.js';
 import { Kit, KITS, kitMat, SOCK, PART, LAY, bev, cableGeo, bridgeKit, tieKit, rankPlate, jacket, device, rackGeo, trayGeo, benchGeo, junk, crystal, genKit, chillerKit, skin, proj } from './gear.js';
 import { info, isServer, baseId, centerOf, DIRS, PANEL } from './sim.js';
@@ -230,7 +231,7 @@ export class World {
   thumb(k) { if (!this.thumbs[k]) { const c = document.createElement('canvas'); c.width = 300; c.height = 220; c.getContext('2d').putImageData(this.photo(k, 0), 0, 0); this.thumbs[k] = c.toDataURL(); } return this.thumbs[k]; }
   photo(k, yaw) {
     const W = 300, H = 220, P = this.studioS ||= new Map(); let q = P.get(k);
-    if (!q) { const it = info(k), sc = new THREE.Scene(), cam = new THREE.PerspectiveCamera(28, W / H, .01, 20); sc.environment = this.studio; sc.environmentIntensity = 1.6;
+    if (!q) { const it = info(k) || {}, sc = new THREE.Scene(), cam = new THREE.PerspectiveCamera(28, W / H, .01, 20); sc.environment = this.studio; sc.environmentIntensity = 1.6;
     let o; if (k === 'rack' || k === 'tray' || it.kind === 'chiller' || it.kind === 'deko' || it.kind === 'gen') { o = this.entGroup({ id: -1, kind: it.kind || k, item: k, cx: 0, cz: 0, rot: 0, devs: [] }).g; o.position.set(0, 0, 0); o.traverse(m => { if (m.userData.ao) m.visible = false; }); if (k === 'tray') o.rotation.x = .7; } else o = this.itemMesh(k);
     const hold = new THREE.Group(); hold.add(o); sc.add(hold); const flat = it.part; if (flat) { o.rotation.x = .75; o.rotation.y = k.startsWith('cpu') ? .6 : 1.15; } const bb = new THREE.Box3().setFromObject(o), c = bb.getCenter(V()), r = bb.getSize(V()).length() / 2; const L = (col, i, x, y, z) => { const l = new THREE.DirectionalLight(col, i); l.position.set(x, y, z); sc.add(l); }; L('#fff', 3.2, 1.5, 2.5, 3); L('#ff2f6d', 5, -3, .5, -1); L('#12dfff', 4, 3, .3, -1.5); sc.add(new THREE.HemisphereLight('#dfe6ff', '#554', 1.4));
       hold.position.copy(c).negate(); const piv = new THREE.Group(); piv.add(hold); sc.add(piv); const dir = it.u ? V(.55, .35, 1) : V(.6, .3, 1), d = r / Math.sin(14 * Math.PI / 180) * (it.u ? .74 : it.kind || k === 'rack' ? .93 : .9); cam.position.copy(dir.normalize()).multiplyScalar(d); cam.lookAt(0, 0, 0); P.set(k, q = { sc, cam, piv }); }
@@ -274,7 +275,7 @@ export class World {
   }
   labelBox(k, n) { return canvasTex(256, 256, x => { x.fillStyle = '#a27c52'; x.fillRect(0, 0, 256, 256); x.fillStyle = '#c9a677'; x.fillRect(108, 0, 40, 256); x.fillStyle = '#f2f0e6'; x.fillRect(16, 84, 224, 104); x.fillStyle = '#14191b'; x.font = font(34); x.textAlign = 'center'; const w = info(k).name.split(' '); x.fillText(w[0].slice(0, 12), 128, 122); x.fillText((w.slice(1).join(' ') + (n > 1 ? ' ×' + n : '')).slice(0, 13), 128, 166); }); }
 
-  itemMesh(k, bin) { if (k === 'crate') { const g = new THREE.Group(), m = new THREE.Mesh(crateGeo(), this.kitOn); m.castShadow = true; g.add(m); return g; } if (k === 'bridge') { if (!this.brG) { const q = new Kit(); bridgeKit(q, [0, 0, 0], [1, 0, 0], [0, 1, 0], '#19e3ff'); q.add(new THREE.CylinderGeometry(.0075, .0075, .05, 12).rotateZ(Math.PI / 2).translate(0, .034, 0), '#19e3ff', { m: 0, r: .4, e: .3 }); this.brG = q.build(); } const m = new THREE.Mesh(this.brG, this.kitOn), g = new THREE.Group(); g.add(m); return g; }
+  itemMesh(k, bin) { if (/^boss\d$/.test(k || '')) { const g = new THREE.Group(), q = bossModel(+k[4], this.kitOn).g; q.traverse(o => { if (o.material?.map) o.material.toneMapped = false; }); g.add(q); return g; } if (k === 'crate') { const g = new THREE.Group(), m = new THREE.Mesh(crateGeo(), this.kitOn); m.castShadow = true; g.add(m); return g; } if (k === 'bridge') { if (!this.brG) { const q = new Kit(); bridgeKit(q, [0, 0, 0], [1, 0, 0], [0, 1, 0], '#19e3ff'); q.add(new THREE.CylinderGeometry(.0075, .0075, .05, 12).rotateZ(Math.PI / 2).translate(0, .034, 0), '#19e3ff', { m: 0, r: .4, e: .3 }); this.brG = q.build(); } const m = new THREE.Mesh(this.brG, this.kitOn), g = new THREE.Group(); g.add(m); return g; }
     const g = new THREE.Group(), C = this.itemG ||= new Map(), put = (key, make) => { if (!C.has(key)) C.set(key, make()); const m = new THREE.Mesh(C.get(key), this.kitOn); m.castShadow = m.receiveShadow = true; g.add(m); return g; }; if (!k) return bin >= 0 ? put('s' + bin, () => crystal(SHARD[bin])) : g;
     const it = info(k); if (it.part) put(k, () => new Kit().at(it.part === 'gpu' ? LAY.clone().multiply(new THREE.Matrix4().makeRotationZ(Math.PI / 2)) : LAY, n => PART[it.part](n, it.tier)).build());
     else if (it.u) { const f = device(baseId(k), isServer({ item: k }) ? Object.fromEntries(k.split('|').slice(1).map(p => [ITEMS[p].part, p])) : null, this.time); for (const m of [new THREE.Mesh(f.geo, f.kit[1]), new THREE.Mesh(f.front, f.face[1])]) { m.position.set(0, -.12, -.1); g.add(m); } }

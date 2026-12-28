@@ -40,6 +40,7 @@ export const QUESTS = [
   Q('upl', 'Bau den Uplink aus', 'Wenn die Netz-Anzeige rot wird, verschenkst du Leistung.', g => [g.s.uplink, 1], 700, 'term'),
   Q('ghost', 'Fang einen Datengeist', 'Alle paar Minuten spukt einer durch den Raum. Dreimal anklicken, bevor er weg ist. Er lässt Kerne ◈ fallen.', g => [g.s.stats.ghosts || 0, 1], 700),
   Q('drone', 'Hol dir deine erste Drohne', 'Tablet, Crew. Drohnen kosten Kerne ◈. Kerne gibt es für Rang S, Rack-Ränge und Geister.', g => yes(['bee', 'medic', 'claw'].some(k => g.droneLv(k))), 900, 'term'),
+  Q('boss', 'Besieg den ersten Endgegner', 'Tablet, Aufträge: Der Eintreiber wartet schon. Greif seine Bomben und wirf sie zurück.', g => [g.s.stats.bosses || 0, 1], 1500, 'term'),
   Q('jobs8', 'Erledige acht Aufträge', 'Drei gehen gleichzeitig. Wer schnell ist, kriegt die Hälfte obendrauf.', g => [g.s.tut.jobs, 8], 1200, 'term'),
   Q('room1', 'Zieh in das Kellergewölbe', 'Doppelt so viel Platz, deine Racks bleiben stehen. Ab Level 4 im Ausbau.', g => [g.s.room, 1], 2500, 'term'),
   Q('row3', 'Bau eine Reihe aus drei Racks', 'Kante an Kante, gleiche Richtung. Exakte Reihen geben Bonusleistung.', g => [row(g), 3], 2500),
