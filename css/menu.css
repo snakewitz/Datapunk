@@ -22,7 +22,7 @@
 #thead strong{font-size:30px;line-height:1;color:var(--y);background:#07060fcc;padding:12px 20px 12px 16px;border-left:4px solid var(--y);clip-path:var(--cut1)}
 #thead .x{font-weight:700;color:var(--ink);background:#07060fcc;padding:12px 18px;border:2px solid #45416d;transition:.12s}#thead .x:hover{background:var(--p);border-color:var(--p);transform:rotate(-2deg) scale(1.06)}
 /* Inhalt */
-#tmain{overflow:auto;padding:12px 30px 60px;scrollbar-color:var(--t) #0000;scrollbar-width:thin}#tmain.swap{animation:swap .28s cubic-bezier(.2,.9,.3,1)}
+#tmain{overflow:hidden auto;padding:12px 30px 60px;scrollbar-color:var(--t) #0000;scrollbar-width:thin}#tmain.swap{animation:swap .28s cubic-bezier(.2,.9,.3,1)}
 @keyframes swap{0%{opacity:0;transform:translateX(26px) skewX(-3deg);filter:hue-rotate(70deg)}40%{transform:translateX(-5px)}}
 #tmain h3{font-size:24px;line-height:1.1;margin:30px 0 13px;display:flex;align-items:center;gap:13px}#tmain h3:first-child{margin-top:0}#tmain p.i{color:var(--dim);max-width:65ch;margin:-4px 0 16px}
 /* Tafel mit Leuchtkante und Lichtfleck unter der Maus */
