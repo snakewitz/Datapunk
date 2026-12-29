@@ -2,7 +2,7 @@
 const { chromium } = require('playwright'), assert = require('assert');
 (async () => {
   const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), p = await b.newPage({ viewport: { width: 480, height: 300 } }), errs = []; p.on('pageerror', e => errs.push(e.stack)); p.on('console', m => { if (/ERROR|INVALID/.test(m.text())) errs.push(m.text().slice(0, 700)); });
-  await p.addInitScript(() => { localStorage['datapunk.opts'] = JSON.stringify({ all: 0 }); }); await p.goto('http://localhost:8099/'); await p.waitForFunction('window.datapunk'); await p.waitForTimeout(1500);
+  await p.addInitScript(() => { localStorage['datapunk.opts'] = JSON.stringify({ full: 0, all: 0 }); }); await p.goto('http://localhost:8099/'); await p.waitForFunction('window.datapunk'); await p.waitForTimeout(1500);
   const r = await p.evaluate(async () => {
     const T = await import('three'), w = datapunk.world, R = w.r, M = w.mirror, c = w.cam, draw = w.comp.render.bind(w.comp); w.comp.render = () => {}; const hide = [w.floor, w.hand, w.way, w.wayR, w.rings, w.hl, w.dust], { w: rw, d } = w.g.room, W = M.rt.width, H = M.rt.height, buf = new Uint16Array(W * H * 4);
     const worst = () => { R.readRenderTargetPixels(M.rt, 0, 0, W, H, buf); let m = 0; for (const h of buf) { if ((h & 0x7c00) === 0x7c00) return Infinity; if (!(h >> 15)) m = Math.max(m, h); } return T.DataUtils.fromHalfFloat(m); };

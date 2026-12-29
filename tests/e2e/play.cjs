@@ -3,7 +3,7 @@ const { chromium } = require('playwright'); const assert = require('assert');
 (async () => {
   const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }), p = await b.newPage({ viewport: { width: 480, height: 270 } }), errs = [];
   p.on('pageerror', e => errs.push(e.stack)); p.on('console', m => m.type() === 'error' && errs.push(m.text()));
-  await p.addInitScript(() => { if (!localStorage['datapunk.opts']) localStorage['datapunk.opts'] = JSON.stringify({ quality: 0, sfx: 0, music: 0, mini: 0 }); });
+  await p.addInitScript(() => { if (!localStorage['datapunk.opts']) localStorage['datapunk.opts'] = JSON.stringify({ full: 0, quality: 0, sfx: 0, music: 0, mini: 0 }); });
   await p.goto(process.env.URL || 'http://localhost:8099/'); await p.waitForFunction('window.datapunk'); await p.waitForTimeout(500); await p.click('#go');
   const frames = n => p.evaluate(n => new Promise(r => { const f = () => n-- ? requestAnimationFrame(f) : r(); f(); }), n);
   const at = async (x, y, z, from) => { await p.evaluate(([t, f]) => { const { pl } = datapunk; if (f) { pl.p.x = f[0]; pl.p.z = f[1]; } const dx = t[0] - pl.p.x, dy = t[1] - pl.p.y, dz = t[2] - pl.p.z; pl.yaw = Math.atan2(-dx, -dz); pl.pitch = Math.atan2(dy, Math.hypot(dx, dz)); }, [[x, y, z], from]); await frames(3); };

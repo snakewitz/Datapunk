@@ -2,7 +2,7 @@
 const { chromium } = require('playwright'); const assert = require('assert');
 (async () => {
   const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }), p = await b.newPage({ viewport: { width: 480, height: 270 } }), errs = []; p.on('pageerror', e => errs.push(e.stack));
-  await p.addInitScript(() => { localStorage['datapunk.opts'] = JSON.stringify({ quality: 0, sfx: 0, music: 0 }); });
+  await p.addInitScript(() => { localStorage['datapunk.opts'] = JSON.stringify({ full: 0, quality: 0, sfx: 0, music: 0 }); });
   await p.goto('http://localhost:8099/'); await p.waitForFunction('window.datapunk'); await p.click('#go'); await p.waitForFunction(() => document.pointerLockElement);
   const is = async (want, msg) => { await p.waitForTimeout(400); assert.equal(await p.evaluate(() => !document.getElementById('term').hidden ? 'shop' : !document.getElementById('title').hidden ? 'pause' : 'spiel'), want, msg); };
   for (let i = 0; i < 3; i++) { await p.keyboard.press('Tab'); await is('shop'); await p.keyboard.press('Escape'); await is('spiel', 'Esc schließt den Shop ins Spiel'); }

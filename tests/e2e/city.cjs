@@ -3,7 +3,7 @@ const { chromium } = require('playwright'), assert = require('assert');
 (async () => {
   const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), p = await b.newPage({ viewport: { width: 480, height: 270 } }), errs = [];
   p.on('pageerror', e => errs.push(e.message)); p.on('console', m => { if (m.type() === 'error') errs.push(m.text().slice(0, 600)); });
-  await p.addInitScript(() => { localStorage['datapunk.opts'] = JSON.stringify({ quality: 1, all: 0 }); }); await p.goto('http://localhost:8099/'); await p.waitForFunction('window.datapunk'); const st = (f, a) => p.evaluate(f, a);
+  await p.addInitScript(() => { localStorage['datapunk.opts'] = JSON.stringify({ full: 0, quality: 1, all: 0 }); }); await p.goto('http://localhost:8099/'); await p.waitForFunction('window.datapunk'); const st = (f, a) => p.evaluate(f, a);
   await p.click('#mode'); await p.click('[data-k=klein]'); await p.waitForFunction(() => document.getElementById('term').hidden);
   // Knöpfe im Testmenü wirken
   for (const [k, w] of [['wx3', 'nebel'], ['wal', 'nebel'], ['bahn', 'nebel'], ['wx2', 'gewitter']]) { await p.keyboard.press('t'); await p.click(`[data-a=lab-do][data-k=${k}], [data-k=${k}]`); assert.equal(await st(() => datapunk.world.city.wx), w, k); await p.keyboard.press('t'); await p.waitForFunction(() => document.getElementById('term').hidden); }

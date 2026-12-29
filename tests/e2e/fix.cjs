@@ -3,7 +3,7 @@ const { chromium } = require('playwright'), assert = require('assert'), kinds = 
 (async () => {
   const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), p = await b.newPage({ viewport: { width: 480, height: 270 } }), errs = [];
   p.on('pageerror', e => errs.push(e.stack)); p.on('console', m => { if (m.type() === 'error') errs.push(m.text().slice(0, 700)); }); const st = (f, a) => p.evaluate(f, a), wait = (f, a) => p.waitForFunction(f, a, { timeout: 20000 });
-  await p.addInitScript(() => { localStorage['datapunk.opts'] = JSON.stringify({ quality: 0, all: 0 }); }); await p.goto('http://localhost:8099/'); await p.waitForFunction('window.datapunk');
+  await p.addInitScript(() => { localStorage['datapunk.opts'] = JSON.stringify({ full: 0, quality: 0, all: 0 }); }); await p.goto('http://localhost:8099/'); await p.waitForFunction('window.datapunk');
   await p.click('#mode'); await p.click('[data-k=klein]'); await p.waitForFunction(() => document.getElementById('term').hidden); await st(() => { datapunk.game.s.nextEvent = 9999; });
   let mx = 240, my = 135; await p.mouse.move(mx, my); // relativ: gilt mit und ohne gefangene Maus
   const go = async v => { const [dx, dy] = await st(v => { const F = datapunk.fx, q = F.screen(F.dust.m.position.clone().set(...v)); return [q.x - F.cur.x, q.y - F.cur.y]; }, v); mx += dx; my += dy; await p.mouse.move(mx, my); };

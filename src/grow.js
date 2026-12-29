@@ -24,11 +24,11 @@ export const SKILLS = {
   job: { name: 'Geschäftssinn', desc: '+3 % Lohn für Aufträge je Stufe', how: 'Aufträge abschließen', per: .03, base: 4 },
 };
 export const DRONES = {
-  bee: { name: 'Erntebiene', max: 5, cost: [3, 6, 12, 22, 40], t: [14, 11, 8, 6, 4], desc: 'Fliegt den vollsten Server an und erntet ihn.', stat: n => `Alle ${n} s eine Ernte` },
-  medic: { name: 'Schrauberdrohne', max: 5, cost: [4, 8, 15, 26, 45], t: [60, 45, 32, 22, 14], desc: 'Behebt Störungen, um die du dich nicht kümmerst.', stat: n => `Repariert nach ${n} s` },
-  claw: { name: 'Sortierkralle', max: 5, cost: [4, 8, 16, 28, 48], t: [9, 7, 5, 3.5, 2.5], desc: 'Sortiert am Tisch weiter, wenn du weg bist. Ab Stufe 3 holt sie Kisten selbst aus dem Gepäck.', stat: n => `Alle ${String(n).replace('.', ',')} s ein Teil` },
-  spin: { name: 'Kabelspinne', max: 5, cost: [5, 9, 16, 28, 48], t: [40, 28, 20, 13, 8], desc: 'Nimmt sich dein schlechtestes Kabel und verlegt es sauber neu, wenn es einen besseren Weg gibt.', stat: n => `Alle ${n} s ein Kabel` },
-  boost: { name: 'Kernverstärker', max: Infinity, cost: n => 4 + 2 * n, desc: 'Jede Stufe gibt für immer +3 % auf alle Datenerlöse. Ohne Obergrenze.', stat: n => `+${n * 3} % Erlös` },
+  bee: { name: 'Erntebiene', lv: 6, max: 5, cost: [12, 25, 50, 90, 150], t: [14, 11, 8, 6, 4], desc: 'Fliegt den vollsten Server an und erntet ihn.', stat: n => `Alle ${n} s eine Ernte` },
+  medic: { name: 'Schrauberdrohne', lv: 8, max: 5, cost: [18, 34, 62, 110, 180], t: [60, 45, 32, 22, 14], desc: 'Behebt Störungen, um die du dich nicht kümmerst.', stat: n => `Repariert nach ${n} s` },
+  claw: { name: 'Sortierkralle', lv: 7, max: 5, cost: [15, 30, 56, 100, 170], t: [9, 7, 5, 3.5, 2.5], desc: 'Sortiert am Tisch weiter, wenn du weg bist. Ab Stufe 3 holt sie Kisten selbst aus dem Gepäck.', stat: n => `Alle ${String(n).replace('.', ',')} s ein Teil` },
+  spin: { name: 'Kabelspinne', lv: 9, max: 5, cost: [22, 40, 70, 120, 200], t: [40, 28, 20, 13, 8], desc: 'Nimmt sich dein schlechtestes Kabel und verlegt es sauber neu, wenn es einen besseren Weg gibt.', stat: n => `Alle ${n} s ein Kabel` },
+  boost: { name: 'Kernverstärker', lv: 6, max: Infinity, cost: n => 8 + 4 * n, desc: 'Jede Stufe gibt für immer +3 % auf alle Datenerlöse. Ohne Obergrenze.', stat: n => `+${n * 3} % Erlös` },
 };
 export const GROW = {
   ...ALBUM, ...HUNT, ...TOWN, ...WALLART, ...DUEL, ...CHAT, ...DIVE, ...LOOK, ...ROUTE, ...RENT, ...FOTO, ...EXPL,
@@ -37,15 +37,19 @@ export const GROW = {
   skillNeed(k, l = this.skill(k)) { return Math.round(SKILLS[k].base * 1.24 ** l); },
   bonus(k) { return 1 + SKILLS[k].per * this.skill(k); },
   train(k, n) {
-    const q = this.s.skill[k] ||= { l: 0, x: 0 }; q.x += n * (this.friend('mika') ? 1.25 : 1); let up = 0; while (q.x >= this.skillNeed(k)) { q.x -= this.skillNeed(k); q.l++; up++; if (q.l % 5 === 0) this.addCores(2); }
+    const q = this.s.skill[k] ||= { l: 0, x: 0 }; q.x += n * (this.friend('mika') ? 1.25 : 1); let up = 0; while (q.x >= this.skillNeed(k)) { q.x -= this.skillNeed(k); q.l++; up++; if (q.l % 5 === 0) this.addCores(1); }
     if (up) this.emit('skill', { k, l: q.l, name: SKILLS[k].name, core: q.l % 5 === 0 }); return up;
   },
-  sRank() { this.addCores(1 + this.br('gold')); this.s.stats.srank = (this.s.stats.srank || 0) + 1; },
+  // Jedes dritte Mal Rang S gibt einen Kern. sNote sagt dem Spieler, wie weit es noch ist.
+  sRank() { const st = this.s.stats, n = st.srank = (st.srank || 0) + 1, c = n % 3 ? 0 : 1 + this.br('gold'); if (c) this.addCores(c); return c; },
+  sNote(c) { const n = 3 - (this.s.stats.srank || 0) % 3; return c ? `${c} ◈ für dreimal Rang S` : `Noch ${n === 1 ? 'einmal' : 'zweimal'} Rang S bis zum nächsten ◈`; },
   addCores(n) { this.s.cores += n; this.emit('cores', n); },
   // Drohnen
   droneLv(k) { return this.s.drone[k] || 0; },
   droneCost(k) { const D = DRONES[k], n = this.droneLv(k); return n >= D.max ? null : typeof D.cost === 'function' ? D.cost(n) : D.cost[n]; },
-  buyDrone(k) { const c = this.droneCost(k); if (c == null || this.s.cores < c) return false; this.s.cores -= c; this.s.drone[k] = this.droneLv(k) + 1; this.update(0); this.emit('drones', k); return true; },
+  // Drohnen gibt es erst im späteren Spiel. Wer schon eine hat oder umgezogen ist, behält den Zugang.
+  droneOpen(k) { return this.s.level >= DRONES[k].lv || this.droneLv(k) > 0 || this.s.stats.moves > 0; },
+  buyDrone(k) { const c = this.droneCost(k); if (c == null || !this.droneOpen(k) || this.s.cores < c) return false; this.s.cores -= c; this.s.drone[k] = this.droneLv(k) + 1; this.update(0); this.emit('drones', k); return true; },
   runDrones(dt) {
     const T = this.dt ||= {}, due = (k, ok) => { const n = this.droneLv(k); if (!n || !ok) { T[k] = 0; return false; } T[k] = (T[k] || 0) + dt; if (T[k] < DRONES[k].t[n - 1]) return false; T[k] = 0; return true; };
     { let d = null; for (const x of this.dev.values()) if (this.canHarvest(x.d) && (!d || x.d.buf / this.bufCap(x.d) > d.buf / this.bufCap(d))) d = x.d; if (due('bee', d)) { const v = this.harvest(d, 0, true); if (v) this.emit('drone', { k: 'bee', uid: d.id, v }); } }
@@ -71,7 +75,7 @@ export const GROW = {
   canMelt(k) { const m = this.meltInfo(k); return !!m && m.ok && m.n >= 3 && this.s.credits >= m.fee; },
   melt(k, rank = 'C') {
     if (!this.canMelt(k)) return null; const m = this.meltInfo(k); this.s.credits -= m.fee; for (let i = 0; i < 3; i++) this.take(k); const back = rank === 'S' ? Math.round(m.fee * .5) : rank === 'A' ? Math.round(m.fee * .25) : 0; this.s.credits += back;
-    this.give(m.to); this.s.stats.melts = (this.s.stats.melts || 0) + 1; if (rank === 'S') this.sRank(); this.emit('inv'); return { to: m.to, back };
+    this.give(m.to); this.s.stats.melts = (this.s.stats.melts || 0) + 1; const core = rank === 'S' ? this.sRank() : 0; this.emit('inv'); return { to: m.to, back, core };
   },
   // Datengeist: spukt ab und zu durch den Raum, wer ihn fängt, kassiert
   // Spielautomat: Geld je Engstelle, Kerne für jeden vollen Zehner beim Rekord
@@ -79,7 +83,7 @@ export const GROW = {
   // Kabelserie: jedes Drei-Sterne-Kabel in Folge zahlt mehr, Meilensteine geben Kerne. Nur wirklich neue Kabel zahlen.
   neat(c, fresh) {
     const s = this.s, old = s.run || 0; if (c.q.stars < 3) { s.run = s.runF = 0; return { n: 0, lost: old >= 3 ? old : 0 }; } s.run = old + 1; s.stats.bestRun = Math.max(s.stats.bestRun || 0, s.run); if (!fresh) return { n: s.run }; s.runF = (s.runF || 0) + 1;
-    const v = Math.round(Math.max(3 * 1.7 ** (s.level - 1), (this.gross || 0) * 1.2) * Math.min(12, s.run)), f = s.runF, core = f === 5 ? 1 : f === 10 ? 2 : f % 10 === 0 ? 3 : 0; this.earn(v); if (core) this.addCores(core); return { n: s.run, v, core };
+    const v = Math.round(Math.max(3 * 1.7 ** (s.level - 1), (this.gross || 0) * 1.2) * Math.min(12, s.run)), f = s.runF, core = f === 5 || f % 10 === 0 ? 1 : 0; this.earn(v); if (core) this.addCores(core); return { n: s.run, v, core };
   },
   // Datensturm: eine Weile laufen die Puffer doppelt so schnell voll und jede Ernte zählt doppelt
   stormTick(dt) {

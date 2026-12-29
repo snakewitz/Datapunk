@@ -2,7 +2,7 @@
 const { chromium } = require('playwright'); const assert = require('assert');
 (async () => {
   const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }), p = await b.newPage({ viewport: process.env.OUT ? { width: 1280, height: 720 } : { width: 760, height: 430 } }), errs = []; p.on('pageerror', e => errs.push(e.stack)); p.on('console', m => m.type() === 'error' && errs.push(m.text()));
-  await p.addInitScript(() => { localStorage['datapunk.opts'] ||= JSON.stringify({ quality: 0, fx: 0, all: 0 }); });
+  await p.addInitScript(() => { localStorage['datapunk.opts'] ||= JSON.stringify({ full: 0, quality: 0, fx: 0, all: 0 }); });
   const ready = () => p.waitForFunction('window.datapunk'), st = f => p.evaluate(f), shot = n => process.env.OUT && p.screenshot({ path: `${process.env.OUT}/${n}.png` }), lab = k => p.click(`#tmain [data-k="${k}"][data-a^=lab-]`);
   await p.goto('http://localhost:8099/'); await ready(); await p.click('#go'); await p.waitForTimeout(300); await st(() => { datapunk.game.s.credits = 777; }); await p.reload(); await ready();
   const open = () => st(() => !document.getElementById('term').hidden && !!document.querySelector('.scn')); await p.click('#mode'); assert.ok(await open(), 'Knopf im Titel'); await p.keyboard.press('t'); await p.waitForTimeout(400); assert.ok(!await open()); assert.equal(Math.floor(await st(() => datapunk.game.s.credits)), 777);

@@ -153,7 +153,7 @@ export function palm(x, y, z, h, s = 1) {
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.computeVertexNormals(); L.push(paint(g, '#3f7a6a')); return L;
 }
 
-const WETTER = { regen: { regen: 1, nebel: .08, klar: 0, dauer: 210 }, gewitter: { regen: 1.5, nebel: .3, klar: 0, blitz: 1, dauer: 110 }, nieseln: { regen: .45, nebel: .2, klar: 0, dauer: 80 }, nebel: { regen: .12, nebel: 1, klar: 0, dauer: 150 }, klar: { regen: 0, nebel: -.2, klar: 1, dauer: 170 } };
+const WETTER = { regen: { regen: 1, wind: .35, nebel: .08, klar: 0, dauer: 210 }, gewitter: { regen: 1.5, wind: 1, nebel: .3, klar: 0, blitz: 1, dauer: 110 }, nieseln: { regen: .45, wind: .2, nebel: .2, klar: 0, dauer: 80 }, nebel: { regen: .12, wind: .12, nebel: 1, klar: 0, dauer: 150 }, klar: { regen: 0, wind: .22, nebel: -.2, klar: 1, dauer: 170 } };
 export class City {
   constructor() {
     this.g = new THREE.Group(); this.u = { uT: { value: 0 }, uA: { value: atlas() }, uFlash: { value: 0 }, uFog: { value: 0 }, uRain: { value: 1 }, uClear: { value: 0 }, uC: { value: null } }; seed = 7; this.boxes = []; this.cyls = []; this.scr = []; this.add = []; this.ring = []; this.holo = []; this.blink = [];
@@ -231,12 +231,12 @@ export class City {
   low(on) { this.slim = on; for (const m of [...this.water, this.mist, ...this.beams]) m.visible = !on; } // sparsame Grafik
   // Wetter: zieht von selbst weiter. k = Name aus WETTER, quick beim Auslösen von Hand
   weather(k, quick) { this.wx = k; this.wxT = WETTER[k].dauer; this.wxS = quick ? 1.1 : 9; this.nextFlash = quick ? 1.5 : 6; }
-  strike() { this.fl = 0; this.fk = rr(.6, 1); this.bolt?.(); this.boom = [rr(.9, 3), this.fk]; }
+  strike() { this.fl = 0; this.fk = rr(.6, 1); this.bolt?.(); this.boom = [rr(.3, .8) + (1 - this.fk) * 8, this.fk]; /* fern: später und dumpfer */ }
   show(k) { if (k === 'blitz') this.strike(); else if (WETTER[k]) this.weather(k, true); else this.life?.[k]?.(); }
   update(t) {
     const dt = Math.max(0, Math.min(.1, t - (this.lt ?? t))), u = this.u, w = WETTER[this.wx ||= 'regen'], k = 1 - Math.exp(-dt / (this.wxS || 9)); this.lt = t; u.uT.value = t;
     if (!this.fest && (this.wxT = (this.wxT ?? w.dauer) - dt) <= 0) { const L = Object.keys(WETTER); this.weather(L[(L.indexOf(this.wx) + 1) % L.length]); }
-    u.uRain.value += (w.regen * (this.kRain ?? 1) - u.uRain.value) * k; u.uFog.value += ((w.nebel < 0 ? w.nebel : w.nebel * (this.kFog ?? 1) + Math.max(0, (this.kFog ?? 1) - 1) * .35) - u.uFog.value) * k; u.uClear.value += (w.klar - u.uClear.value) * k; this.rain.visible = u.uRain.value > .03; if ((this.sT = (this.sT || 0) - dt) <= 0) { this.sT = 1; this.sound?.('rain', u.uRain.value); }
+    u.uRain.value += (w.regen * (this.kRain ?? 1) - u.uRain.value) * k; u.uFog.value += ((w.nebel < 0 ? w.nebel : w.nebel * (this.kFog ?? 1) + Math.max(0, (this.kFog ?? 1) - 1) * .35) - u.uFog.value) * k; u.uClear.value += (w.klar - u.uClear.value) * k; this.rain.visible = u.uRain.value > .03; if ((this.sT = (this.sT || 0) - dt) <= 0) { this.sT = 1; this.sound?.('rain', u.uRain.value, w.wind); }
     if (w.blitz && (this.nextFlash -= dt) <= 0) { this.nextFlash = rr(6, 14); this.strike(); } if (this.boom && (this.boom[0] -= dt) <= 0) { this.sound?.('thunder', this.boom[1]); this.boom = null; }
     // Blitz: ein weicher Doppelpuls, danach klingt er aus. Mit flashK = 0 bleibt es bei leisem Wetterleuchten.
     const a = this.fl = (this.fl ?? 9) + dt, f = Math.min(1, a / .06) * Math.exp(-a * 5) + (a > .32 ? Math.min(1, (a - .32) / .08) * Math.exp(-(a - .32) * 3.2) * .7 : 0); this.flash = f * (this.fk || 0) * (this.flashK ?? 1); u.uFlash.value = this.flash;

@@ -20,7 +20,7 @@ export const STICKERS = {
   moves: { name: 'Nomade', what: n => `${n} Mal umgezogen`, base: 1, mul: 2 },
 };
 export const stickNeed = (k, l) => { const v = STICKERS[k].base * STICKERS[k].mul ** l, p = 10 ** Math.max(0, Math.floor(Math.log10(v)) - 1); return Math.max(l + 1, Math.round(v / p) * p); };
-export const stickCores = l => Math.min(6, l);
+export const stickCores = l => Math.min(3, Math.floor(l / 2));
 // Zeichnungen: erst alles dick in Weiß (Stanzrand), dann in Tinte, dann die Farbe
 const Y = '#ffd92e', P = '#ff2f6d', C = '#12dfff', L = '#8d5bff', G = '#3dff9e', O = '#ff8a1f', W = '#fff', K = '#0b0914', D = '#2a1f5c';
 const p = (d, f) => `<path d="${d}" fill="${f}"/>`, c = (x, y, r, f) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${f}"/>`, eyes = (x, y, s = 1, g = 15) => [0, 1].map(i => `<ellipse cx="${x + i * g * s}" cy="${y}" rx="${6 * s}" ry="${7.5 * s}" fill="#fff" stroke="${K}" stroke-width="2.4"/><circle cx="${x + i * g * s + 1.6 * s}" cy="${y + 1.4 * s}" r="${2.9 * s}" fill="${K}"/>`).join(''), grin = (x, y, w) => `<path d="M${x} ${y}q${w / 2} ${w * .75} ${w} 0z" fill="#fff" stroke="${K}" stroke-width="2.6" stroke-linejoin="round"/>`;
