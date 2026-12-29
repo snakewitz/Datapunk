@@ -25,6 +25,7 @@ Dann `http://localhost:8080` öffnen.
 | `src/street.js` | Nachbarschaft vor dem Fenster: Häuser mit Zimmern, Neonschilder, Nudelbar, nasse Gasse |
 | `src/life.js` | Schwebebahn, Hologramm-Wal, Blitze |
 | `src/sortgame.js` | Sortiertisch: Fresser, Cyberhand, Kiste, Sicht von oben |
+| `src/board.js` | Reiter der Kommandozentrale: alle Aufträge, Kopfgelder, Mieter, Datenmine, Endgegner |
 | `src/fixgame.js`, `src/puzzle.js` | Minispiele für Störungen: Kurzschluss, Überlastung, Hitze, Virus |
 | `src/grow.js` | Langzeit-Fortschritt: Können, Kerne, Drohnen, Stammkunden, Schmelze, Datengeist |
 | `src/buddies.js`, `src/courier.js` | Drohnen, Datengeist und verirrte Kurierdrohne im Raum |

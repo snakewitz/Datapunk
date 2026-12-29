@@ -1,5 +1,6 @@
 // Spielt die ersten Minuten mit echten Eingaben. Start: python3 -m http.server 8099, dann node tests/e2e/play.cjs
 const { chromium } = require('playwright'); const assert = require('assert');
+const wall = require('../lib/wall.cjs');
 (async () => {
   const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }), p = await b.newPage({ viewport: { width: 480, height: 270 } }), errs = [];
   p.on('pageerror', e => errs.push(e.stack)); p.on('console', m => m.type() === 'error' && errs.push(m.text()));
@@ -29,7 +30,7 @@ const { chromium } = require('playwright'); const assert = require('assert');
   await st(() => { for (let i = 0; i < 60; i++) datapunk.game.tick(.25); }); const c0 = await st(() => datapunk.game.s.credits);
   await at(cx, 1.52, fz, F); await p.mouse.down(); await frames(4); await p.mouse.up(); assert.ok(await st(() => datapunk.game.s.credits) > c0 + 5, 'Ernte');
   // Auftrag annehmen und sortieren
-  await p.keyboard.press('Tab'); await p.click('#tnav [data-k=jobs]'); await p.click('[data-a=accept]'); await p.keyboard.press('Tab'); await frames(3);
+  assert.equal(await p.locator('#tnav [data-k=jobs]').count(), 0, 'Aufträge gibt es nur an der Wand'); await wall(p, '', 1); assert.equal(await p.locator('.jump .on').getAttribute('data-k'), 'work', 'Rechts geklickt öffnet die Aufträge'); await p.click('[data-a=accept]'); await p.keyboard.press('Tab'); await frames(3);
   await pick('Daten'); await click(.76, .9, 3.6, [1.5, 3.6]); assert.ok(await st(() => datapunk.game.s.sort), 'Tisch voll');
   await p.waitForFunction(() => datapunk.sg.k === 1, null, { timeout: 15000 }); let mx = 240, my = 135; await p.mouse.move(mx, my);
   const go = async f => { const [dx, dy] = await p.evaluate(f); for (let k = 1; k <= 2; k++) await p.mouse.move(mx + dx * k / 2, my + dy * k / 2); mx += dx; my += dy; await frames(3); }, V3 = 'const s = datapunk.sg, P = (x, y, z) => { const q = s.screen(datapunk.world.heldPos.clone().set(x, y, z)); return [q.x - s.cur.x, q.y - s.cur.y]; };';
