@@ -289,9 +289,12 @@ let lockAsked = -1e9; // nie zwei Anfragen gleichzeitig
 const lock = () => { if (document.pointerLockElement || performance.now() - lockAsked < 800) return; lockAsked = performance.now(); try { const p = $('c').requestPointerLock(); p?.catch?.(() => { lockAsked = -1e9; }); } catch { lockAsked = -1e9; } };
 document.addEventListener('pointerlockerror', () => { lockAsked = -1e9; });
 // Vollbild: nur dort überlässt der Browser dem Spiel Tasten wie Strg+W und Esc
-const kb = navigator.keyboard?.lock ? navigator.keyboard : null, isFull = () => !!(kb && document.fullscreenElement); let bigAt = -1e9;
-function big() { if (!opts.full || !kb || document.fullscreenElement) return; bigAt = performance.now(); document.documentElement.requestFullscreen({ navigationUI: 'hide' }).catch(() => {}); }
-document.addEventListener('fullscreenchange', () => { bigAt = performance.now(); if (isFull()) kb.lock(['Escape', 'Tab', 'ControlLeft', 'ControlRight', ...'WASDRTNFQECXBGPLIO'].map(k => k.length > 1 ? k : 'Key' + k)).catch(() => {}); else kb?.unlock(); });
+// Chrome und Edge sperren die Tasten über navigator.keyboard, Firefox ab 151 und Safari über eine Angabe beim Vollbild. Ob der Browser die liest, zeigt ein Probeaufruf.
+const kb = navigator.keyboard?.lock ? navigator.keyboard : null; let fsKeys = false, bigAt = -1e9; const fsOpt = () => ({ navigationUI: 'hide', get keyboardLock() { fsKeys = true; return 'browser'; } });
+try { document.createElement('div').requestFullscreen(fsOpt()).catch(() => {}); } catch { /* kein Vollbild */ }
+const canLock = () => !!(kb || fsKeys), isFull = () => canLock() && !!document.fullscreenElement;
+function big() { if (!opts.full || !canLock() || document.fullscreenElement) return; bigAt = performance.now(); document.documentElement.requestFullscreen(fsOpt()).catch(() => {}); }
+document.addEventListener('fullscreenchange', () => { bigAt = performance.now(); if (!kb) return; if (isFull()) kb.lock(['Escape', 'Tab', 'ControlLeft', 'ControlRight', ...'WASDRTNFQECXBGPLIO'].map(k => k.length > 1 ? k : 'Key' + k)).catch(() => {}); else kb.unlock(); });
 function resume() { snd.start(); $('title').hidden = true; $('hud').hidden = false; playing = true; paused = false; lock(); big(); payNight(); }
 function pause() { if (!playing) return; gfx.close(); stand(); shot.leave(); sg.leave(true); fx.leave(true); playing = false; down = false; for (const k in keys) keys[k] = false; if (ui.isOpen) return; paused = true; pausedAt = performance.now(); document.exitPointerLock?.(); $('title').hidden = false; $('hud').hidden = true; $('go').textContent = 'Weiterspielen'; $('ttxt').textContent = 'Pause. Dein Spielstand ist gesichert.'; save(); }
 function openTerm(t) { gfx.close(); cancel(); stand(); shot.leave(); sg.leave(true); fx.leave(true); playing = false; down = false; for (const k in keys) keys[k] = false; ui.open(t); $('hud').hidden = true; document.exitPointerLock?.(); S('tick'); }
