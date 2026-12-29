@@ -9,7 +9,7 @@ export function start() {
   rainG = ctx.createGain(); rainG.gain.value = vol.rain * .3; rainG.connect(comp); humG = ctx.createGain(); humG.gain.value = 0; humG.connect(comp);
   music = ctx.createGain(); music.gain.value = vol.music; music.connect(comp);
   // Wetter und Lüfterbrummen
-  sky = new Weather(ctx, rainG); sky.near(near); setInterval(() => { if (ctx.state === 'running') sky.tick(); }, 250);
+  weather(); setInterval(() => { if (sky && ctx.state === 'running' && vol.all * vol.rain) sky.tick(); }, 250);
   const buf = ctx.createBuffer(1, ctx.sampleRate * 3, ctx.sampleRate), d = buf.getChannelData(0); let l = 0; for (let i = 0; i < d.length; i++) { l = l * .96 + (Math.random() * 2 - 1) * .04; d[i] = l * 3; }
   for (const [f, a] of [[55, .5], [110.4, .28], [221, .07]]) { const o = ctx.createOscillator(), q = ctx.createGain(); o.type = 'triangle'; o.frequency.value = f; q.gain.value = a; o.connect(q); q.connect(humG); o.start(); } const hn = ctx.createBufferSource(), hf = ctx.createBiquadFilter(); hn.buffer = buf; hn.loop = true; hf.type = 'bandpass'; hf.frequency.value = 420; hn.connect(hf); hf.connect(humG); hn.start(.7);
   const chords = [[-24, -12, -5, 3], [-28, -16, -9, 0], [-21, -9, -2, 7], [-26, -14, -7, 3]]; let i = 0;
@@ -20,14 +20,15 @@ export function start() {
 export function station(k) { chan = k; radio?.set(k); }
 export const beat = () => radio?.beat || 0;
 let humLevel = 0;
-export function setVol(k, v) { vol[k] = v; if (!ctx) return; if (k === 'hum') return hum(humLevel); ({ all: out, sfx: master, music, rain: rainG })[k].gain.value = k === 'rain' ? v * .3 : v; }
+export function setVol(k, v) { vol[k] = v; if (!ctx) return; weather(); if (k === 'hum') return hum(humLevel); ({ all: out, sfx: master, music, rain: rainG })[k].gain.value = k === 'rain' ? v * .3 : v; }
 export function hum(n) { humLevel = n; if (ctx) humG.gain.setTargetAtTime(Math.min(1, n) * vol.hum * .22, ctx.currentTime, .6); } // Technik im Raum: lauter, je mehr läuft
+let last = [0, 0]; function weather() { if (sky || !ctx || !(vol.all * vol.rain)) return; sky = new Weather(ctx, rainG); sky.near(near); sky.set(...last); } // erst bauen, wenn man es auch hört
 export function windowAt(k) { if (Math.abs(k - near) < .02) return; near = k; sky?.near(k); } // 1 = direkt am Fenster, 0 = tief im Raum
 // Ferne Klänge der Stadt laufen über den Regler „Regen und Stadt“
 function rumble(len, f0, f1, g, env) { const t = ctx.currentTime, b = ctx.createBuffer(1, ctx.sampleRate * len, ctx.sampleRate), d = b.getChannelData(0); let l = 0; for (let i = 0; i < d.length; i++) { l = l * .985 + (Math.random() * 2 - 1) * .015; d[i] = l * 9 * env(i / d.length); } const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), a = ctx.createGain(); s.buffer = b; f.type = 'lowpass'; f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(f1, t + len); a.gain.value = g; s.connect(f); f.connect(a); a.connect(rainG); s.start(t); }
 export function city(name, v = 1, w = 0) {
-  if (!ctx) return; if (name === 'rain') return sky.set(v, w); const t = ctx.currentTime;
-  if (name === 'thunder') sky.thunder(v);
+  if (!ctx) return; if (name === 'rain') { last = [v, w]; return sky?.set(v, w); } const t = ctx.currentTime;
+  if (name === 'thunder' && vol.all * vol.rain) sky?.thunder(v);
   if (name === 'train') rumble(9, 260, 420, 1.6, x => Math.sin(x * Math.PI) ** 3 * (.8 + .2 * Math.sin(x * 260)));
   if (name === 'whale') [[196, 131, 0, 3.4], [147, 220, 3.1, 3], [165, 98, 6.6, 4.2]].forEach(([a, b, d, len]) => { for (const m of [1, 1.503, 2.004]) { const o = ctx.createOscillator(), g = ctx.createGain(), l = ctx.createOscillator(), lg = ctx.createGain(); o.type = 'sine'; o.frequency.setValueAtTime(a * m, t + d); o.frequency.exponentialRampToValueAtTime(b * m, t + d + len); l.frequency.value = 5; lg.gain.value = 3 * m; l.connect(lg); lg.connect(o.frequency); g.gain.setValueAtTime(0, t + d); g.gain.linearRampToValueAtTime(.32 / m ** 2, t + d + len * .35); g.gain.linearRampToValueAtTime(0, t + d + len); o.connect(g); g.connect(rainG); for (const q of [o, l]) { q.start(t + d); q.stop(t + d + len + .1); } } });
 }

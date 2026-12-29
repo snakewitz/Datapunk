@@ -19,27 +19,31 @@ export class Weather {
     this.c = ctx; this.r = 0; this.w = 0; this.wet = 0; this.gust = 0; this.next = { gust: 0, car: 3, drip: 0 };
     // Fensterscheibe: weit weg klingt alles dumpf, direkt davor hell und nah
     this.glass = ctx.createBiquadFilter(); this.glass.type = 'lowpass'; this.glass.Q.value = .3; this.glass.frequency.value = 4600; this.lvl = ctx.createGain(); this.lvl.gain.value = .85; this.glass.connect(this.lvl); this.lvl.connect(out);
-    const stereo = (sec, fill) => { const b = ctx.createBuffer(2, Math.floor(SR * sec), SR); fill(b.getChannelData(0), b.getChannelData(1)); return b; };
-    this.noise = stereo(9.1, (l, r) => { pink(l); pink(r); });
-    const fine = stereo(11.3, (l, r) => { for (let i = 0; i < 11.3 * 95; i++) drop(l, r, Math.floor(R() * l.length), rr(1500, 5200), rr(.0015, .006), .05 + .5 * R() ** 5, R(), .45); });
-    const fat = stereo(13.7, (l, r) => { for (let i = 0; i < 13.7 * 26; i++) drop(l, r, Math.floor(R() * l.length), rr(650, 1900), rr(.004, .012), .1 + .8 * R() ** 4, R(), .3); });
-    const tin = stereo(15.9, (l, r) => { for (let i = 0; i < 15.9 * 6; i++) { const at = Math.floor(R() * l.length), f = rr(420, 900), a = .12 + .5 * R() ** 3, p = rr(.55, .9); drop(l, r, at, f, rr(.018, .04), a, p, .08); drop(l, r, at, f * 2.76, .012, a * .5, p, .2); } });
+    this.L = {}; this.ready = this.build();
+  }
+  // Die Klangschichten entstehen nacheinander in kleinen Häppchen, damit der Spielstart nicht hakt
+  async build() {
+    const ctx = this.c, rest = () => new Promise(r => setTimeout(r, 6)), stereo = sec => ctx.createBuffer(2, Math.floor(SR * sec), SR);
     const F = (type, f, q = .6) => { const x = ctx.createBiquadFilter(); x.type = type; x.frequency.value = f; x.Q.value = q; return x; };
-    const layer = (buf, ...fx) => { const s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = buf; s.loop = true; g.gain.value = 0; let n = s; for (const f of fx) { n.connect(f); n = f; } n.connect(g); g.connect(this.glass); s.start(0, R() * buf.duration); return g; };
-    this.L = { far: layer(this.noise, F('highpass', 420), F('lowpass', 3400)), hiss: layer(this.noise, F('highpass', 1800)), fine: layer(fine), fat: layer(fat), tin: layer(tin), city: layer(this.noise, F('lowpass', 170, .4)) };
-    this.wf = F('bandpass', 300, 1.1); this.wh = F('bandpass', 640, 9); this.L.wind = layer(this.noise, this.wf); this.L.howl = layer(this.noise, this.wh); this.set(0, 0);
+    const layer = (name, buf, ...fx) => { const s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = buf; s.loop = true; g.gain.value = 0; let n = s; for (const f of fx) { n.connect(f); n = f; } n.connect(g); g.connect(this.glass); s.start(0, R() * buf.duration); this.L[name] = g; };
+    const rain = async (sec, rate, one) => { const b = stereo(sec), l = b.getChannelData(0), r = b.getChannelData(1), n = sec * rate; for (let i = 0; i < n; i++) { one(l, r, Math.floor(R() * l.length)); if (i % 160 === 159) await rest(); } return b; };
+    const N = stereo(9.1); await rest(); pink(N.getChannelData(0)); await rest(); pink(N.getChannelData(1)); await rest(); this.noise = N; this.wf = F('bandpass', 300, 1.1); this.wh = F('bandpass', 640, 9);
+    layer('far', N, F('highpass', 420), F('lowpass', 3400)); layer('hiss', N, F('highpass', 1800)); layer('city', N, F('lowpass', 170, .4)); layer('wind', N, this.wf); layer('howl', N, this.wh); this.mix(1.5);
+    layer('fine', await rain(11.3, 95, (l, r, at) => drop(l, r, at, rr(1500, 5200), rr(.0015, .006), .05 + .5 * R() ** 5, R(), .45)));
+    layer('fat', await rain(13.7, 26, (l, r, at) => drop(l, r, at, rr(650, 1900), rr(.004, .012), .1 + .8 * R() ** 4, R(), .3)));
+    layer('tin', await rain(15.9, 6, (l, r, at) => { const f = rr(420, 900), a = .12 + .5 * R() ** 3, p = rr(.55, .9); drop(l, r, at, f, rr(.018, .04), a, p, .08); drop(l, r, at, f * 2.76, .012, a * .5, p, .2); })); this.mix(1.5);
   }
   // r: Regen 0 bis 1,5; w: Wind 0 bis 1
   set(r, w = 0) { this.r = r; this.w = w; if (r > .1) this.wet = Math.max(this.wet, Math.min(1, r)); this.mix(1.5); }
   mix(tc) {
-    const t = this.c.currentTime, r = this.r, h = Math.max(0, r - .6), g = this.gust, to = (p, v, k = tc) => p.setTargetAtTime(v, t, k), b = 1 + (g - .35) * .55 * this.w, L = this.L;
-    to(L.far.gain, .95 * r ** 1.3 * b); to(L.hiss.gain, .55 * r ** 1.5 * b); to(L.fine.gain, 1.25 * Math.min(1, r * 1.5) ** .8 * (.85 + g * .3)); to(L.fat.gain, .75 * Math.min(1, r) + .9 * h * b); to(L.tin.gain, .6 * clamp(r * 1.4)); to(L.city.gain, .34);
-    to(L.wind.gain, (.08 + this.w * 1.5) * (.25 + g * g * 1.3)); to(L.howl.gain, this.w * 1.7 * Math.max(0, g - .45)); to(this.wf.frequency, 190 + g * 330); to(this.wh.frequency, 460 + g * 330);
+    const t = this.c.currentTime, r = this.r, h = Math.max(0, r - .6), g = this.gust, to = (p, v, k = tc) => p.setTargetAtTime(v, t, k), b = 1 + (g - .35) * .55 * this.w, L = this.L, vol = (n, v) => L[n] && to(L[n].gain, v);
+    vol('far', .95 * r ** 1.3 * b); vol('hiss', .55 * r ** 1.5 * b); vol('fine', 1.25 * Math.min(1, r * 1.5) ** .8 * (.85 + g * .3)); vol('fat', .75 * Math.min(1, r) + .9 * h * b); vol('tin', .6 * clamp(r * 1.4)); vol('city', .34);
+    vol('wind', (.08 + this.w * 1.5) * (.25 + g * g * 1.3)); vol('howl', this.w * 1.7 * Math.max(0, g - .45)); if (this.wf) { to(this.wf.frequency, 190 + g * 330); to(this.wh.frequency, 460 + g * 330); }
   }
   near(k) { const t = this.c.currentTime; this.glass.frequency.setTargetAtTime(3000 * 4.2 ** k, t, .25); this.lvl.gain.setTargetAtTime(.78 + k * .4, t, .25); }
   // Alle Viertelsekunde: Böen, Tropfen aus der Dachrinne und Autos auf nasser Straße
   tick(dt = .25) {
-    const t = this.c.currentTime, N = this.next; if (this.r <= .1) this.wet = Math.max(0, this.wet - dt / 70);
+    if (!this.noise) return; const t = this.c.currentTime, N = this.next; if (this.r <= .1) this.wet = Math.max(0, this.wet - dt / 70);
     if ((N.gust -= dt) <= 0) { N.gust = rr(1.2, 4); this.gust = clamp(R() ** 1.4 + (this.w > .7 ? .2 : 0)); this.mix(rr(.7, 1.5)); }
     if (this.wet > .05 && (N.drip -= dt) <= 0) { N.drip = rr(.25, 2.4) / (.4 + this.wet); this.drip(t + R() * .2); }
     if ((N.car -= dt) <= 0) { N.car = rr(7, 19); this.car(t); }
