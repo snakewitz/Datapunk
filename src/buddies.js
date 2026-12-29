@@ -1,4 +1,4 @@
-// Kleine Comicfiguren im Raum: Schubbiene, Schrauberdrohne, Sortierkralle und der Datengeist
+// Kleine Comicfiguren im Raum: Taktbiene, Schrauberdrohne, Sortierkralle und der Datengeist
 import * as THREE from 'three';
 import { G, U, RACK_BASE } from './data.js';
 import { DRONES } from './grow.js';
@@ -32,7 +32,7 @@ export class Drones {
   home(k) { const e = this.game.s.ents.find(e => e.kind === 'rack'), i = { bee: 0, medic: 1, claw: 2, spin: -1 }[k]; if (k === 'claw') return V(1.15, 1.75, 3.6); if (!e) return V(2.2 + i * .5, 1.9, 2.2); const [x, z] = centerOf(e), n = DIRS[e.rot].n; return V(x * G + n[0] * .75 + n[1] * (i - .5) * .9, 1.95 + i * .12, z * G + n[1] * .75 + n[0] * (i - .5) * .9); }
   front(uid, off = .42) { const x = this.game.dev.get(uid); if (!x) { const e = this.game.ent.get(uid); if (!e) return null; const [a, b] = centerOf(e); return { at: V(a * G, .9, b * G), stand: V(a * G + DIRS[e.rot].n[0] * .8, 1.35, b * G + DIRS[e.rot].n[1] * .8) }; } const [a, b] = centerOf(x.e), n = DIRS[x.e.rot].n, y = (RACK_BASE + (x.d.slot + 1) * U) * G, s = .56; return { at: V(a * G + n[0] * .3, y, b * G + n[1] * .3), stand: V(a * G + n[0] * (.3 + off) + n[1] * s, y + .12, b * G + n[1] * (.3 + off) + n[0] * s) }; }
   goal(k) { // wohin fliegt sie als Nächstes?
-    const g = this.game; if (k === 'bee') { const d = g.tired(); return d && this.front(d.id); }
+    const g = this.game; if (k === 'bee') { const d = g.slowest(); return d && this.front(d.id); }
     if (k === 'medic') { const u = [...g.dev.keys()].concat(g.gens.map(e => e.id)).find(u => u !== g.busy && g.broken(u)); return u != null ? { ...this.front(u), work: true } : null; } if (k === 'spin') { const c = g.spinNext(); return c && this.front(+c.b.split(':')[0]); } const S = g.s.sort; return S && g.busy !== -1 ? { at: V(.8, .95, 3.6 + (S.items[0]?.z || 0)), stand: V(.95, 1.38, 3.6 + (S.items[0]?.z || 0)) } : null;
   }
   act(e) { const d = this.L[e.k]; if (!d) return; d.act = 1; const f = e.k === 'claw' ? { at: V(.8, .98, 3.6) } : this.front(e.uid); if (f) { d.tg = f.at; this.world.burst(f.at, d.col, e.k === 'medic' ? 26 : 10, e.k === 'medic' ? 1 : .5); } this.h(e, d.g.position, f?.at); }

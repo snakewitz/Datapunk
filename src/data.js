@@ -1,5 +1,5 @@
 // Alle Spielinhalte & Balancing-Werte an einer Stelle.
-export const VERSION = '4.0';    // steht im Titelbild und in der Pause, bei jedem Update erhöhen
+export const VERSION = '4.1';    // steht im Titelbild und in der Pause, bei jedem Update erhöhen
 export const G = 0.025;          // Kabelraster in Metern
 export const CELL = 24;          // Rasterpunkte pro Bodenkachel (0,6 m)
 export const U = 5;              // Rasterpunkte pro Höheneinheit
@@ -74,8 +74,8 @@ export const LEVEL_XP = [0, 200, 1100, 5400, 19000, 60000, 190000, 600000, 19000
 
 export const UPGRADES = {
   price:  { name: 'Schwarzmarkt-Kontakte', desc: '+10 % auf alle Einnahmen aus der Stadt', max: 6, cost: 250, mul: 4.2 },
-  buf:    { name: 'Schub-Implantat', desc: 'Schub hält 30 s länger', max: 5, cost: 200, mul: 3.6 },
-  grab:   { name: 'Datengriff', desc: 'Schub erfasst mehr Server auf einmal: Nachbarn, dann das ganze Rack', max: 2, cost: 1500, mul: 14 },
+  paste:  { name: 'Flüssigmetall', desc: 'Übertakten kostet 8 % weniger', max: 5, cost: 200, mul: 3.6 },
+  volt:   { name: 'Feine Spannung', desc: 'Übertaktete Server brauchen je Takt 1 % weniger Strom extra', max: 3, cost: 1500, mul: 8 },
   repair: { name: 'Nano-Werkzeug', desc: 'Störungs-Minispiele werden leichter, Aufräumen geht 30 % schneller', max: 4, cost: 180, mul: 3.5 },
   sort:   { name: 'Sortier-Reflexe', desc: '+25 % Erlös am Sortiertisch', max: 5, cost: 220, mul: 3.4 },
   ice:    { name: 'Black ICE', desc: 'Störungen treten 20 % seltener auf', max: 4, cost: 600, mul: 4 },

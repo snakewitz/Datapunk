@@ -23,7 +23,7 @@ export class Field {
 }
 const t = (f, i) => f.t.has(i);
 export const DIVE = { // Methoden für die Simulation. s.dive = { n Vorrat, t letzte Ladung, best tiefste Schicht }
-  diveOpen() { return (this.s.stats.harvests || 0) >= 10 && this.s.level >= 2; },
+  diveOpen() { return this.deeds >= 20 && this.s.level >= 2; },
   diveSync() { const M = this.diveMax, q = this.s.dive ||= { n: M, t: this.s.stats.time, best: 0 }, T = this.s.stats.time; if (q.n >= M) q.t = T; while (q.n < M && T - q.t >= DIVET) { q.n++; q.t += DIVET; } return q; },
   diveWait() { const q = this.diveSync(); return q.n >= this.diveMax ? 0 : Math.max(0, DIVET - (this.s.stats.time - q.t)); },
   diveStart() { const q = this.diveSync(); if (!this.diveOpen() || q.n < 1) return false; if (q.n >= this.diveMax) q.t = this.s.stats.time; q.n--; return true; },

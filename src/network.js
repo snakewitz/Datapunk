@@ -15,7 +15,7 @@ export const DIST = {
   labor: { n: 'Kurogane-Labor', s: 'Künstliche Köpfe anlernen', d: 'Sie nennen es Forschung. Es nennt sich inzwischen Kevin.', lv: 8, c: 1400000, need: 12000, p: .032, col: '#c9a4ff', ask: [['Zwölf GPUs der Stufe 3', g => tier(g, 'gpu', 3), 12]] },
   orbit: { n: 'Orbitalaufzug', s: 'Funk zu den Stationen', d: 'Von hier geht es nur noch nach oben.', lv: 10, c: 9000000, need: 50000, p: .038, col: '#12dfff', ask: [['Uplink der Stufe 4', g => g.s.uplink + 1, 4], ['30 laufende Server', g => srv(g).length, 30]] },
 };
-export const SPOT = .004, PUSH = .4, PUSHT = 90, WAVE = { p: 3, n: 2 }; // Restleistung an der Rechenbörse, Schub: Stärke und Dauer, Andrang bei Datensturm
+export const SPOT = .004, WAVE = { p: 3, n: 2 }; // Restleistung an der Rechenbörse, Andrang bei Datensturm
 const pc = (r, a) => a[r] + ' %', L3 = ['', 'Seltene ', 'Legendäre '];
 // Karten: r = Seltenheit 0 bis 2. at: gilt nur für das Viertel, an dem sie auftaucht
 export const CARDS = {
@@ -23,8 +23,8 @@ export const CARDS = {
   need: { n: 'Mehr Kundschaft', at: 1, v: [30, 60, 120], t: (r, n) => `${n} braucht ${[30, 60, 120][r]} % mehr Leistung`, i: '<path d="M20 10a9 9 0 110 18 9 9 0 010-18zM4 54c0-14 7-22 16-22s16 8 16 22zM44 16a8 8 0 110 16 8 8 0 010-16zM40 54c0-8-1-13-4-17 12-5 24 3 24 17z"/>' },
   all: { n: 'Guter Ruf', v: [3, 6, 12], t: r => `Alle Viertel zahlen ${pc(r, [3, 6, 12])} mehr`, i: '<path d="M32 4l8 18 19 2-14 13 4 19-17-10-17 10 4-19L5 24l19-2z"/>' },
   fast: { n: 'Mundpropaganda', v: [10, 20, 40], t: r => `Alle Viertel wachsen ${pc(r, [10, 20, 40])} schneller`, i: '<path d="M6 26h12l26-16v44L18 38H6zM50 22q8 10 0 20z"/>' },
-  push: { n: 'Harter Schub', v: [5, 10, 20], t: r => `Schub bringt ${pc(r, [5, 10, 20])} mehr Leistung`, i: '<path d="M36 4L12 36h16l-4 24 26-34H33z"/>' },
-  hold: { n: 'Langer Atem', v: [10, 20, 45], t: r => `Schub hält ${[10, 20, 45][r]} Sekunden länger`, i: '<path d="M14 6h36v8L38 32l12 18v8H14v-8l12-18-12-18z"/>' },
+  takt: { n: 'Harter Takt', v: [5, 10, 20], t: r => `Übertaktete Server leisten ${pc(r, [5, 10, 20])} mehr`, i: '<path d="M36 4L12 36h16l-4 24 26-34H33z"/>' },
+  watt: { n: 'Kühler Kopf', v: [3, 6, 12], t: r => `Alle Server brauchen ${pc(r, [3, 6, 12])} weniger Strom`, i: '<path d="M14 6h36v8L38 32l12 18v8H14v-8l12-18-12-18z"/>' },
   calm: { n: 'Ruhige Leitung', v: [5, 10, 20], t: r => `${pc(r, [5, 10, 20])} weniger Störungen`, i: '<path d="M32 4l24 9v17c0 15-10 24-24 30C18 54 8 45 8 30V13z"/>' },
   rest: { n: 'Rechenbörse', v: [40, 80, 160], t: r => `Übrige Leistung bringt ${pc(r, [40, 80, 160])} mehr`, i: '<path d="M8 40h10v16H8zm15-12h10v28H23zm15 6h10v22H38zM8 26L26 10l12 10L56 6v9L38 30 26 20 8 35z"/>' },
   cash: { n: 'Vorkasse', now: 1, v: [3, 6, 15], t: r => `Sofort das Einkommen von ${[3, 6, 15][r]} Minuten`, i: '<path d="M32 6a26 26 0 110 52 26 26 0 010-52zm4 10h-8v5c-9 3-8 14 1 16 9 2 6 7-7 4v7c2 1 4 1 6 1v5h8v-6c10-3 9-14-1-17-8-2-6-6 6-4v-7l-5-1z" fill-rule="evenodd"/>' },
@@ -71,11 +71,4 @@ export const NETWORK = { // Methoden für die Simulation. s.net = { d: { Viertel
     this.update(0); this.emit('card', { k, r, d: P.d, got }); return { k, r, d: P.d, got };
   },
   get risk() { let f = 1; for (const k in this.s.net.d) f *= DIST[k].risk || 1; return f * Math.max(.4, 1 - this.card('calm')); },
-  // Schub: ein Server läuft eine Weile schneller. Von Hand mit Serie stärker als von der Drohne
-  get pushCap() { return PUSHT + 30 * this.up('buf') + (this.s.net.c.hold || 0); },
-  tired() { let b = null; for (const { d } of this.dev.values()) if (this.canPush(d) && (!b || (d.t || 0) < (b.t || 0))) b = d; return b; }, // wer Schub am nötigsten hat
-  canPush(d) { return !!d.parts && !!d.on && (d.t || 0) < this.pushCap * .7; },
-  push(d, combo = 0, auto = false) {
-    if (!this.canPush(d)) return 0; const lucky = !auto && this.rnd() < .06; d.t = this.pushCap; d.tp = (PUSH + this.card('push') + Math.min(.3, combo * .02)) * (!auto && this.br('grip') ? 1.3 : 1) * (lucky ? 2 : 1); d.lucky = lucky; if (!auto) this.train('data', 1); this.s.stats.harvests++; this.s.tut.harvested++; return d.tp;
-  },
 };

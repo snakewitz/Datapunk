@@ -1,6 +1,6 @@
 // Stickeralbum: Meilensteine ohne Ende. Jede Stufe bringt Kerne ◈, gezeichnet als ausgestanzte Comic-Sticker.
 export const STICKERS = {
-  harvests: { name: 'Antreiber', what: n => `${n}-mal Schub gegeben`, base: 25, mul: 3 },
+  ocs: { name: 'Taktgeber', what: n => `${n}-mal übertaktet`, base: 3, mul: 2.2 },
   cables: { name: 'Strippenzieher', what: n => `${n} Kabel verlegt`, base: 12, mul: 2.5 },
   sorted: { name: 'Flinke Finger', what: n => `${n} Teile sortiert`, base: 40, mul: 3 },
   repairs: { name: 'Schraubenfee', what: n => `${n} Störungen behoben`, base: 5, mul: 2.6 },
@@ -26,7 +26,7 @@ const Y = '#ffd92e', P = '#ff2f6d', C = '#12dfff', L = '#8d5bff', G = '#3dff9e',
 const p = (d, f) => `<path d="${d}" fill="${f}"/>`, c = (x, y, r, f) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${f}"/>`, eyes = (x, y, s = 1, g = 15) => [0, 1].map(i => `<ellipse cx="${x + i * g * s}" cy="${y}" rx="${6 * s}" ry="${7.5 * s}" fill="#fff" stroke="${K}" stroke-width="2.4"/><circle cx="${x + i * g * s + 1.6 * s}" cy="${y + 1.4 * s}" r="${2.9 * s}" fill="${K}"/>`).join(''), grin = (x, y, w) => `<path d="M${x} ${y}q${w / 2} ${w * .75} ${w} 0z" fill="#fff" stroke="${K}" stroke-width="2.6" stroke-linejoin="round"/>`;
 // [Form mit Rand, Gesicht und Glanz ohne Rand]
 const ART = {
-  harvests: [p('M14 88V58h18v30z', C) + p('M36 88V38h20v50z', G) + p('M60 88V52h18v36z', Y) + p('M20 34L48 8l28 26H61v10H36V34z', P), eyes(39, 57, .85, 16) + grin(40, 69, 13)],
+  ocs: [p('M14 88V58h18v30z', C) + p('M36 88V38h20v50z', G) + p('M60 88V52h18v36z', Y) + p('M20 34L48 8l28 26H61v10H36V34z', P), eyes(39, 57, .85, 16) + grin(40, 69, 13)],
   cables: [p('M30 12h9v18h-9zM57 12h9v18h-9z', '#cfd6e4') + p('M22 28h52v24c0 14-10 20-18 22v6c0 8 14 4 22 2l3 10c-16 5-36 5-36-12v-6c-12-2-23-9-23-22z', O), eyes(39, 43, .95, 18) + grin(42, 56, 12)],
   sorted: [p('M30 92V74L14 56c-4-6 3-12 8-8l8 8V18c0-8 11-8 11 0v22-30c0-8 11-8 11 0v30-24c0-8 11-8 11 0v28-16c0-7 10-7 10 0v36c0 12-6 16-8 28z', C), eyes(41, 58, .85, 17) + grin(43, 70, 12) + `<path d="M34 86h29" stroke="${P}" stroke-width="6"/>`],
   repairs: [p('M70 8a22 22 0 00-24 29L14 69a12 12 0 1017 17l32-32a22 22 0 0029-24L78 44 62 38 56 22z', L) + p('M12 14l4 8 9 1-7 6 2 9-8-5-8 5 2-9-7-6 9-1z', Y), eyes(51, 44, .8, 16) + `<circle cx="23" cy="78" r="4.500" fill="${K}"/>`],
