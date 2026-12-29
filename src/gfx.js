@@ -32,6 +32,7 @@ export const GFX = {
     ['neonL', 'Neonlicht im Raum', 0, 0, 3, 0, 'Farbiges Licht auf Wänden und Racks'],
     ['winL', 'Neonlicht am Fenster', .23, 0, 3, 0, 'Der farbige Schein beim Fenster'],
     ['cityL', 'Stadtlicht durchs Fenster', .9, 0, 3, 0, 'Wandert mit den Werbewänden'],
+    ['rackL', 'Racklicht', 1, 0, 2.5, 0, 'Die LED-Leisten in deinen Racks'],
     ['cone', 'Sichtbare Lampenkegel', .85, 0, 3, 0, 'Die hellen Kegel unter den Lampen'],
     ['beam', 'Lichtstrahlen am Fenster', .9, 0, 4, 0, 'Schräge Strahlen im Raum'],
     ['shD', 'Schattentiefe', 1, 0, 1, 0, 'Wie dunkel Schatten werden'],
@@ -67,13 +68,13 @@ export const GDEF = { ...Object.fromEntries(ALL.map(o => [o[0], o[2]])), tone: '
 export const LOOKS_G = { // Startpunkte zum Weiterdrehen, Früher ist der Standard bis Version 2.9
   Original: {}, Matt: { mir: .35, mirTop: .05, mirBlur: 1, spec: .2, env: .4, rough: .15, floorG: .1 }, Sanft: { bloom: .05, glow: .75, sign: .65, cap: 4, high: .5, cone: .5, beam: .4, flash: .4 },
   Klar: { bloom: .05, ca: 0, grain: 0, vig: .3, sharp: .4, haze: .3, dust: .4 }, Kino: { con: 1.45, vig: 1.3, grain: 1.7, sat: 1.5, warm: .15, exp: 1.25, haze: 1.5 },
-  Früher: { mirTop: .16, mirBlur: 0, floorG: 1, grain: 1, bloom: .5, bloomT: 1, sign: 1, flash: 1, mir: 1, env: 1, spec: 1, rough: 0, bump: 1, hemi: 1, envI: 1, neonL: 1, winL: 1, cityL: 1, cone: 1, beam: 1, shS: 1, exp: 1.2, con: 1, sat: 1.18, vig: .85, ca: 1, sharp: 0, res: 1, city: 1, cityS: 1, fog: 1, rain: 1, haze: 1, dust: 1 },
+  Früher: { rackL: 0, mirTop: .16, mirBlur: 0, floorG: 1, grain: 1, bloom: .5, bloomT: 1, sign: 1, flash: 1, mir: 1, env: 1, spec: 1, rough: 0, bump: 1, hemi: 1, envI: 1, neonL: 1, winL: 1, cityL: 1, cone: 1, beam: 1, shS: 1, exp: 1.2, con: 1, sat: 1.18, vig: .85, ca: 1, sharp: 0, res: 1, city: 1, cityS: 1, fog: 1, rain: 1, haze: 1, dust: 1 },
 };
 // Hauptregler: einer je Gruppe, von -100 bis 100, 0 ist Standard. Jeder Wert läuft von seinem Standard zum linken oder rechten Ziel.
 export const MIX = {
   Blendung: ['kaum', 'stark', 'Wie sehr Neon, Anzeigen und Lampen strahlen', { bloom: [0, 1], bloomR: [0, .3], glow: [.7, 1.5], sign: [.45, 1.6], cap: [1, 12], high: [.6, 0], flash: [.2, 1.5] }],
   Spiegelung: ['matt', 'spiegelnd', 'Boden, Metall und Glanzlichter', { mir: [0, 1.8], mirTop: [0, .45], mirBlur: [1.5, -1], floorG: [0, 1.2], env: [.2, 1.5], spec: [.05, 1.4], rough: [.35, -.2] }],
-  Raumlicht: ['dunkler', 'heller', 'Lampen, Neonlicht und Licht von draußen', { sun: [.45, 1.8], hemi: [.65, 2.8], envI: [.55, 2.2], neonL: [0, 1], winL: [0, 1.2], cityL: [.35, 2], cone: [.2, 1.6], beam: [0, 2] }],
+  Raumlicht: ['dunkler', 'heller', 'Lampen, Neonlicht und Licht von draußen', { sun: [.45, 1.8], hemi: [.65, 2.8], envI: [.55, 2.2], rackL: [.6, 1.7], neonL: [0, 1], winL: [0, 1.2], cityL: [.35, 2], cone: [.2, 1.6], beam: [0, 2] }],
   Bild: ['schlicht', 'filmisch', 'Kontrast, Farben, dunkler Rand und Filmkorn', { con: [1, 1.55], sat: [1.1, 2], vig: [0, 1.6], ca: [0, 2.5], grain: [0, 3] }],
   Stadt: ['ruhig', 'lebendig', 'Die Stadt vor dem Fenster, Regen und Luft', { city: [.35, 1.6], cityS: [.6, 1.8], glass: [.15, 1], fog: [.4, 1.6], rain: [.1, 1.8], mist: [0, .5], haze: [.3, 1.8], dust: [.2, 2] }],
 };
@@ -93,12 +94,23 @@ export const fromText = t => { const r = {}; let n = 0; for (const m of String(t
 
 // Gemeinsame Werte für alle Materialien. three.js kopiert Vektoren je Material, einfache Objekte bleiben geteilt.
 export const U1 = { x: 1, y: 1, z: 1 }, U2 = { x: 0, y: 1, z: 40 };
+// Racklicht: je Rack x, z, Drehung (0 bis 3) und Stärke. Als flaches Feld bleibt es für alle Materialien dasselbe
+export const RACKS = 24, uRk = new Float32Array(RACKS * 4), uRkC = { x: 0, y: 0, z: 0 };
+const RACK_F = `uniform vec4 uRk[${RACKS}]; uniform vec3 uRkN;
+vec3 rackLight( vec3 vp, vec3 vn ) { vec3 E = vec3( 0. ); int n = int( uRkN.x ); if ( n == 0 ) return E; vec3 w = transpose( mat3( viewMatrix ) ) * vp + cameraPosition, N = inverseTransformDirection( vn, viewMatrix );
+  for ( int i = 0; i < ${RACKS}; i ++ ) { if ( i >= n ) break; vec4 k = uRk[ i ]; vec2 d = w.xz - k.xy; if ( dot( d, d ) > 2.6 ) continue; float a = k.z * 1.5707963, c = cos( a ), s = sin( a ); vec3 p = vec3( d.x * c - d.y * s, w.y, d.x * s + d.y * c ), m = vec3( N.x * c - N.z * s, N.y, N.x * s + N.z * c );
+    float g = smoothstep( .95, .6, abs( p.x ) ) * smoothstep( -.31, -.27, p.z ) * smoothstep( 1.25, .45, p.z ) * smoothstep( 2.5, 2.1, p.y ) * k.w; if ( g <= 0. ) continue;
+    for ( float q = -1.; q < 2.; q += 2. ) { vec3 v = vec3( q * .36 - p.x, ( 2. - p.y ) * .3, .56 - p.z ); float r = dot( v, v ); E += max( 0., dot( m, v ) / sqrt( r ) + .12 ) * g / ( .4 + r ); } }
+  return E * vec3( .86, .93, 1. ); }
+`;
 export function patchGfx() {
   const S = THREE.ShaderLib; if (S.physical.uniforms.uGf1) return; const rep = (l, a, b) => { if (!S[l].fragmentShader.includes(a)) throw new Error('three.js: Stelle nicht gefunden: ' + a); S[l].fragmentShader = S[l].fragmentShader.replace(a, b); };
   const cap = '{ float gm=max(outgoingLight.r,max(outgoingLight.g,outgoingLight.b)); if(gm>uGf2.z) outgoingLight*=uGf2.z/gm; }\n#include <opaque_fragment>';
   for (const l of ['physical', 'basic']) { S[l].uniforms.uGf1 = { value: U1 }; S[l].uniforms.uGf2 = { value: U2 }; S[l].fragmentShader = 'uniform vec3 uGf1,uGf2;\n' + S[l].fragmentShader; rep(l, '#include <opaque_fragment>', cap); }
   rep('physical', 'vec3 totalSpecular = reflectedLight.directSpecular + reflectedLight.indirectSpecular;', 'vec3 totalSpecular = reflectedLight.directSpecular*uGf1.y + reflectedLight.indirectSpecular*uGf1.z;');
   rep('physical', 'vec3 outgoingLight = totalDiffuse + totalSpecular + totalEmissiveRadiance;', 'vec3 outgoingLight = totalDiffuse + totalSpecular + totalEmissiveRadiance*uGf1.x;');
+  S.physical.uniforms.uRk = { value: uRk }; S.physical.uniforms.uRkN = { value: uRkC }; rep('physical', 'void main() {', RACK_F + 'void main() {');
+  rep('physical', 'vec3 totalDiffuse = reflectedLight.directDiffuse + reflectedLight.indirectDiffuse;', 'vec3 totalDiffuse = reflectedLight.directDiffuse + reflectedLight.indirectDiffuse + diffuseColor.rgb*rackLight(-vViewPosition,normal);'); // auch blankes Metall bekommt den weichen Schein
   rep('physical', '#include <metalnessmap_fragment>', 'roughnessFactor=clamp(roughnessFactor+uGf2.x,.04,1.);\n#include <metalnessmap_fragment>');
   rep('physical', '#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nif(uGf2.y!=1.) normal=normalize(mix(nonPerturbedNormal,normal,uGf2.y));');
   rep('basic', 'vec3 outgoingLight = reflectedLight.indirectDiffuse;', 'vec3 outgoingLight = reflectedLight.indirectDiffuse; { float gb=max(outgoingLight.r,max(outgoingLight.g,outgoingLight.b)); outgoingLight*=mix(1.,uGf1.x,smoothstep(.5,1.2,gb)); }');

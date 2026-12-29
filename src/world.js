@@ -10,7 +10,7 @@ import { City } from './city.js';
 import { Street } from './street.js';
 import { Life } from './life.js';
 import { patchLamps, FloorMirror, groundMist, GUT } from './light.js';
-import { GDEF, TONES, U1, U2, uCity, uGlass, patchGfx, patchCity } from './gfx.js';
+import { GDEF, TONES, U1, U2, uCity, uGlass, patchGfx, patchCity, RACKS, uRk, uRkC } from './gfx.js';
 import { bossModel } from './bossgame.js';
 import { draw as drawArt, GLOW } from './graffiti.js';
 import { LOOKS, mixOf } from './look.js';
@@ -399,7 +399,13 @@ flyTo(id, bin) { const m = this.sortM.get(id); if (m) m.userData.fly = { b: BINS
     const wn = this.wayP ? this.wayNear = Math.max(0, Math.min(1, (Math.hypot(this.wayP.x - this.cam.position.x, this.wayP.z - this.cam.position.z) - 1.7) / .9)) : 0; this.way.visible = wn > .01; this.way.material.opacity = .95 * wn; if (this.wayP) { this.way.position.copy(this.wayP); this.way.position.y += Math.sin(t * 3) * .06; this.way.rotation.y = t * 1.8; this.wayR.position.set(this.wayP.x, .012, this.wayP.z); this.wayR.scale.setScalar(.6 + (t * .8 % 1) * .9); this.wayR.material.opacity = .8 * (1 - t * .8 % 1); } this.wayR.visible = wn > .01;
     const du = this.dust.geometry.attributes.position; for (let i = 0; i < du.count; i++) { du.setY(i, (du.getY(i) + dt * .03) % 2.9); du.setX(i, du.getX(i) + Math.sin(t * .3 + i) * dt * .02); } du.needsUpdate = true;
     const gu = this.grade.uniforms; gu.t.value = t % 10; gu.toon.value = this.toon; gu.heat.value = Math.max(0, this.heat - .35) / .65; if (this.toon) this.r.getDrawingBufferSize(gu.res.value); gu.hit.value = Math.max(0, gu.hit.value - dt * 2.5);
-    const mir = this.quality && this.refl && this.gx.mir > 0; this.mirror.u.uMirK.value = mir ? this.gx.mir : 0; if (mir) { this.cam.updateMatrixWorld(); const w = this.city.water; w.forEach(m => { m.visible = false; }); this.mirror.render(this.r, this.scene, this.cam, [this.floor, this.hand, this.way, this.wayR, this.rings, this.hl, this.dust]); w.forEach(m => { m.visible = !this.city.slim; }); }
-    this.comp.render(dt);
+    this.rackLights(dt); const mir = this.quality && this.refl && this.gx.mir > 0; this.mirror.u.uMirK.value = mir ? this.gx.mir : 0; if (mir) { this.cam.updateMatrixWorld(); const w = this.city.water; w.forEach(m => { m.visible = false; }); this.mirror.render(this.r, this.scene, this.cam, [this.floor, this.hand, this.way, this.wayR, this.rings, this.hl, this.dust]); w.forEach(m => { m.visible = !this.city.slim; }); }
+    this.comp.render(dt); uRkC.x = 0; // Minispiele und Shopbilder haben ihr eigenes Licht
+  }
+  // LED-Leisten der nächsten Racks: gedimmt, bis man davorsteht
+  rackLights(dt) {
+    const c = this.cam.position, L = []; for (const r of this.ents.values()) if (r.e.kind === 'rack') { const p = r.g.position, d = Math.hypot(p.x - c.x, p.z - c.z), to = d < 2.6 ? 1 : .6; r.led = (r.led ?? to) + (to - (r.led ?? to)) * Math.min(1, dt * 5); L.push([d, r]); }
+    L.sort((a, b) => a[0] - b[0]); const n = uRkC.x = this.gx.rackL > 0 ? Math.min(RACKS, L.length) : 0; for (let i = 0; i < n; i++) { const r = L[i][1], p = r.g.position; uRk.set([p.x, p.z, r.e.rot || 0, r.led * this.gx.rackL * RACK_LED], i * 4); }
   }
 }
+const RACK_LED = .24;
