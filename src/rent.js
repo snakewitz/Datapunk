@@ -1,5 +1,5 @@
 // Mieter: Kunden ziehen in einzelne Racks ein und haben Wünsche. Erfüllte Wünsche bringen mehr Miete und auf Dauer höhere Stufen. Nichts davon kann man verlieren.
-import { ITEMS, CLIENTS, PRICE } from './data.js';
+import { ITEMS, CLIENTS } from './data.js';
 const srv = e => e.devs.filter(d => d.parts && d.on), VAL = { '': 0, C: 0, B: 1, A: 2, S: 3 };
 // n: Anspruch je Schwierigkeit 0 bis 4, now: aktueller Stand
 export const WISH = {
@@ -28,10 +28,10 @@ export const RENT = { // Methoden für die Simulation. e.ten = { c: Kunde, w: [[
   rentOut(e) { if (!e?.ten) return 0; const v = this.rentTake(e); delete e.ten; return v; },
   rentCheck(e) { e.ten.ok = e.ten.w.map(w => this.wishOk(e, w)); },
   rentShare(e) { return e.ten.ok.filter(Boolean).length / e.ten.w.length; },
-  rentRate(e) { const r = srv(e).reduce((a, d) => a + (d.rate || 0), 0) * PRICE * this.mult; return r * (.06 + .16 * this.rentShare(e)) * (1 + .05 * Math.min(20, this.tenLv(e.ten.c) - 1)) * (1 + .04 * this.loyal(e.ten.c)); },
+  rentRate(e) { const r = srv(e).reduce((a, d) => a + (d.rate || 0), 0) / Math.max(1e-9, this.rate) * (this.gross || 0); return r * (.06 + .16 * this.rentShare(e)) * (1 + .05 * Math.min(20, this.tenLv(e.ten.c) - 1)) * (1 + .04 * this.loyal(e.ten.c)); },
   rentCap(e) { return this.rentRate(e) * HOLD; },
   rentTake(e) { const v = Math.floor(e.ten?.buf || 0); if (!v) return 0; e.ten.buf -= v; this.earn(v); this.s.stats.rents = (this.s.stats.rents || 0) + 1; return v; },
   rentAll() { return this.rentRacks().reduce((a, e) => a + this.rentTake(e), 0); },
   rentTick(dt) { for (const e of this.s.ents) { const T = e.ten; if (!T) continue; const r = this.rentRate(e); if (T.buf < r * HOLD) T.buf = Math.min(r * HOLD, T.buf + r * dt); if (T.ok.length && T.ok.every(Boolean) && r > 0) { T.h += dt / (90 + 45 * this.tenLv(T.c)); if (T.h >= 1) this.rentUp(e); } } },
-  rentUp(e) { const T = e.ten, l = this.tenLv(T.c) + 1, core = l % 2 ? 1 : 0, v = Math.round(Math.max(60 * 1.8 ** (this.s.level - 1), (this.gross || 0) * 40)); this.s.tenLv[T.c] = l; T.h = 0; T.w = this.wishes(T.c); this.s.rep[T.c] = (this.s.rep[T.c] || 0) + 1; this.rentCheck(e); this.earn(v); if (core) this.addCores(1); this.emit('tenant', { e, c: T.c, l, v, core }); },
+  rentUp(e) { const T = e.ten, l = this.tenLv(T.c) + 1, core = l % 2 ? 1 : 0, v = Math.round(Math.max(30 * 1.5 ** (this.s.level - 1), (this.gross || 0) * 30)); this.s.tenLv[T.c] = l; T.h = 0; T.w = this.wishes(T.c); this.s.rep[T.c] = (this.s.rep[T.c] || 0) + 1; this.rentCheck(e); this.earn(v); if (core) this.addCores(1); this.emit('tenant', { e, c: T.c, l, v, core }); },
 };

@@ -1,6 +1,8 @@
 # DATAPUNK
 
-First-Person-Aufbauspiel im Browser: Racks bauen, Kabel ordnen, Daten ernten, Schrott sortieren. In einer Garage über der Neonstadt.
+First-Person-Aufbauspiel im Browser: Racks bauen, Kabel ordnen, die Viertel der Stadt mit Rechenleistung versorgen, Schrott sortieren. In einer Garage über der Neonstadt.
+
+Das Geld kommt aus dem Stadtnetz: Zehn Viertel mieten Rechenleistung und zahlen laufend dafür. Wer voll versorgt wird, wächst und bringt eine Karte mit dauerhaftem Bonus. Nach einer kurzen Einführung gibt es immer nur ein großes Ziel, der Weg dorthin ist frei.
 
 Läuft ohne Build-Schritt als statische Seite. Lokal starten:
 

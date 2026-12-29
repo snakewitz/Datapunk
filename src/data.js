@@ -1,16 +1,14 @@
 // Alle Spielinhalte & Balancing-Werte an einer Stelle.
-export const VERSION = '3.6';    // steht im Titelbild und in der Pause, bei jedem Update erhöhen
+export const VERSION = '4.0';    // steht im Titelbild und in der Pause, bei jedem Update erhöhen
 export const G = 0.025;          // Kabelraster in Metern
 export const CELL = 24;          // Rasterpunkte pro Bodenkachel (0,6 m)
 export const U = 5;              // Rasterpunkte pro Höheneinheit
 export const RACK_U = 16, RACK_BASE = 6, RACK_H = 88, TRAY_Y = 96;
-export const PRICE = 0.2 ;       // Credits pro TB
-export const BUFFER_S = 90;      // Sekunden bis ein Server-Puffer voll ist
 
 export const ROOMS = [
   { name: 'Garage, Sektor 7', w: 12, d: 10, cost: 0, lvl: 1 },
-  { name: 'Kellergewölbe', w: 20, d: 15, cost: 9000, lvl: 4 },
-  { name: 'Tower-Etage 88', w: 30, d: 20, cost: 420000, lvl: 8 },
+  { name: 'Kellergewölbe', w: 20, d: 15, cost: 30000, lvl: 4 },
+  { name: 'Tower-Etage 88', w: 30, d: 20, cost: 1200000, lvl: 8 },
 ];
 export const UPLINK = [
   { c: 80, sockets: 12, cost: 0 }, { c: 400, sockets: 12, cost: 600 }, { c: 2200, sockets: 24, cost: 10000 },
@@ -45,7 +43,7 @@ export const ITEMS = {
   d_plant: { cat: 'deko', name: 'Neon-Bonsai', price: 80, lvl: 1, kind: 'deko', h: 1.1, desc: 'Kunstlaub, echte Ruhe.' },
   d_lamp:  { cat: 'deko', name: 'Lichtsäule', price: 140, lvl: 1, kind: 'deko', h: 1.9, desc: 'Anklicken wechselt die Lichtstimmung im ganzen Raum.' },
   d_radio: { cat: 'deko', name: 'Ghettoblaster', price: 420, lvl: 2, kind: 'deko', h: .95, desc: 'Anklicken wechselt den Sender: Lo-Fi, Synthwave, Chiptunes.' },
-  d_vend:  { cat: 'deko', name: 'Nudelautomat', price: 600, lvl: 3, kind: 'deko', h: 1.9, desc: 'Eine Portion Nudeln bringt drei Minuten lang 25 % mehr aus jeder Ernte.' },
+  d_vend:  { cat: 'deko', name: 'Nudelautomat', price: 600, lvl: 3, kind: 'deko', h: 1.9, desc: 'Eine Portion Nudeln bringt drei Minuten lang 25 % mehr Einnahmen.' },
   d_game:  { cat: 'deko', name: 'Spielautomat', price: 2400, lvl: 4, kind: 'deko', h: 1.75, desc: 'Spielbar! Funkenflug ohne Ende. Zahlt pro Engstelle und Kerne für Rekorde.' },
   d_holo:  { cat: 'deko', name: 'Holo-Skulptur', price: 15000, lvl: 6, kind: 'deko', h: 1.7, desc: 'Dreht sich. Bedeutet nichts. Teuer.' },
   // Stromquellen: care = muss von Hand versorgt werden, dur = Laufzeit in s bei Volllast, refill = Preis einer vollen Ladung
@@ -72,12 +70,12 @@ part('gpu', 'GPU', [[150, 2, 10, 120], [1000, 4, 26, 200], [7900, 6, 68, 330], [
 
 for (let i = 1; i <= 5; i++) ITEMS['oc' + i] = { cat: 'oc', part: 'oc', tier: i, name: 'Takt ' + i, price: 0, lvl: 99, val: 0, watt: 0, desc: '' }; // Übertaktung steckt als unsichtbares Teil im Server
 export const TIER_COLORS = ['#8fa3ad', '#5fe08a', '#38c8ff', '#ffb02e', '#ff4d6d'];
-export const LEVEL_XP = [0, 150, 650, 2600, 9000, 30000, 100000, 340000, 1100000, 3500000, 11000000, 32000000];
+export const LEVEL_XP = [0, 200, 1100, 5400, 19000, 60000, 190000, 600000, 1900000, 6000000, 18000000, 54000000];
 
 export const UPGRADES = {
-  price:  { name: 'Schwarzmarkt-Kontakte', desc: '+10 % auf alle Datenerlöse', max: 6, cost: 250, mul: 4.2 },
-  buf:    { name: 'Puffer-Implantat', desc: 'Server-Puffer fassen 30 s mehr', max: 5, cost: 200, mul: 3.6 },
-  grab:   { name: 'Datengriff', desc: 'Erntest mehr Server auf einmal: Nachbarn, dann das ganze Rack', max: 2, cost: 1500, mul: 14 },
+  price:  { name: 'Schwarzmarkt-Kontakte', desc: '+10 % auf alle Einnahmen aus der Stadt', max: 6, cost: 250, mul: 4.2 },
+  buf:    { name: 'Schub-Implantat', desc: 'Schub hält 30 s länger', max: 5, cost: 200, mul: 3.6 },
+  grab:   { name: 'Datengriff', desc: 'Schub erfasst mehr Server auf einmal: Nachbarn, dann das ganze Rack', max: 2, cost: 1500, mul: 14 },
   repair: { name: 'Nano-Werkzeug', desc: 'Störungs-Minispiele werden leichter, Aufräumen geht 30 % schneller', max: 4, cost: 180, mul: 3.5 },
   sort:   { name: 'Sortier-Reflexe', desc: '+25 % Erlös am Sortiertisch', max: 5, cost: 220, mul: 3.4 },
   ice:    { name: 'Black ICE', desc: 'Störungen treten 20 % seltener auf', max: 4, cost: 600, mul: 4 },

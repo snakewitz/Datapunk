@@ -20,15 +20,15 @@ export const SKILLS = {
   cable: { name: 'Kabelkunst', desc: '+1 % Rechenleistung je Stufe', how: 'Kabel mit Sternen verlegen', per: .01, base: 9 },
   sort: { name: 'Fingerfertigkeit', desc: '+4 % Erlös am Sortiertisch je Stufe', how: 'Teile richtig verfüttern', per: .04, base: 14 },
   fix: { name: 'Entstörung', desc: '+5 % Lohn für Störungen je Stufe', how: 'Störungen beheben, guter Rang zählt mehr', per: .05, base: 8 },
-  data: { name: 'Datenernte', desc: '+2 % auf jede Ernte je Stufe', how: 'Server von Hand ernten', per: .02, base: 25 },
+  data: { name: 'Taktgefühl', desc: '+1 % auf alle Einnahmen je Stufe', how: 'Servern von Hand Schub geben', per: .01, base: 25 },
   job: { name: 'Geschäftssinn', desc: '+3 % Lohn für Aufträge je Stufe', how: 'Aufträge abschließen', per: .03, base: 4 },
 };
 export const DRONES = {
-  bee: { name: 'Erntebiene', lv: 6, max: 5, cost: [12, 25, 50, 90, 150], t: [14, 11, 8, 6, 4], desc: 'Fliegt den vollsten Server an und erntet ihn.', stat: n => `Alle ${n} s eine Ernte` },
+  bee: { name: 'Schubbiene', lv: 6, max: 5, cost: [12, 25, 50, 90, 150], t: [14, 11, 8, 6, 4], desc: 'Fliegt den müdesten Server an und gibt ihm Schub.', stat: n => `Alle ${n} s ein Schub` },
   medic: { name: 'Schrauberdrohne', lv: 8, max: 5, cost: [18, 34, 62, 110, 180], t: [60, 45, 32, 22, 14], desc: 'Behebt Störungen, um die du dich nicht kümmerst.', stat: n => `Repariert nach ${n} s` },
   claw: { name: 'Sortierkralle', lv: 7, max: 5, cost: [15, 30, 56, 100, 170], t: [9, 7, 5, 3.5, 2.5], desc: 'Sortiert am Tisch weiter, wenn du weg bist. Ab Stufe 3 holt sie Kisten selbst aus dem Gepäck.', stat: n => `Alle ${String(n).replace('.', ',')} s ein Teil` },
   spin: { name: 'Kabelspinne', lv: 9, max: 5, cost: [22, 40, 70, 120, 200], t: [40, 28, 20, 13, 8], desc: 'Nimmt sich dein schlechtestes Kabel und verlegt es sauber neu, wenn es einen besseren Weg gibt.', stat: n => `Alle ${n} s ein Kabel` },
-  boost: { name: 'Kernverstärker', lv: 6, max: Infinity, cost: n => 8 + 4 * n, desc: 'Jede Stufe gibt für immer +3 % auf alle Datenerlöse. Ohne Obergrenze.', stat: n => `+${n * 3} % Erlös` },
+  boost: { name: 'Kernverstärker', lv: 6, max: Infinity, cost: n => 8 + 4 * n, desc: 'Jede Stufe gibt für immer +3 % auf alle Einnahmen. Ohne Obergrenze.', stat: n => `+${n * 3} % Erlös` },
 };
 export const GROW = {
   ...ALBUM, ...HUNT, ...TOWN, ...WALLART, ...DUEL, ...CHAT, ...DIVE, ...LOOK, ...ROUTE, ...RENT, ...FOTO, ...EXPL,
@@ -52,7 +52,7 @@ export const GROW = {
   buyDrone(k) { const c = this.droneCost(k); if (c == null || !this.droneOpen(k) || this.s.cores < c) return false; this.s.cores -= c; this.s.drone[k] = this.droneLv(k) + 1; this.update(0); this.emit('drones', k); return true; },
   runDrones(dt) {
     const T = this.dt ||= {}, due = (k, ok) => { const n = this.droneLv(k); if (!n || !ok) { T[k] = 0; return false; } T[k] = (T[k] || 0) + dt; if (T[k] < DRONES[k].t[n - 1]) return false; T[k] = 0; return true; };
-    { let d = null; for (const x of this.dev.values()) if (this.canHarvest(x.d) && (!d || x.d.buf / this.bufCap(x.d) > d.buf / this.bufCap(d))) d = x.d; if (due('bee', d)) { const v = this.harvest(d, 0, true); if (v) this.emit('drone', { k: 'bee', uid: d.id, v }); } }
+    { const d = this.tired(); if (due('bee', d)) { const v = this.push(d, 0, true); if (v) this.emit('drone', { k: 'bee', uid: d.id, v }); } }
     { const L = [...this.dev.values()].map(x => x.d.id).concat(this.gens.map(e => e.id)).filter(u => u !== this.busy && this.broken(u)); if (due('medic', L.length)) { const kind = this.brokenKind(L[0]), v = Math.round(this.fixPay('C')); this.repair(L[0]); this.earn(v); this.emit('drone', { k: 'medic', uid: L[0], v, kind }); } }
     { const S = this.s.sort, n = this.droneLv('claw'), box = !S && n >= 3 && (this.s.inv.shards ? 'shards' : this.s.inv.scrap ? 'scrap' : null); if (due('claw', this.busy !== -1 && (S || box))) { if (box) { this.startSort(box); this.emit('inv'); } else if (S.box) this.crack(); else { const it = S.items[0], r = this.sortInto(it.id, it.bin, 1e9); S.miss = Math.max(1, S.miss); this.emit('drone', { k: 'claw', bin: it.bin, v: r.v, item: r.item, id: it.id }); this.emit('sort'); } } }
     { const c = this.droneLv('spin') && this.spinNext(); if (due('spin', c) && this.respin(c)) this.emit('drone', { k: 'spin', uid: +c.b.split(':')[0], v: c.q.stars }); }
@@ -79,19 +79,19 @@ export const GROW = {
   },
   // Datengeist: spukt ab und zu durch den Raum, wer ihn fängt, kassiert
   // Spielautomat: Geld je Engstelle, Kerne für jeden vollen Zehner beim Rekord
-  arcade(n) { const s = this.s, v = Math.round(110 * 1.9 ** (s.level - 1) / 110 * n), old = s.hi || 0, core = Math.max(0, Math.floor(n / 10) - Math.floor(old / 10)); this.earn(v); s.stats.gates = (s.stats.gates || 0) + n; if (n > old) s.hi = n; if (core) this.addCores(core); return { v, core, rec: n > old && n > 0, hi: s.hi || 0 }; },
+  arcade(n) { const s = this.s, v = Math.round(1.5 ** (s.level - 1) * n), old = s.hi || 0, core = Math.max(0, Math.floor(n / 10) - Math.floor(old / 10)); this.earn(v); s.stats.gates = (s.stats.gates || 0) + n; if (n > old) s.hi = n; if (core) this.addCores(core); return { v, core, rec: n > old && n > 0, hi: s.hi || 0 }; },
   // Kabelserie: jedes Drei-Sterne-Kabel in Folge zahlt mehr, Meilensteine geben Kerne. Nur wirklich neue Kabel zahlen.
   neat(c, fresh) {
     const s = this.s, old = s.run || 0; if (c.q.stars < 3) { s.run = s.runF = 0; return { n: 0, lost: old >= 3 ? old : 0 }; } s.run = old + 1; s.stats.bestRun = Math.max(s.stats.bestRun || 0, s.run); if (!fresh) return { n: s.run }; s.runF = (s.runF || 0) + 1;
-    const v = Math.round(Math.max(3 * 1.7 ** (s.level - 1), (this.gross || 0) * 1.2) * Math.min(12, s.run)), f = s.runF, core = f === 5 || f % 10 === 0 ? 1 : 0; this.earn(v); if (core) this.addCores(core); return { n: s.run, v, core };
+    const v = Math.round(Math.max(1.5 * 1.45 ** (s.level - 1), (this.gross || 0) * 1) * Math.min(12, s.run)), f = s.runF, core = f === 5 || f % 10 === 0 ? 1 : 0; this.earn(v); if (core) this.addCores(core); return { n: s.run, v, core };
   },
-  // Datensturm: eine Weile laufen die Puffer doppelt so schnell voll und jede Ernte zählt doppelt
+  // Datensturm: Ein Viertel wird überrannt, braucht eine Weile doppelt so viel und zahlt dreifach
   stormTick(dt) {
     this.bossTick(); this.chatTick();
     const s = this.s; if (s.food > 0) s.food = Math.max(0, s.food - dt); if (this.storm > 0) { if ((this.storm -= dt) <= 0) { this.storm = 0; this.emit('stormend', { v: this.stormV }); } return; }
-    if (this.busy || this.ghostOn || this.courierOn || s.stats.harvests < 25 || !(this.rate > 0)) return; s.stormT = (s.stormT ?? 300) - dt * this.mod('luck'); if (s.stormT <= 0) this.startStorm();
+    if (this.busy || this.ghostOn || this.courierOn || s.stats.harvests < 25 || !(this.rate > 0) || !Object.keys(s.net.d).length) return; s.stormT = (s.stormT ?? 300) - dt * this.mod('luck'); if (s.stormT <= 0) this.startStorm();
   },
-  startStorm(t = 45) { this.storm = this.stormL = t; this.stormV = 0; this.s.stormT = 460 + this.rnd() * 320; this.s.stats.storms = (this.s.stats.storms || 0) + 1; this.emit('storm'); return true; },
+  startStorm(t = 45) { const L = Object.keys(this.s.net.d); if (!L.length) return false; this.wave = L[Math.floor(this.rnd() * L.length)]; this.storm = this.stormL = t; this.stormV = 0; this.s.stormT = 460 + this.rnd() * 320; this.s.stats.storms = (this.s.stats.storms || 0) + 1; this.update(0); this.emit('storm', { k: this.wave }); return true; },
   // Einrichtung zum Anfassen
   noodles() { const v = Math.round(this.huntPay() * .25), s = this.s; if (s.credits < v) return { v }; s.credits -= v; s.food = this.friend('juno') ? 360 : 180; return { v, ok: true }; },
   ready(k, sec) { const s = this.s, T = s.fun ||= {}; if ((T[k] || 0) > s.stats.time) return false; T[k] = s.stats.time + sec; return true; },
@@ -103,10 +103,10 @@ export const GROW = {
   courierTick(dt) { const s = this.s; if (this.ghostOn || this.courierOn || this.busy || s.stats.harvests < 12) return; s.courT -= dt * this.mod('luck'); if (s.courT <= 0) this.callCourier(); },
   callCourier() { this.courierOn = true; this.s.courT = 330 + this.rnd() * 260; this.emit('courier'); return true; },
   courierLoot() {
-    const s = this.s, v = Math.round(Math.max(25 * 1.7 ** (s.level - 1), (this.gross || 0) * 25)), out = [{ v }]; this.earn(v); const TT = ['cpu', 'ram', 'gpu'].filter(t => ITEMS[t + 1].lvl <= s.level), T = TT[Math.floor(this.rnd() * TT.length)]; let t = 1; while (ITEMS[T + (t + 1)] && ITEMS[T + (t + 1)].lvl < s.level) t++; if (t > 1 && this.rnd() < .6) t--; const k = T + t; this.give(k); out.push({ k, n: 1 });
+    const s = this.s, v = Math.round(Math.max(14 * 1.5 ** (s.level - 1), (this.gross || 0) * 18)), out = [{ v }]; this.earn(v); const TT = ['cpu', 'ram', 'gpu'].filter(t => ITEMS[t + 1].lvl <= s.level), T = TT[Math.floor(this.rnd() * TT.length)]; let t = 1; while (ITEMS[T + (t + 1)] && ITEMS[T + (t + 1)].lvl < s.level) t++; if (t > 1 && this.rnd() < .6) t--; const k = T + t; this.give(k); out.push({ k, n: 1 });
     const x = this.rnd(); if (x < .3) { this.give('bridge', 2); out.push({ k: 'bridge', n: 2 }); } else if (x < .5) { this.give('tray', 4); out.push({ k: 'tray', n: 4 }); } else if (x < .75) { this.addCores(1); out.push({ core: 1 }); } s.stats.couriers = (s.stats.couriers || 0) + 1; this.emit('inv'); return out;
   },
   ghostTick(dt) { this.courierTick(dt); const s = this.s; if (this.courierOn) return; if (this.ghostOn || this.busy || s.stats.harvests < 5) return; s.ghostT -= dt * this.mod('luck'); if (s.ghostT <= 0) this.callGhost(this.rnd() < .12); },
   callGhost(gold = false) { this.ghostOn = true; this.emit('ghost', { gold }); return true; },
-  endGhost(caught, gold) { this.ghostOn = false; this.s.ghostT = 190 + this.rnd() * 200; if (!caught) return 0; const v = Math.round(Math.max(35 * 1.8 ** (this.s.level - 1), (this.gross || 0) * 40) * (gold ? 3 : 1)); this.s.stats.ghosts = (this.s.stats.ghosts || 0) + 1; this.earn(v); this.addCores(gold ? 4 : 1); return v; },
+  endGhost(caught, gold) { this.ghostOn = false; this.s.ghostT = 190 + this.rnd() * 200; if (!caught) return 0; const v = Math.round(Math.max(18 * 1.5 ** (this.s.level - 1), (this.gross || 0) * 25) * (gold ? 3 : 1)); this.s.stats.ghosts = (this.s.stats.ghosts || 0) + 1; this.earn(v); this.addCores(gold ? 4 : 1); return v; },
 };

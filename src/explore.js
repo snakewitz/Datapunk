@@ -1,4 +1,5 @@
 // Entdecken: alles, was man hier machen kann. Das erste Mal bringt je einen Kern.
+import { ITEMS } from './data.js';
 import { sticker, STICKERS } from './stickers.js';
 const st = k => g => g.s.stats[k] > 0, any = o => Object.keys(o || {}).length > 0;
 // n: Name, how: wo und womit, lv: ab Level, ok: schon gemacht?, to: passende Tabletseite oder die Kommandozentrale (cmd), j: Reiter dort, art: Sticker oder Zeichnung
@@ -10,6 +11,8 @@ export const EXPLORE = {
   foto: { n: 'Kabelfoto', how: 'Drück P und fotografier dein schönstes Rack.', lv: 1, ok: st('fotos'), to: 'album', art: '<path d="M8 18h10l4-7h16l4 7h10v31H8zM30 23a10 10 0 100 20 10 10 0 000-20zm0 5a5 5 0 110 10 5 5 0 010-10z" fill-rule="evenodd"/>', c: '#7ff0ff' },
   spray: { n: 'Graffiti', how: 'Klick mit leerer Hand auf die Seite oder Rückwand eines Racks.', lv: 1, ok: st('sprays'), art: 'sprays', c: '#ff5c8d' },
   oc: { n: 'Übertakten', how: 'Ziel auf einen laufenden Server und drück B.', lv: 1, ok: st('ocs'), art: '<path d="M36 5L12 35h15l-5 20 26-32H33z"/>', c: '#ffd92e' },
+  card: { n: 'Viertelkarten', how: 'Versorg ein Viertel voll, bis es eine Stufe wächst. An der Monitorwand wartet dann eine Karte.', lv: 1, ok: st('cards'), to: 'cmd', j: 'net', art: '<path d="M10 14l22-6 9 34-22 6zM36 12l16 5-9 33-9 2z"/>', c: '#ffd92e' },
+  cool: { n: 'Kühlung', how: 'Schraub einen Kühler ins Rack, bevor die Server ins Schwitzen kommen.', lv: 2, ok: g => [...g.dev.values()].some(x => ITEMS[x.d.item].kind === 'cooler'), to: 'shop', art: '<path d="M27 6h6v48h-6zM7 21l3-5 43 23-3 5zM10 44l-3-5 43-23 3 5z"/>', c: '#9fe8ff' },
   route: { n: 'Netzknacker', how: 'Nimm den Auftrag „Netz knacken“ an und drück Loslegen.', lv: 2, ok: st('routes'), to: 'cmd', j: 'work', art: '<path d="M8 38h15V18h18V8h11v11H40v0H34v30H8zM41 34h11v17H41z"/>', c: '#6fe9d2' },
   chat: { n: 'Nachbarschaft', how: 'Drück N und antworte deinen Nachbarn.', lv: 2, ok: st('chats'), to: 'chat', art: 'chats', c: '#ff9ad5' },
   crate: { n: 'Beutekiste', how: 'Erledige ein Kopfgeld, dann wähl die Kiste im Gepäck und klick.', lv: 2, ok: st('crates'), to: 'cmd', j: 'hunt', art: '<path d="M8 22l22-12 22 12v5H8zM8 31h17v7h10v-7h17v20H8z"/>', c: '#ffb52e' },

@@ -3,7 +3,7 @@
 export const NODES = {
   start: { n: 'Startkapital', d: 'Du bekommst sofort ₵ 3.000, und nach jedem Umzug noch einmal.', c: 1, p: [50, 90], r: [], z: 'coin' },
   hand: { n: 'Ruhige Hand', d: 'Alle Minispiele sind eine Stufe leichter.', c: 1, p: [23, 71], r: ['start'], z: 'hand' },
-  grip: { n: 'Großer Griff', d: 'Von Hand ernten bringt 30 % mehr.', c: 2, p: [11, 47], r: ['hand'], z: 'grab' },
+  grip: { n: 'Großer Griff', d: 'Schub von Hand wirkt 30 % stärker.', c: 2, p: [11, 47], r: ['hand'], z: 'grab' },
   heart: { n: 'Zweites Herz', d: 'In der Datenmine hast du ein Herz mehr.', c: 2, p: [31, 48], r: ['hand'], z: 'heart' },
   gold: { n: 'Goldfinger', d: 'Jeder Rang S bringt einen Kern ◈ mehr.', c: 4, p: [19, 25], r: ['grip', 'heart'], z: 'star' },
   kit: { n: 'Reisegepäck', d: 'Zwei fertige Server, Stromleiste und Switch liegen im Gepäck. Jetzt und nach jedem Umzug.', c: 1, p: [50, 68], r: ['start'], z: 'case' },

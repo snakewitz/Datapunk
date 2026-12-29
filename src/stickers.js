@@ -1,6 +1,6 @@
 // Stickeralbum: Meilensteine ohne Ende. Jede Stufe bringt Kerne ◈, gezeichnet als ausgestanzte Comic-Sticker.
 export const STICKERS = {
-  harvests: { name: 'Datenschnitter', what: n => `${n} Server geerntet`, base: 25, mul: 3 },
+  harvests: { name: 'Antreiber', what: n => `${n}-mal Schub gegeben`, base: 25, mul: 3 },
   cables: { name: 'Strippenzieher', what: n => `${n} Kabel verlegt`, base: 12, mul: 2.5 },
   sorted: { name: 'Flinke Finger', what: n => `${n} Teile sortiert`, base: 40, mul: 3 },
   repairs: { name: 'Schraubenfee', what: n => `${n} Störungen behoben`, base: 5, mul: 2.6 },

@@ -8,9 +8,9 @@ let seed = 7; export const R = () => { seed = (seed * 16807) % 2147483647; retur
 export const HASH = `float h1(vec2 p){ vec3 q=fract(vec3(p.xyx)*.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }
 float vn(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h1(i),h1(i+vec2(1,0)),f.x),mix(h1(i+vec2(0,1)),h1(i+vec2(1,1)),f.x),f.y); }`;
 export const HAZE = `${HASH}
-uniform float uT,uFog,uFlash,uRain,uClear;
+uniform float uT,uFog,uFlash,uRain,uClear,uW; uniform vec3 uWc; // uW: Radius der Lichtwelle, wenn ein Viertel ans Netz geht
 vec3 hazeCol(vec3 w){ float low=exp(-max(0.,w.y+${-GY}.)*.021); vec3 a=mix(vec3(.013,.012,.058),vec3(.040,.030,.118),low); a+=vec3(.17,.012,.125)*low*low*exp(-pow((w.z+18.)/70.,2.))+vec3(.0,.075,.095)*low*exp(-pow((w.z-62.)/38.,2.))+vec3(.11,.040,.016)*low*exp(-pow((w.z-120.)/45.,2.)); return a*(1.+uFog*.45)+vec3(.16,.17,.34)*uFlash*(.35+.65*low); }
-vec3 haze(vec3 c,vec3 w){ float d=distance(w.xz,cameraPosition.xz),low=exp(-max(0.,w.y+${-GY}.)*.03),f=1.-exp(-pow(d*.0064*(1.+uFog*1.5),1.55-uFog*.35)); return mix(c,hazeCol(w),clamp(f*(.60+.55*low),0.,.96)); }`;
+vec3 haze(vec3 c,vec3 w){ float d=distance(w.xz,cameraPosition.xz),low=exp(-max(0.,w.y+${-GY}.)*.03),f=1.-exp(-pow(d*.0064*(1.+uFog*1.5),1.55-uFog*.35)); vec3 o=mix(c,hazeCol(w),clamp(f*(.60+.55*low),0.,.96)); return o+uWc*exp(-pow((d-uW)/(5.+uW*.12),2.))*(.05+.9*dot(o,vec3(.4,.4,.3))); }`;
 // Kanal: gespiegelte Kopien der Stadt unter der Wasserlinie, vom Wellengang verzerrt
 const RIPPLE = `vec2 ripple(vec3 w){ vec3 r=w-cameraPosition; vec2 h=cameraPosition.xz+r.xz*((${WY.toFixed(1)}-cameraPosition.y)/min(-.01,r.y)); return vec2(vn(h*vec2(1.6,.5)+vec2(uT*.7,uT*.2))-.5,vn(h*vec2(2.7,.8)-vec2(uT*.9,0.))-.5); }`;
 const VMIR = `#ifdef MIR\n w.y=${(2 * WY).toFixed(1)}-w.y;\n#endif\n`;
@@ -156,7 +156,7 @@ export function palm(x, y, z, h, s = 1) {
 const WETTER = { regen: { regen: 1, wind: .35, nebel: .08, klar: 0, dauer: 210 }, gewitter: { regen: 1.5, wind: 1, nebel: .3, klar: 0, blitz: 1, dauer: 110 }, nieseln: { regen: .45, wind: .2, nebel: .2, klar: 0, dauer: 80 }, nebel: { regen: .12, wind: .12, nebel: 1, klar: 0, dauer: 150 }, klar: { regen: 0, wind: .22, nebel: -.2, klar: 1, dauer: 170 } };
 export class City {
   constructor() {
-    this.g = new THREE.Group(); this.u = { uT: { value: 0 }, uA: { value: atlas() }, uFlash: { value: 0 }, uFog: { value: 0 }, uRain: { value: 1 }, uClear: { value: 0 }, uC: { value: null } }; seed = 7; this.boxes = []; this.cyls = []; this.scr = []; this.add = []; this.ring = []; this.holo = []; this.blink = [];
+    this.g = new THREE.Group(); this.u = { uT: { value: 0 }, uA: { value: atlas() }, uFlash: { value: 0 }, uFog: { value: 0 }, uRain: { value: 1 }, uClear: { value: 0 }, uW: { value: -99 }, uWc: { value: new THREE.Vector3() }, uC: { value: null } }; seed = 7; this.boxes = []; this.cyls = []; this.scr = []; this.add = []; this.ring = []; this.holo = []; this.blink = [];
     this.layout(); this.build();
   }
   sm(v, f, o = {}) { return new THREE.ShaderMaterial({ uniforms: this.u, vertexShader: v, fragmentShader: f, ...o }); }
@@ -232,9 +232,10 @@ export class City {
   // Wetter: zieht von selbst weiter. k = Name aus WETTER, quick beim Auslösen von Hand
   weather(k, quick) { this.wx = k; this.wxT = WETTER[k].dauer; this.wxS = quick ? 1.1 : 9; this.nextFlash = quick ? 1.5 : 6; }
   strike() { this.fl = 0; this.fk = rr(.6, 1); this.bolt?.(); this.boom = [rr(.3, .8) + (1 - this.fk) * 8, this.fk]; /* fern: später und dumpfer */ }
+  wave(col) { this.wv = 0; this.wc = new THREE.Color(col); } // eine Lichtwelle läuft vom eigenen Haus durch die Stadt
   show(k) { if (k === 'blitz') this.strike(); else if (WETTER[k]) this.weather(k, true); else this.life?.[k]?.(); }
   update(t) {
-    const dt = Math.max(0, Math.min(.1, t - (this.lt ?? t))), u = this.u, w = WETTER[this.wx ||= 'regen'], k = 1 - Math.exp(-dt / (this.wxS || 9)); this.lt = t; u.uT.value = t;
+    const dt = Math.max(0, Math.min(.1, t - (this.lt ?? t))), u = this.u, w = WETTER[this.wx ||= 'regen'], k = 1 - Math.exp(-dt / (this.wxS || 9)); this.lt = t; u.uT.value = t; if (this.wv != null) { this.wv += dt; const a = Math.max(0, 1 - this.wv / 4.5), q = Math.min(1, this.wv * 3) * a * Math.max(.35, this.flashK ?? 1) * 1.6; u.uW.value = this.wv * 62; u.uWc.value.set(this.wc.r * q, this.wc.g * q, this.wc.b * q); if (!a) { this.wv = null; u.uW.value = -99; } }
     if (!this.fest && (this.wxT = (this.wxT ?? w.dauer) - dt) <= 0) { const L = Object.keys(WETTER); this.weather(L[(L.indexOf(this.wx) + 1) % L.length]); }
     u.uRain.value += (w.regen * (this.kRain ?? 1) - u.uRain.value) * k; u.uFog.value += ((w.nebel < 0 ? w.nebel : w.nebel * (this.kFog ?? 1) + Math.max(0, (this.kFog ?? 1) - 1) * .35) - u.uFog.value) * k; u.uClear.value += (w.klar - u.uClear.value) * k; this.rain.visible = u.uRain.value > .03; if ((this.sT = (this.sT || 0) - dt) <= 0) { this.sT = 1; this.sound?.('rain', u.uRain.value, w.wind); }
     if (w.blitz && (this.nextFlash -= dt) <= 0) { this.nextFlash = rr(6, 14); this.strike(); } if (this.boom && (this.boom[0] -= dt) <= 0) { this.sound?.('thunder', this.boom[1]); this.boom = null; }
