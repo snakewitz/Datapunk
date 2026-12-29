@@ -106,6 +106,6 @@ export function patchGfx() {
 export const uCity = { value: new THREE.Vector2(1, 1) }, uGlass = { value: 1 };
 export function patchCity(city) { // Helligkeit und Farbkraft für alles vor dem Fenster
   const wrap = (m, decl, end) => { if (m.userData.gfx) return; m.userData.gfx = 1; m.fragmentShader = m.fragmentShader.replace(/void\s+main\s*\(\s*(void)?\s*\)/, 'void gfxMain()') + `\n${decl} void main(){ gfxMain(); ${end} }`; };
-  city.g.traverse(o => { for (const m of [o.material].flat()) if (m?.isShaderMaterial && m !== city.glassM) { m.uniforms.uCity = uCity; wrap(m, 'uniform vec2 uCity;', 'vec3 gc=gl_FragColor.rgb; gl_FragColor.rgb=max(vec3(0.),mix(vec3(dot(gc,vec3(.3,.6,.1))),gc,uCity.y))*uCity.x;'); } });
+  city.g.traverse(o => { for (const m of [o.material].flat()) if (m?.isShaderMaterial && m !== city.glassM) { m.uniforms.uCity = uCity; wrap(m, 'uniform vec2 uCity;', 'vec3 gc=gl_FragColor.rgb; gl_FragColor.rgb=clamp(mix(vec3(dot(gc,vec3(.3,.6,.1))),gc,uCity.y),0.,40.)*uCity.x;'); } });
   city.glassM.uniforms = { ...city.glassM.uniforms, uGlass }; wrap(city.glassM, 'uniform float uGlass;', 'gl_FragColor.a*=uGlass;');
 }
