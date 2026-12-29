@@ -1,3 +1,4 @@
+import { loadFaces } from './wallart.js';
 import { CMD } from './board.js';
 import * as THREE from 'three';
 import { LOOKS } from './look.js';
@@ -29,7 +30,7 @@ const KEY = 'datapunk.save', BACK = 'datapunk.backup', OKEY = 'datapunk.opts', V
 const read = k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
 const opts = { full: 1, sens: 1, fov: 72, all: 1, sfx: .6, music: .3, rain: .3, hum: .25, quality: 1, refl: 1, flash: 1, fx: 1, hud: 1, inv: 0, bob: 1, mini: 1, ...read(OKEY) };
 let saved = read(KEY), noNet = saved?.v && !saved.net, game; try { game = new Game(saved?.v ? saved : undefined); } catch (e) { console.error('Spielstand defekt, Kopie liegt unter datapunk.broken', e); localStorage.setItem('datapunk.broken', localStorage.getItem(KEY)); saved = null; game = new Game(); } game.tidy();
-await Promise.all([500, 700].map(w => document.fonts.load(`${w} 20px "Chakra Petch"`))).catch(() => {});
+await Promise.all([500, 700].map(w => document.fonts.load(`${w} 20px "Chakra Petch"`)).concat(loadFaces())).catch(() => {});
 const world = new World($('c'), game), cam = world.cam;
 const pl = { p: V(3.6, 1.66, 4.6), yaw: 0, pitch: -.06, bob: 0, low: false, duck: 0, v: { x: 0, z: 0 }, lean: 0, run: 0 }, TAU = Math.PI * 2, keys = {}; let playing = false, noSave = false, marked = null;
 const save = () => { game.s.at = Date.now(); if (!noSave) localStorage.setItem(KEY, JSON.stringify(game.s, (k, v) => k === 'q' ? undefined : v)); };
@@ -38,7 +39,7 @@ const applyOpts = () => { cam.fov = opts.fov; world.quality = opts.quality; worl
 const labReset = () => { cancel(); if (courier.on) courier.stop(); pl.low = false; sg.leave(true); fx.leave(true); pl.p.set(3.6, 1.66, 4.6); pl.yaw = 0; relook(); world.syncAll(); sel = 'hand'; drawHot(); ui.fresh(); save(); };
 const ui = new UI(game, { opts, canBack: () => !!game.s.lab?.scene && !!read(BACK), lab(a, k, v) { game.s.lab ||= {};
     if (a === 'scene') { const lab = game.s.lab; if (!lab.scene) { save(); localStorage.setItem(BACK, localStorage.getItem(KEY)); } game.s = SCENES[k][2](); game.grow(); game.s.lab = { ...lab, scene: 1 }; // eigener Stand wird vor der ersten Szene gesichert
-      game.rebuild(); game.tidy(600); if (!game.s.offers.length) game.rollOffers(); labReset(); closeTerm(); ui.say(`<b>${SCENES[k][0]}</b>${SCENES[k][1]}`, 'lvl', 2200); return true; }
+      game.rebuild(); game.tidy(2500); if (!game.s.offers.length) game.rollOffers(); labReset(); closeTerm(); ui.say(`<b>${SCENES[k][0]}</b>${SCENES[k][1]}`, 'lvl', 2200); return true; }
     if (a === 'gfx') { openGfx(); return true; } if (a === 'mlv') { game.s.lab.mlv = k; return true; } if (a === 'mini') { tryMini(k.slice(2)); return true; }
     if (a === 'back') { const r = read(BACK); if (!r) return 'Es gibt keinen gesicherten Stand.'; game.s = new Game(r).s; game.rebuild(); labReset(); closeTerm(); ui.say('<b>Willkommen zurück</b>Dein eigener Stand ist wieder da', 'lvl', 2200); return true; }
     if (a === 'speed') { game.s.lab.speed = +k; return true; } if (a === 'wx') { game.s.lab.wx = WEATHER.find(w => w[0] === k)[1]; world.look(game.s.lab); return true; } if (a === 'look') { game.s.lab[k] = v; world.look(game.s.lab); return true; } if (a === 'sw') { const o = game.s.lab; o[k] = o[k] ? 0 : 1; labTick(game); return true; } if (a === 'quest') { game.s.quest = +k; game.questT = -3; return true; }
@@ -81,7 +82,7 @@ game.on('inv', drawHot); game.on('city', k => { world.city.show(k); ui.toast('Sc
 const REACH = 3.2; let aim = {}, cab = null, hold = 0, holdOn = null, down = false, dragPort = false, ringsDirty = true, moving = null, lift = null, xT = 0, vT = 0, vId = null, combo = 0, comboT = 0, shake = 0;
 function rayBox(o, d, b) { let t0 = -1e9, t1 = 1e9, ax = 0; const O = [o.x, o.y, o.z], D = [d.x, d.y, d.z]; for (let i = 0; i < 3; i++) { if (Math.abs(D[i]) < 1e-8) { if (O[i] < b[i] || O[i] > b[i + 3]) return null; continue; } let a = (b[i] - O[i]) / D[i], c = (b[i + 3] - O[i]) / D[i]; if (a > c) [a, c] = [c, a]; if (a > t0) { t0 = a; ax = i; } t1 = Math.min(t1, c); } if (t0 > t1 || t0 < 0) return null; const n = [0, 0, 0]; n[ax] = -Math.sign(D[ax]); return { t: t0, n }; }
 const entBox = e => { const b = boundsOf(e); return [b.x0 * G, 0, b.z0 * G, b.x1 * G, b.y1 * G, b.z1 * G]; };
-const STATIC = [{ k: 'cmd', b: [.36, 0, 0, 3.34, 2.02, .29] }, { k: 'table', b: [TABLE.x0, 0, TABLE.z0, TABLE.x1, TABLE.y, TABLE.z1] }];
+const STATIC = [{ k: 'cmd', b: [.34, 0, 0, 3.36, 2.04, .48] }, { k: 'table', b: [TABLE.x0, 0, TABLE.z0, TABLE.x1, TABLE.y, TABLE.z1] }];
 function look() {
   const o = cam.getWorldPosition(V()), d = cam.getWorldDirection(V()), a = { o, d, t: 99 }, W = game.room.w * .6, D = game.room.d * .6;
   // Raumhülle

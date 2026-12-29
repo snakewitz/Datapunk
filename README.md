@@ -24,6 +24,9 @@ Dann `http://localhost:8080` öffnen.
 | `src/gear.js` | Alles zum Anfassen: Racks, Geräte, Buchsen, Stecker, Kabel, Bauteile, Werkbank |
 | `src/city.js` | Stadt vor dem Fenster: Hochhäuser, Werbung, Verkehr, Kanal, Regen |
 | `src/weather.js` | Wetter als Klang: Regen, Tropfen, Dachrinne, Wind, nasse Straße, Donner |
+| `src/neon.js` | Leuchtschilder: gebogene Glasröhren, Buchstabenkästen, Halter und Wandschein |
+| `src/command.js` | Kommandozentrale an der Wand: Monitore, Pult, Tastatur, Werkzeug |
+| `src/wallart.js` | Graffiti, Plakate, Rolltor, Warnschilder und die Schriften dafür |
 | `src/street.js` | Nachbarschaft vor dem Fenster: Häuser mit Zimmern, Neonschilder, Nudelbar, nasse Gasse |
 | `src/life.js` | Schwebebahn, Hologramm-Wal, Blitze |
 | `src/sortgame.js` | Sortiertisch: Fresser, Cyberhand, Kiste, Sicht von oben |

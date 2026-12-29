@@ -196,7 +196,7 @@ export class Game {
   // Räumt alte Kabel auf, die noch durch die Luft hängen, höchstens ms lang. Der Rest ist beim nächsten Laden dran
   tidy(ms = 1200) {
     const s = this.s, t = performance.now(), L = s.cables; let n = 0;
-    for (const c of L) { if (c.q.ok[1] || c.tid) continue; if (performance.now() - t > ms) return n; c.tid = 1; const A = this.port.get(c.a), B = this.port.get(c.b); if (!A || !B) continue; s.cables = L.filter(q => q !== c); this.indexCables(); const p = this.hug(A.g, B.g, { aKey: c.a, bKey: c.b }), q = p && this.evalPath(p, c.type, c.a, c.b); if (q && !q.block && !q.over && (q.stars > c.q.stars || q.stars === c.q.stars && q.ok[1])) { if (c.br) this.give('bridge', c.br.length); delete c.br; c.pts = p; c.q = q; n++; } s.cables = L; this.indexCables(); } return n;
+    for (const c of L.filter(c => !c.q.ok[1] && !c.tid).sort((a, b) => b.q.air - a.q.air)) { if (performance.now() - t > ms) return n; c.tid = 1; const A = this.port.get(c.a), B = this.port.get(c.b); if (!A || !B) continue; s.cables = L.filter(q => q !== c); this.indexCables(); const p = this.hug(A.g, B.g, { aKey: c.a, bKey: c.b }), q = p && this.evalPath(p, c.type, c.a, c.b); if (q && !q.block && !q.over && (q.stars > c.q.stars || q.stars === c.q.stars && (q.ok[1] || q.air < c.q.air - 8))) { if (c.br) this.give('bridge', c.br.length); delete c.br; c.pts = p; c.q = q; n++; } s.cables = L; this.indexCables(); } return n;
   }
   // Halterungen: jedes gerade Stück bekommt, was ein Profi dort anbringen würde. floor/wall: Lochschiene mit Schellen, body: Schellen am Gerät, hang: Seil zur Decke, stand: Stütze vom Boden, pole: Steigsäule bis zur Decke
   holds(c) {
