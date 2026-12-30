@@ -12,16 +12,12 @@ export const HAZE = `${HASH}
 uniform float uT,uFog,uFlash,uRain,uClear,uW; uniform vec3 uWc,uHz,uHh; uniform float uHk,uLit; // uHz, uHh: Tageszeit oben und am Horizont, uHk: Grunddunst, uLit: beleuchtete Zimmer. uW: Radius der Lichtwelle, wenn ein Viertel ans Netz geht
 vec3 hazeCol(vec3 w){ float low=exp(-max(0.,w.y+${-GY}.)*.021); vec3 a=mix(vec3(.013,.012,.058),vec3(.040,.030,.118),low); a+=vec3(.17,.012,.125)*low*low*exp(-pow((w.z+18.)/70.,2.))+vec3(.0,.075,.095)*low*exp(-pow((w.z-62.)/38.,2.))+vec3(.11,.040,.016)*low*exp(-pow((w.z-120.)/45.,2.)); a=a*uHk+uHz+uHh*low; return a*(1.+uFog*.45)+vec3(.16,.17,.34)*uFlash*(.35+.65*low); }
 vec3 haze(vec3 c,vec3 w){ float d=distance(w.xz,cameraPosition.xz),low=exp(-max(0.,w.y+${-GY}.)*.03),f=1.-exp(-pow(d*.0064*(1.+uFog*1.5),1.55-uFog*.35)); vec3 o=mix(c,hazeCol(w),clamp(f*(.60+.55*low),0.,.96)); return o+uWc*exp(-pow((d-uW)/(5.+uW*.12),2.))*(.05+.9*dot(o,vec3(.4,.4,.3))); }`;
-// Kanal: gespiegelte Kopien der Stadt unter der Wasserlinie, vom Wellengang verzerrt
-const RIPPLE = `vec2 ripple(vec3 w){ vec3 r=w-cameraPosition; vec2 h=cameraPosition.xz+r.xz*((${WY.toFixed(1)}-cameraPosition.y)/min(-.01,r.y)); return vec2(vn(h*vec2(1.6,.5)+vec2(uT*.7,uT*.2))-.5,vn(h*vec2(2.7,.8)-vec2(uT*.9,0.))-.5); }`;
-const VMIR = `#ifdef MIR\n w.y=${(2 * WY).toFixed(1)}-w.y;\n#endif\n`;
 
 const FACADE_V = `attribute vec4 aS; varying vec3 vW,vL,vN; flat varying vec3 vZ; flat varying vec4 vS;
 void main(){ vec3 z=vec3(length(instanceMatrix[0].xyz),length(instanceMatrix[1].xyz),length(instanceMatrix[2].xyz)); vL=position*z; vZ=z; vN=normal; vS=aS; vec4 w=instanceMatrix*vec4(position,1.); vL.y=w.y-(${GY.toFixed(1)});
-${VMIR} vW=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }`;
+vW=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }`;
 const FACADE_F = `varying vec3 vW,vL,vN; flat varying vec3 vZ; flat varying vec4 vS;
 ${HAZE}
-${RIPPLE}
 vec3 pal(float k){ return k<.30?vec3(1.,.52,.20):k<.62?vec3(.25,.66,1.):k<.78?vec3(.75,.88,1.):k<.92?vec3(1.,.16,.58):vec3(.12,1.,.85); }
 void main(){
   float s=vS.x,st=vS.y; vec2 p,hs;
@@ -31,9 +27,6 @@ void main(){
   p=abs(vN.x)>.5?vec2(vL.z,vL.y):vec2(vL.x,vL.y); hs=vec2(abs(vN.x)>.5?vZ.z:vZ.x,0.)*.5;
 #endif
   float dim=1.;
-#ifdef MIR
-  vec2 rp=ripple(vW); p+=rp*vec2(3.2,5.); dim=.42+rp.y*.5;
-#endif
   vec3 glow=mix(vec3(1.,.10,.45),vec3(.05,.75,1.),vS.w), c=vec3(.0075,.011,.021)*(.7+.6*h1(floor(p*vec2(.35,.09))+s));
   c+=glow*.16*exp(-vL.y*.075)+glow*.010+(uHz*1.6+uHh*max(0.,-vN.x)*.9)*(.5+.5*h1(floor(p*vec2(.35,.09))+s));
   if(abs(vN.y)<.5){
@@ -53,15 +46,11 @@ void main(){
 // Werbung: Motive aus einem Atlas. aR = x, y, Breite, Höhe im Atlas; aP = Seed, Art, Helligkeit, Wiederholung
 const SCREEN_V = `attribute vec4 aR,aP; varying vec2 vU; varying vec4 vR,vP; varying vec3 vW; varying vec2 vZ;
 void main(){ vU=uv; vR=aR; vP=aP; vZ=vec2(length(instanceMatrix[0].xyz),length(instanceMatrix[1].xyz)); vec4 w=modelMatrix*instanceMatrix*vec4(position,1.);
-${VMIR} vW=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }`;
+vW=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }`;
 const SCREEN_F = `uniform sampler2D uA; varying vec2 vU; varying vec4 vR,vP; varying vec3 vW; varying vec2 vZ;
 ${HAZE}
-${RIPPLE}
 vec3 ad(vec2 u,float n){ vec2 dx=dFdx(vU)*vR.zw*vec2(vP.w,1.),dy=dFdy(vU)*vR.zw*vec2(vP.w,1.); u=clamp(u,.004,.996); vec2 o=vR.xy; if(vP.y>.5&&vP.y<1.5) o.x=mod(vR.x+vR.z*n*3.,1.); return textureGrad(uA,o+u*vR.zw,dx,dy).rgb; }
 void main(){ float s=vP.x,k=vP.z; vec2 u=vec2(fract(vU.x*vP.w+(vP.w>1.?uT*.02:0.)),vU.y);
-#ifdef MIR
-  vec2 rp=ripple(vW); u+=rp*vec2(.22,.10); k*=.45+rp.y*.5;
-#endif
   float n=floor(uT*.11+s*9.),ph=fract(uT*.11+s*9.),gl=smoothstep(.965,.98,ph);
   if(vP.y>1.5&&vP.y<2.5) u.y=fract(u.y+uT*.025+s);
   u.x+=gl*(h1(vec2(floor(u.y*22.),floor(uT*14.)))-.5)*.35; vec3 c=ad(fract(u),n); c=mix(c,c.gbr,gl*.6);
@@ -88,8 +77,16 @@ void main(){ vec2 p=vW.xz; vec2 g=vec2(24.,21.),q=p/g,id=floor(q),f=abs(fract(q)
   c+=rx*(1.-rz)*smoothstep(.12,.0,abs(b-.5))*smoothstep(1.1,.4,abs(e.x-1.8))*(fract(p.x/g.x)>.5?vec3(2.4,.25,.12):vec3(2.,1.9,1.5));
   c*=mix(.22,1.,smoothstep(28.,85.,distance(vW.xz,cameraPosition.xz)));
   gl_FragColor=vec4(haze(c,vW),1.); }`;
-const WATER_F = `varying vec3 vW; ${HAZE}
-void main(){ vec2 p=vW.xz; float a=vn(p*vec2(1.3,.42)+vec2(uT*.6,uT*.2)),b=vn(p*vec2(3.3,1.1)-vec2(uT*.8,uT*.1)),r=a*.65+b*.35; vec3 c=vec3(.004,.010,.024)+vec3(.05,.13,.26)*pow(r,5.)*2.2+vec3(.4,.08,.3)*pow(r,9.)*3.; gl_FragColor=vec4(haze(c,vW),.42+.2*a); }`;
+// Kanal: ein echtes Spiegelbild (WaterMirror in light.js), von Wellen gebrochen. Neigt sich die Welle zum Betrachter hin oder weg, wandert das Bild
+// weit nach oben und unten, zur Seite kaum. So entstehen die langen Lichtstreifen. uWr: Spiegelbild, uWm: Lage im Bild, uWk: an oder aus, uWz: Zoom
+const WATER_V = 'uniform mat4 uWm; varying vec3 vW; varying vec4 vR; void main(){ vec4 w=modelMatrix*vec4(position,1.); vW=w.xyz; vR=uWm*(uPl*w); gl_Position=projectionMatrix*viewMatrix*w; }';
+const WATER_F = `varying vec3 vW; varying vec4 vR; uniform sampler2D uWr; uniform float uWk; uniform vec2 uWz; ${HAZE}
+float wave(vec2 p,float far){ return vn(p*vec2(.34,.16)+vec2(uT*.22,uT*.11))*1.5+vn(p*vec2(.95,.52)-vec2(uT*.34,uT*.2)+4.)*.62+(vn(p*vec2(2.5,1.5)+vec2(uT*.7,-uT*.45))*.21+vn(p*vec2(5.7,4.1)-vec2(uT*.9,uT*1.1))*.065)*(1.-far); }
+vec2 drops(vec2 p){ vec2 s=vec2(0.); for(int k=0;k<2;k++){ vec2 q=p*(1.1+float(k)*.7)+float(k)*17.3,i=floor(q); float r=h1(i+float(k)*5.),t=uT*(.7+r*.5)+r*9.,a=fract(t),n=floor(t); vec2 o=fract(q)-.5-(vec2(h1(i+n+2.),h1(i+n+8.))-.5)*.4; float l=length(o); s+=o/max(l,.02)*sin((l-a*.42)*46.)*smoothstep(.07,.0,abs(l-a*.42))*(1.-a)*step(.45,h1(i+n)); } return s; }
+void main(){ vec2 p=vW.xz; vec3 v=cameraPosition-vW; float d=length(v),el=max(.0,v.y/d),far=smoothstep(14.,70.,d); vec2 e=vec2(.07+d*.004,0.); float h=wave(p,far); vec2 g=(vec2(wave(p+e.xy,far),wave(p+e.yx,far))-h)/e.x; if(uRain>.02) g+=drops(p)*uRain*.55*smoothstep(26.,6.,d);
+  vec2 f=v.xz/max(.01,length(v.xz)); float a=dot(g,f),b=dot(g,vec2(-f.y,f.x)); vec2 u=vR.xy/vR.w; float st=mix(.016,.040,far); vec3 r=vec3(0.); float sw=0.;
+  if(uWk>0.) for(int i=-5;i<=5;i++){ float x=float(i)*.2,w=exp(-x*x*2.4); vec2 q=u+vec2(b*(.012+.05*el)*(1.+x*.6),a*.042+x*st)*uWz; r+=textureLod(uWr,clamp(q,.002,.998),.6+1.5*far).rgb*w; sw+=w; } r/=max(sw,.001);
+  float fr=.20+.80*pow(1.-clamp(el+a*.05,0.,1.),3.2); vec3 c=vec3(.0035,.0075,.019)+vec3(.010,.022,.045)*smoothstep(.9,2.1,h)*(1.-far*.6); c+=hazeCol(vW)*.10; gl_FragColor=vec4(mix(c,haze(c,vW),.7)+min(r,vec3(5.))*fr*.92*uWk,1.); }`;
 const SKY_F = `varying vec3 vD; uniform vec4 uSun; uniform vec3 uSunC; ${HAZE}
 void main(){ vec3 d=normalize(vD); float y=max(0.,d.y); vec2 p=d.xz/(y+.16); float n=0.,a=.55; vec2 q=p*1.1+vec2(uT*.006,uT*.012); for(int i=0;i<4;i++){ n+=a*vn(q); q=q*2.13+3.7; a*=.5; }
   vec3 w=vec3(d.x,${GY}.+y*230.,d.z*300.+${ZC.toFixed(1)}),c=mix(hazeCol(w),vec3(.010,.008,.046)+uHz,smoothstep(0.,.62,y)); float cl=smoothstep(.42,.95,n);
@@ -216,14 +213,13 @@ export class City {
   // Viertel hinter und neben dem eigenen Haus: vom ersten Fenster aus unsichtbar, von den anderen Orten aus der Horizont
   umland() { const s0 = seed; for (let i = 0; i < 230; i++) { const a = R(), z = rr(-330, 330), x = a < .3 ? rr(-34, 36) : rr(44, 330); if (a < .3 && Math.abs(z) < 150) { i--; continue; } const h = rr(16, 48) + 60 * Math.exp(-(((x - 120) / 70) ** 2) - (((z + 60) / 90) ** 2)) * R(); this.tower(x, z, rr(13, 20), rr(12, 18), h, false); } seed = s0; }
   inst(geo, mat, list, mats, at) { const m = new THREE.InstancedMesh(geo.clone(), mat, list.length), o = new THREE.Object3D(); list.forEach((q, i) => { o.position.set(0, 0, 0); o.rotation.set(0, 0, 0); o.scale.set(1, 1, 1); mats(o, q); o.updateMatrix(); m.setMatrixAt(i, o.matrix); }); for (const k in at) { const a = list.map(at[k]); m.geometry.setAttribute(k, new THREE.InstancedBufferAttribute(new Float32Array(a.flat()), a[0].length)); } m.frustumCulled = false; this.g.add(m); return m; }
-  mir(m, mat) { const q = new THREE.InstancedMesh(m.geometry, mat, m.count); q.instanceMatrix = m.instanceMatrix; q.frustumCulled = false; this.g.add(q); (this.water ||= []).push(q); }
   build() {
-    const box = new THREE.BoxGeometry(1, 1, 1), cyl = new THREE.CylinderGeometry(.5, .5, 1, 40), tube = new THREE.CylinderGeometry(.5, .5, 1, 40, 1, true), pl = new THREE.PlaneGeometry(1, 1), MIR = { defines: { MIR: 1 }, side: THREE.BackSide }, ADD = { blending: THREE.AdditiveBlending, transparent: true, depthWrite: false }, FV = (m, d) => this.sm(FACADE_V, FACADE_F, { ...m, defines: { ...m.defines, ...d } }), SV = (m, d) => this.sm(SCREEN_V, SCREEN_F, { ...m, defines: { ...m.defines, ...d } });
-    const put = (o, q) => { o.position.set(q[0], q[1], q[2]); o.scale.set(q[3], q[4], q[5]); }, aS = { aS: q => q.slice(6, 10) }; const air = m => { m.userData.air = 1; return m; }; this.mir(air(this.inst(box, FV({}, {}), this.boxes, put, aS)), FV(MIR, {})); this.mir(air(this.inst(cyl, FV({}, { CYL: 1 }), this.cyls, put, aS)), FV(MIR, { CYL: 1 }));
+    const box = new THREE.BoxGeometry(1, 1, 1), cyl = new THREE.CylinderGeometry(.5, .5, 1, 40), tube = new THREE.CylinderGeometry(.5, .5, 1, 40, 1, true), pl = new THREE.PlaneGeometry(1, 1), ADD = { blending: THREE.AdditiveBlending, transparent: true, depthWrite: false }, FV = (m, d) => this.sm(FACADE_V, FACADE_F, { ...m, defines: { ...m.defines, ...d } }), SV = (m, d) => this.sm(SCREEN_V, SCREEN_F, { ...m, defines: { ...m.defines, ...d } });
+    const put = (o, q) => { o.position.set(q[0], q[1], q[2]); o.scale.set(q[3], q[4], q[5]); }, aS = { aS: q => q.slice(6, 10) }; const air = m => { m.userData.air = 1; return m; }; air(this.inst(box, FV({}, {}), this.boxes, put, aS)); air(this.inst(cyl, FV({}, { CYL: 1 }), this.cyls, put, aS));
     const flat = (o, q) => { o.position.set(q[0], q[1], q[2]); o.rotation.y = Math.PI / 2; o.scale.set(q[3], q[4], 1); }, sa = { aR: q => q[5], aP: q => [q[6], q[7], q[8], 1] }, ra = { aR: q => q[6], aP: q => q.slice(7, 11) };
-    this.mir(air(this.inst(pl, SV({}, {}), this.scr, flat, sa)), SV(MIR, {})); air(this.inst(tube, SV({}, {}), this.ring, put, ra)); const sg = this.inst(pl, SV(ADD, { ADD: 1 }), this.add, flat, sa); this.mir(sg, SV({ ...ADD, side: THREE.BackSide }, { ADD: 1, MIR: 1 })); air(this.inst(tube, SV({ ...ADD, side: THREE.DoubleSide }, { ADD: 1 }), this.holo, put, ra));
+    air(this.inst(pl, SV({}, {}), this.scr, flat, sa)); air(this.inst(tube, SV({}, {}), this.ring, put, ra)); this.inst(pl, SV(ADD, { ADD: 1 }), this.add, flat, sa); air(this.inst(tube, SV({ ...ADD, side: THREE.DoubleSide }, { ADD: 1 }), this.holo, put, ra));
     const PM = this.sm(PROP_V, PROP_F, { side: THREE.DoubleSide }), CM = this.sm(CAR_V, CAR_F, { side: THREE.DoubleSide }); PM.userData.cut = CM.userData.cut = 1; const mesh = (g, m, o = 0) => { const q = new THREE.Mesh(g, m); q.frustumCulled = false; q.renderOrder = o; this.g.add(q); return q; }; mesh(mergeGeometries(this.props), PM); this.wh = mesh(mergeGeometries(this.wheel), PM); this.wh.position.set(-86, -3.5, -42); this.wh.rotation.y = Math.PI / 2; this.props = this.wheel = null;
-    const WV = 'varying vec3 vW; void main(){ vec4 w=modelMatrix*vec4(position,1.); vW=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }', gr = (x0, x1, y, m, o) => mesh(new THREE.PlaneGeometry(x1 - x0, 900).rotateX(-Math.PI / 2).translate((x0 + x1) / 2, y, ZC), m, o), GM = this.sm(WV, GROUND_F); gr(-38, 0, GY, GM); gr(-520, -79, GY, GM); gr(-80, -37, WY, this.sm(WV, WATER_F, { transparent: true, depthWrite: false }), 1);
+    const WV = 'varying vec3 vW; void main(){ vec4 w=modelMatrix*vec4(position,1.); vW=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }', gr = (x0, x1, y, m, o) => mesh(new THREE.PlaneGeometry(x1 - x0, 900).rotateX(-Math.PI / 2).translate((x0 + x1) / 2, y, ZC), m, o), GM = this.sm(WV, GROUND_F); gr(-38, 0, GY, GM); gr(-520, -79, GY, GM); this.sea = gr(-80, -37, WY, this.sm(WATER_V, WATER_F));
     this.sky = mesh(new THREE.SphereGeometry(540, 32, 20), this.sm('varying vec3 vD; void main(){ vD=position; gl_Position=projectionMatrix*viewMatrix*vec4(position+cameraPosition,1.); }', SKY_F, { side: THREE.BackSide, depthWrite: false }), 0); this.sky.renderOrder = -5;
     // Autos: dunkler Rumpf, Scheinwerfer, Rücklichter, Lichtspur auf nassem Asphalt
     const car = mergeGeometries([bx(1.7, .5, 4, 0, .45, 0, '#8a9ac8'), bx(1.45, .45, 2, 0, .9, -.2, '#3a4a78'), ...[-.6, .6].flatMap(x => [bx(.42, .14, .1, x, .5, 2.03, '#e8f4ff', 5), bx(.46, .12, .1, x, .55, -2.03, '#ff1a2e', 4)]), bx(1.2, .02, 5, 0, .02, 4.6, '#7a9ad0', .4), bx(1.2, .02, 3.4, 0, .02, -3.9, '#8a0a1c', .4)]), cars = [];
@@ -241,7 +237,7 @@ export class City {
     { const p = [], s = [], n = 7200; for (let i = 0; i < n; i++) { p.push(-.45 - (i / n) ** 1.7 * 30, Math.random() * 17, Math.random() * 46); s.push(rr(.55, 1.15), rr(.024, .055), Math.random(), Math.random() * 6.28); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('aS', new THREE.Float32BufferAttribute(s, 4)); const o = this.snow = new THREE.Points(g, this.sm(SNOW_V, SNOW_F, { transparent: true, depthWrite: false })); o.frustumCulled = false; o.renderOrder = 4; o.visible = false; o.onBeforeRender = r => { const t = r.getRenderTarget(); this.u.uPx.value = t ? t.height : r.domElement.height; }; this.g.add(o); }
     this.glassM = this.sm(WV, GLASS_F, { transparent: true, depthWrite: false, side: THREE.DoubleSide });
   }
-  low(on) { this.slim = on; for (const m of [...this.water, this.mist, ...this.beams]) m.visible = !on && !this.space; } // sparsame Grafik
+  low(on) { this.slim = on; for (const m of [this.mist, ...this.beams]) m.visible = !on && !this.space; } // sparsame Grafik
   // Tageszeit legt sich über den Himmel des Ortes, langsam genug, dass man es erst merkt, wenn es schon da ist
   day(k, quick) { this.dayK = k; this.dayS = quick ? .6 : 16; } // Sekunden bis zum Wechsel
   dayStep(dt) { const b = this.base, D = DAY[this.dayK] || DAY.nacht, c = this.dayC ||= structuredClone(DAY.nacht), k = 1 - Math.exp(-dt * 3 / (this.dayS || 16)); if (!b || this.space) return; for (const q of ['hz', 'hh']) for (let i = 0; i < 3; i++) c[q][i] += (D[q][i] - c[q][i]) * k; for (const q of ['lit', 'hk', 'fog', 'sun']) c[q] += (D[q] - c[q]) * k; const u = this.u, z = b.hz || Z3, h = b.hh || Z3; u.uHz.value.set(z[0] + c.hz[0], z[1] + c.hz[1], z[2] + c.hz[2]); u.uHh.value.set(h[0] + c.hh[0], h[1] + c.hh[1], h[2] + c.hh[2]); u.uHk.value = (b.hk ?? 1) * c.hk; u.uLit.value = (b.lit ?? 1) * c.lit; }

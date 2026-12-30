@@ -1,5 +1,6 @@
 // Licht im Raum: Lampenkegel statt gleichmäßiger Helligkeit, nasser Spiegelboden, Umgebungslicht aus der echten Szene.
 import * as THREE from 'three';
+import { WY } from './city.js';
 import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
 
 // Das Deckenlicht ist eine Richtungslichtquelle (ein Schatten für alles). Dieser Zusatz bündelt es zu Kegeln unter den Lampen.
@@ -31,13 +32,28 @@ export class FloorMirror {
         float f=pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),2.6); outgoingLight+=min(r,vec3(6.))*mix(uMirS.x,.95,f)*smoothstep(1.05,.18,ro)*uMirK; }\n#include <opaque_fragment>`); };
     m.customProgramCacheKey = () => 'floor-mirror'; m.needsUpdate = true;
   }
-  render(r, scene, cam, hide) {
-    const v = this.cam, p = new THREE.Vector3().setFromMatrixPosition(cam.matrixWorld), rot = new THREE.Matrix4().extractRotation(cam.matrixWorld), look = new THREE.Vector3(0, 0, -1).applyMatrix4(rot).add(p); look.y *= -1; const up = new THREE.Vector3(0, 1, 0).applyMatrix4(rot); up.y *= -1;
-    v.position.set(p.x, -p.y, p.z); v.up.copy(up); v.lookAt(look); v.near = cam.near; v.far = cam.far; v.updateMatrixWorld(); v.projectionMatrix.copy(cam.projectionMatrix);
-    this.u.uMirM.value.set(.5, 0, 0, .5, 0, .5, 0, .5, 0, 0, .5, .5, 0, 0, 0, 1).multiply(v.projectionMatrix).multiply(v.matrixWorldInverse);
+  // Blick der Kamera, an der Ebene y = h gespiegelt
+  aim(cam, M, h = 0) {
+    const v = this.cam, p = new THREE.Vector3().setFromMatrixPosition(cam.matrixWorld), rot = new THREE.Matrix4().extractRotation(cam.matrixWorld), look = new THREE.Vector3(0, 0, -1).applyMatrix4(rot).add(p); look.y = 2 * h - look.y; const up = new THREE.Vector3(0, 1, 0).applyMatrix4(rot); up.y *= -1;
+    v.position.set(p.x, 2 * h - p.y, p.z); v.up.copy(up); v.lookAt(look); v.near = cam.near; v.far = cam.far; v.updateMatrixWorld(); v.projectionMatrix.copy(cam.projectionMatrix);
+    M.set(.5, 0, 0, .5, 0, .5, 0, .5, 0, 0, .5, .5, 0, 0, 0, 1).multiply(v.projectionMatrix).multiply(v.matrixWorldInverse);
     // schräge Nahebene: nichts von unterhalb des Bodens
-    const pl = new THREE.Plane(new THREE.Vector3(0, 1, 0), -.002).applyMatrix4(v.matrixWorldInverse), c = new THREE.Vector4(pl.normal.x, pl.normal.y, pl.normal.z, pl.constant), e = v.projectionMatrix.elements, q = new THREE.Vector4((Math.sign(c.x) + e[8]) / e[0], (Math.sign(c.y) + e[9]) / e[5], -1, (1 + e[10]) / e[14]); c.multiplyScalar(2 / c.dot(q)); e[2] = c.x; e[6] = c.y; e[10] = c.z + 1; e[14] = c.w; v.projectionMatrixInverse.copy(v.projectionMatrix).invert();
-    const vis = hide.map(o => o.visible), old = r.getRenderTarget(); hide.forEach(o => { o.visible = false; }); r.setRenderTarget(this.raw); r.clear(); r.render(scene, v); r.setRenderTarget(this.rt); this.wash.render(r); r.setRenderTarget(old); hide.forEach((o, i) => { o.visible = vis[i]; });
+    const pl = new THREE.Plane(new THREE.Vector3(0, 1, 0), -.002 - h).applyMatrix4(v.matrixWorldInverse), c = new THREE.Vector4(pl.normal.x, pl.normal.y, pl.normal.z, pl.constant), e = v.projectionMatrix.elements, q = new THREE.Vector4((Math.sign(c.x) + e[8]) / e[0], (Math.sign(c.y) + e[9]) / e[5], -1, (1 + e[10]) / e[14]); c.multiplyScalar(2 / c.dot(q)); e[2] = c.x; e[6] = c.y; e[10] = c.z + 1; e[14] = c.w; v.projectionMatrixInverse.copy(v.projectionMatrix).invert();
+  }
+  render(r, scene, cam, hide) {
+    this.aim(cam, this.u.uMirM.value);
+    this.shot(r, scene, hide);
+  }
+  shot(r, scene, hide) {
+    const v = this.cam, vis = hide.map(o => o.visible), old = r.getRenderTarget(); hide.forEach(o => { o.visible = false; }); r.setRenderTarget(this.raw); r.clear(); r.render(scene, v); r.setRenderTarget(this.rt); this.wash.render(r); r.setRenderTarget(old); hide.forEach((o, i) => { o.visible = vis[i]; });
+  }
+}
+
+// Spiegelung im Kanal: nur die Stadt, von der Wasserlinie aus nach oben
+export class WaterMirror extends FloorMirror {
+  constructor() { super(); this.u = { uWr: { value: this.rt.texture }, uWm: { value: new THREE.Matrix4() }, uWk: { value: 0 }, uWz: { value: new THREE.Vector2(1, 1) } }; this.S = new THREE.Scene(); }
+  view(r, city, cam) {
+    const h = WY + city.u.uPl.value.elements[13], e = cam.projectionMatrix.elements; this.aim(cam, this.u.uWm.value, h); this.u.uWz.value.set(e[0] * .5, e[5] * .5); this.S.children = [city.g]; this.shot(r, this.S, [city.sea, city.rain, city.snow]);
   }
 }
 

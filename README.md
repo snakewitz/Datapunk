@@ -22,6 +22,7 @@ Dann `http://localhost:8080` öffnen.
 | `src/lab.js` | Testlabor: Szenen, Ereignisse und Schalter, Taste T im Spiel |
 | `src/world.js` | 3D-Welt (Three.js) |
 | `src/rooms.js`, `src/near.js`, `src/space.js` | Die elf Orte: Räume, Fenster und ein ruhiger Vordergrund. Jeder Ort steht mitten in derselben Stadt |
+| `src/tunnel.js` | Der Kanaltunnel im Kellergewölbe: Ziegel, Wasser, Rohre und Netzschränke, komplett als Shader |
 | `src/places.js`, `src/placemap.js` | Umziehen, drei Ziele je Ort, Karte und Umzugsszene |
 | `src/mega.js`, `src/skyshow.js` | Megaprojekte: Regeln und wie sie über der Stadt aussehen |
 | `src/legends.js`, `src/legendview.js` | Neunzehn legendäre Einzelstücke mit Vorteil und Modell |

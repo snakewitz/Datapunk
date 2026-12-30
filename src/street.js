@@ -128,8 +128,6 @@ export class Near {
   logo(x, y, z, w, h, ry, r, k) { this.neon.push([x, y, z, w, h, ry, r, [R(), 0, k, 1], 1]); }
   // Dampf: [x, y, z, Größe, Farbe, Stärke, Tempo]
   steam(list) { const m = this.inst(new THREE.PlaneGeometry(2, 2), this.mat(STEAM_V, STEAM_F, { blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, side: THREE.DoubleSide }), list, () => {}, { aM: q => q.slice(0, 4), aC: q => [...new THREE.Color(q[4]).multiplyScalar(q[5]).toArray(), q[6]] }); m.renderOrder = 3; return m; }
-  // Spiegelbild im Wasser: dieselben Teile, an der Wasserlinie gekippt
-  mirror(m, y) { const q = m.clone(); q.scale.y *= -1; q.position.y = 2 * y - m.position.y; q.renderOrder = -1; this.g.add(q); return q; }
   tick(f) { this.ticks.push(f); }
   update(t, dt) { if (this.g.visible) for (const f of this.ticks) f(t, dt); }
   dispose() { this.g.removeFromParent(); this.g.traverse(o => { o.geometry?.dispose(); if (o.material) o.material.dispose(); }); }

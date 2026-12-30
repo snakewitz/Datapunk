@@ -21,16 +21,16 @@ function ledge(N, D, c, o = {}) {
   for (let z = m - L / 2 + .3; z < m + L / 2; z += 1.5) N.push(cy(.022, .022, .62, -w, y + .44, z, M, 0, 8)); N.push(rod(V(-w, y + .76, m - L / 2), V(-w, y + .76, m + L / 2), .03, '#b8b0d0'), rod(V(-w, y + .46, m - L / 2), V(-w, y + .46, m + L / 2), .013, M));
 }
 // Schlanke Uferlaterne
-const lamp = (x, y, z, h, c) => [cy(.05, .09, h, x, y + h / 2, z, '#4a4668', 0, 10), cy(.16, .2, .16, x, y + .08, z, '#3a3654', 0, 12), rod(V(x, y + h, z), V(x - .55, y + h + .12, z), .03, '#4a4668'), bx(.5, .05, .16, x - .5, y + h + .1, z, '#3a3654'), bx(.42, .02, .12, x - .5, y + h + .065, z, c, 3)];
+const lamp = (x, y, z, h, c) => [cy(.022, .034, h, x, y + h / 2, z, '#4a4668', 0, 10), cy(.07, .1, .16, x, y + .08, z, '#3a3654', 0, 12), rod(V(x, y + h, z), V(x - .55, y + h + .12, z), .03, '#4a4668'), bx(.5, .05, .16, x - .5, y + h + .1, z, '#3a3654'), bx(.42, .02, .12, x - .5, y + h + .065, z, c, 3)];
 // Papierlicht, das auf dem Wasser treibt
-const paper = () => sum([cy(.13, .16, .22, 0, .16, 0, '#ffa050', 1.5, 8), cy(.22, .2, .04, 0, .03, 0, '#7a3a4a', 0, 8), cy(.13, .16, .3, 0, -.18, 0, '#ff8a3a', .45, 8)]);
+const paper = () => sum([cy(.13, .16, .22, 0, .16, 0, '#ffa050', 1.5, 8), cy(.22, .2, .04, 0, .03, 0, '#7a3a4a', 0, 8)]);
 
 // ---------- 1: Kellergewölbe am Kanal, das Wasser steht dicht unter dem Fenster ----------
 function kanal(n, D, M) {
-  const N = n.N, w = WY - M.elements[13], m = D / 2; N.push(bx(.5, -w, D + 30, -.34, w / 2 - .4, m, '#5a4c5c')); ledge(N, D, PK, { over: 24, rail: 0, c: '#5a4c5c' }); for (let z = -9; z < D + 10; z += 6.1) N.push(...lamp(-1.35, -.45, z, 3.1, '#ffd9a0'));
-  for (let z = -9; z < D + 4; z += 6.1) line(N, V(-1.9, 2.72, z), V(-1.9, 2.72, z + 6.1), .55, 20, 3);
-  n.fleet(Array.from({ length: 64 }, () => { const x = -4 - Math.random() ** 1.4 * 34; return [x, w, 64, x + 3, w, -74, .35 + Math.random() * .4, .8 + Math.random() * .7]; }), paper());
-  n.steam([[-10, w, 2, 5, '#4a6aff', .035, .05], [-22, w, D + 12, 7, '#ff4aa0', .03, .04], [-20, w, -12, 7, '#19c8ff', .03, .045]]); n.wet = w;
+  const N = n.N, w = WY - M.elements[13], m = D / 2; N.push(bx(.5, -w, D + 30, -.34, w / 2 - .4, m, '#5a4c5c')); ledge(N, D, PK, { over: 24, rail: 0, c: '#4a3c4c', top: '#43384c' }); for (let z = -9; z < D + 10; z += 6.1) N.push(...lamp(-1.35, -.45, z, 3.1, '#ffd9a0'));
+  for (let z = -9; z < D + 4; z += 6.1) line(N, V(-1.9, 2.72, z), V(-1.9, 2.72, z + 6.1), .55, 24, 2, ['#ffb870', '#ffd9a0', '#ff9ac8'], .055);
+  n.fleet(Array.from({ length: 36 }, () => { const x = -4 - Math.random() ** 1.4 * 34; return [x, w, 64, x + 3, w, -74, .35 + Math.random() * .4, .8 + Math.random() * .7]; }), paper());
+  n.steam([[-10, w, 2, 5, '#4a6aff', .035, .05], [-22, w, D + 12, 7, '#ff4aa0', .03, .04], [-20, w, -12, 7, '#19c8ff', .03, .045]]);
 }
 // ---------- 2: Netzcafé am Ufer, vor uns Schwebebahn, Hängebrücke und Hochhäuser ----------
 function ufer(n, D) {
@@ -44,10 +44,10 @@ function markt(n, D, M) {
   const C = [PK, AM, CY, '#ff7a4a', TQ, '#ffd24a'], W = WY + .22; let i = 0; for (const [x, z0] of [[-47.5, -76], [-54.5, -72], [-61.5, -68]]) for (let z = z0; z < -4; z += 7.4, i++) { const c = pickOf(C, i * 5 + 1), G = boat(c, 5.6);
     // Garküche an Bord: gestreiftes Dach, von unten warm beleuchtet, Töpfe und Kisten
     for (const a of [-.95, .95]) for (const b of [-1.7, 1.1]) G.push(cy(.035, .035, 2, a, 1.3, b, '#6a5a78', 0, 6)); for (let k = 0; k < 8; k++) for (const s of [-1, 1]) G.push(paint(new THREE.PlaneGeometry(1.25, .4).rotateX(-Math.PI / 2).rotateZ(s * -.34).translate(s * .58, 2.42, -1.75 + k * .4), k % 2 ? c : '#fff0e4', .42)); G.push(bx(2.1, .03, 3, 0, 2.12, -.3, '#ffcf90', 1.2), bx(1.3, .5, 1.7, 0, .56, -.9, '#6a3a4a'), bx(1.32, .04, 1.72, 0, .83, -.9, '#ffc890', .9)); for (let k = 0; k < 4; k++) G.push(ball(.16, k % 2 ? 1.05 : -1.05, 2, k < 2 ? -1.8 : 1.2, pickOf(['#ff5a5a', '#ffb060'], k), 2.2, 1.25));
-    const q = n.part(at(G, 0, 0, 0, 0), x, W, z), r = n.mirror(q, WY), f = i * 1.7, h = .06 * Math.sin(i * 9); q.rotation.y = r.rotation.y = h; n.tick(t => { const y = Math.sin(t * .8 + f) * .045; q.position.y = W + y; q.rotation.z = Math.sin(t * .6 + f) * .03; r.position.y = 2 * WY - q.position.y; r.rotation.z = -q.rotation.z; }); }
+    const q = n.part(at(G, 0, 0, 0, 0), x, W, z), f = i * 1.7, h = .06 * Math.sin(i * 9); q.rotation.y = h; n.tick(t => { const y = Math.sin(t * .8 + f) * .045; q.position.y = W + y; q.rotation.z = Math.sin(t * .6 + f) * .03; }); }
   // Lichterketten zwischen den Pfählen
   for (let z = -79, k = 0; z < -2; z += 9.6, k++) { for (const x of [-44, -51, -58, -65]) N.push(cy(.08, .1, 8.4, x, WY + 2.6, z, '#5a4a60', 0, 8), ball(.12, x, WY + 6.9, z, '#ffd9a0', 2.4)); for (const [a, b] of [[-44, -51], [-51, -58], [-58, -65]]) line(N, V(a, WY + 6.7, z), V(b, WY + 6.7, z), .8, 14, 2, undefined, .17); if (k % 2) line(N, V(-51, WY + 6.7, z), V(-58, WY + 6.7, z + 9.6), 1, 18, 2, ['#8ad8ff', '#ff9ac8', '#ffc070'], .15); }
-  n.fleet(Array.from({ length: 90 }, () => { const x = -41 - Math.random() * 36; return [x, WY, 60, x, WY, -130, .3 + Math.random() * .4, 1 + Math.random() * .8]; }), paper()); n.steam(Array.from({ length: 12 }, (_, i) => [-47.5 - i % 3 * 7, WY + 3, -74 + i * 5.6, 1.3, pickOf(['#ffb890', '#ff9ac0', '#ffd8b0'], i), .16, .2 + i % 3 * .05])); n.wet = WY;
+  n.fleet(Array.from({ length: 90 }, () => { const x = -41 - Math.random() * 36; return [x, WY, 60, x, WY, -130, .3 + Math.random() * .4, 1 + Math.random() * .8]; }), paper()); n.steam(Array.from({ length: 12 }, (_, i) => [-47.5 - i % 3 * 7, WY + 3, -74 + i * 5.6, 1.3, pickOf(['#ffb890', '#ff9ac0', '#ffd8b0'], i), .16, .2 + i % 3 * .05]));
 }
 // ---------- 4: Altes Stellwerk direkt an der Schwebebahn (Stadtkoordinaten) ----------
 function gleis(n) {
@@ -85,5 +85,5 @@ const LAMP = {
 };
 const SET = { kanal, ufer, markt, gleis, turm, hotel, sender, wolken }, CITY = { markt: 1, gleis: 1 };
 export function makeNear(kind, city, D, M) {
-  const n = new Near(city, LAMP[kind](D), CITY[kind] ? null : M); SET[kind](n, D, M); if (!n.N.length) n.N.push(ball(.01, 0, -999, 0, '#000')); n.build(); if (n.wet !== undefined) n.mirror(n.stat, n.wet); return n;
+  const n = new Near(city, LAMP[kind](D), CITY[kind] ? null : M); SET[kind](n, D, M); if (!n.N.length) n.N.push(ball(.01, 0, -999, 0, '#000')); n.build(); return n;
 }
