@@ -3,7 +3,7 @@ export const MEGA = {
   licht: { n: 'Stadt der Lichter', d: 'Gib jedem dunklen Fenster wieder Strom. Jede Stufe macht die Stadt heller und bunter.', c: 400000, lvl: 9, col: '#ffd92e', leg: 'l_jar' },
   halo: { n: 'Der Halo', d: 'Ein Ring aus Licht am Himmel, so groß wie die Innenstadt. Jede Stufe schließt ein Fünftel.', c: 20000000, lvl: 13, col: '#12dfff', leg: 'l_halo' },
   drache: { n: 'Der Himmelsdrache', d: 'Das größte Hologramm der Welt. Er schläft nie und kommt an jedem Fenster vorbei.', c: 900000000, lvl: 16, col: '#ff5a3c', leg: 'l_scale' },
-  mond: { n: 'Der zweite Mond', d: 'Night City bekommt einen eigenen Mond. Auf ihm steht dein Name.', c: 30000000000, lvl: 19, col: '#c9a0ff', leg: 'l_moon' },
+  mond: { n: 'Der zweite Mond', d: 'Die Neonstadt bekommt einen eigenen Mond. Auf ihm steht dein Name.', c: 30000000000, lvl: 19, col: '#c9a0ff', leg: 'l_moon' },
   stern: { n: 'Der letzte Stern', d: 'Zünde über der Stadt einen echten Stern. Ganz dunkel wird es danach nie wieder.', c: 600000000000, lvl: 22, col: '#ff9a4a', leg: 'l_star' },
 };
 export const MGROW = 3.2, MEGAB = .06, MST = 5;

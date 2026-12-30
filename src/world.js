@@ -16,6 +16,9 @@ import { makeSpace } from './space.js';
 import { Holo, HOLOS } from './holo.js';
 import { legendDeko } from './legendview.js';
 import { SkyShow } from './skyshow.js';
+import { Trophies } from './trophy.js';
+import { WallShow } from './wallshow.js';
+import { Moods } from './moods.js';
 import { PLACES, FSC, roomMats, westWall, alcove, backs, doorway, lampAt, ceiling, roofGlass, neonWord, extras, upper, pendant, snowCap } from './rooms.js';
 import { patchLamps, FloorMirror, groundMist, GUT } from './light.js';
 import { GDEF, TONES, U1, U2, uCity, uGlass, patchGfx, patchCity, RACKS, uRk, uRkC } from './gfx.js';
@@ -26,7 +29,7 @@ import { skin as sleeve } from './skin.js';
 import { signTex, coinTex } from './sign.js';
 import { makeHand, curl } from './sortgame.js';
 import { Toon } from './toon.js';
-import { STEEL, DARK, RUB, BLACK, Kit, KITS, kitMat, SOCK, PART, LAY, bev, cableGeo, bridgeKit, rankPlate, jacket, device, rackGeo, trayGeo, setHeight, gullyGeo, gullyGlass, benchGeo, junk, crystal, genKit, chillerKit, skin, proj, trunkGeo, holdKit } from './gear.js';
+import { LOOK as DEVC, STEEL, DARK, RUB, BLACK, Kit, KITS, kitMat, SOCK, PART, LAY, bev, cableGeo, bridgeKit, rankPlate, jacket, device, rackGeo, trayGeo, setHeight, gullyGeo, gullyGlass, benchGeo, junk, crystal, genKit, chillerKit, skin, proj, trunkGeo, holdKit } from './gear.js';
 import { info, isServer, baseId, centerOf, DIRS, PANEL } from './sim.js';
 import { gasMat, signGeo, haloTex, strips } from './neon.js';
 import { commandGeo, SCREENS } from './command.js';
@@ -143,7 +146,7 @@ export class World {
     { const t = this.warnT ||= warn(), q = stick(t, new THREE.PlaneGeometry(.26, .325), dx + 2.02, 1.62, D - .012, Math.PI, .12, { metalness: .35, roughness: .45 }); kd.box(.27, .335, .006, dx + 2.02, 1.62, D - .006, STEEL); for (const a of [-1, 1]) for (const b of [-1, 1]) kd.at(new THREE.Matrix4().makeRotationY(Math.PI).setPosition(dx + 2.02 + a * .118, 1.62 + b * .15, D - .012), k => k.screw(0, 0, 0, .005)); }
     }
     this.cap = P.space || P.dry ? null : add(snowCap(D - .2, home ? -.2 : -.3, home ? -.06 : -.135), this.snowM ||= std({ color: '#e6e2f6', roughness: .92, metalness: 0, side: 2 })); if (this.cap) { this.cap.position.set(0, this.capY, .1); this.cap.visible = false; }
-    { const m = add(kd.build(), this.kitOn); m.castShadow = true; } this.sign = null; this.drawSign();
+    { const m = add(kd.build(), this.kitOn); m.castShadow = true; } this.sign = null; this.drawSign(); (this.wallS ||= new WallShow(this)).build();
     // Weicher Kontaktschatten an den Rändern, Neonspiegelungen im nassen Boden, Lichtstrahlen vom Fenster
     const quad = (c, a, x, z, qw, qd, add2, tex) => { const q = add(new THREE.PlaneGeometry(qw, qd).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: tex || this.softT, color: c, transparent: true, opacity: a, depthWrite: false, blending: add2 ? THREE.AdditiveBlending : THREE.NormalBlending }), false); this.tint(q.material.color, c, 1); q.position.set(x, .004 + (add2 ? .003 : 0), z); if (add2) (this.glowQ ||= []).push([q, 'floorG', a]); return q; };
     for (const [x, z, a, b] of [[W / 2, 0, W * 1.1, 1.5], [W / 2, D, W * 1.1, 1.5], [W, D / 2, 1.5, D * 1.1]]) quad('#000008', .75, x, z, a, b); quad(CY, .07, W / 2, .6, W, 1.8, 1); quad(PINK, .07, W / 2, D - .6, W, 1.8, 1);
@@ -189,7 +192,7 @@ export class World {
   }
   drawSign() { // Firmenschild aus Glasröhren, wird bei jedem neuen Namen frisch gebogen
     if (this.sign) { this.sign.traverse(o => { o.geometry?.dispose(); if (o.material && o.material !== this.kitOn) { o.material.map?.dispose(); o.material.dispose(); } }); this.sign.removeFromParent(); }
-    const S = signGeo(this.g.s.firm), g = this.sign = new THREE.Group(), add = (ge, m) => { const o = new THREE.Mesh(ge, m); g.add(o); return o; }; g.position.set(1.85, 2.44, 0); const b = add(S.kit, this.kitOn); b.castShadow = b.receiveShadow = true; g.gas = add(S.main, gasMat('#ffc21a', 1.55)); add(S.line, gasMat('#19d8ff', 1.25)); const h = g.halo = add(new THREE.PlaneGeometry(3, 1.1), new THREE.MeshBasicMaterial({ map: haloTex(S), color: '#ffb52a', transparent: true, opacity: .55, blending: THREE.AdditiveBlending, depthWrite: false })); h.position.z = .004; this.roomG.add(g);
+    const S = signGeo(this.g.s.firm), g = this.sign = new THREE.Group(), add = (ge, m) => { const o = new THREE.Mesh(ge, m); g.add(o); return o; }; g.position.set(1.85, 2.44, 0); const b = add(S.kit, this.kitOn); b.castShadow = b.receiveShadow = true; g.gas = add(S.main, gasMat('#ffc21a', 1.55)); add(S.line, gasMat('#19d8ff', 1.25)); const h = g.halo = add(new THREE.PlaneGeometry(3, 1.1), new THREE.MeshBasicMaterial({ map: haloTex(S), color: '#ffb52a', transparent: true, opacity: .55, blending: THREE.AdditiveBlending, depthWrite: false })); h.position.z = .004; this.roomG.add(g); (this.trophy ||= new Trophies(this)).build();
   }
   makeCity() { this.city = new City(); this.city.street = new Street(this.city); this.city.life = new Life(this.city); patchCity(this.city); this.scene.add(this.city.g); }
 
@@ -375,7 +378,7 @@ flyTo(id, bin) { const m = this.sortM.get(id); if (m) m.userData.fly = { b: BINS
   // ---------- Hilfsobjekte ----------
   makeHelpers() { this.comic = new Toon(this.scene, this.cam);
     const S = this.scene, inst = (g, m, n) => { const i = new THREE.InstancedMesh(g, m, n); i.count = 0; i.frustumCulled = false; i.setColorAt(0, new THREE.Color()); S.add(i); return i; }, B = o => new THREE.MeshBasicMaterial(o);
-    this.led = inst(new THREE.BoxGeometry(.018, .018, .006), B({}), 700); this.bar = inst(box(1, .013, .004, .5), B({}), 700); this.rings = inst(new THREE.RingGeometry(.011, .017, 20), B({ transparent: true, opacity: .95, depthTest: false }), 1600);
+    this.moods = new Moods(S); this.led = inst(new THREE.BoxGeometry(.018, .018, .006), B({}), 700); this.bar = inst(box(1, .013, .004, .5), B({}), 700); this.rings = inst(new THREE.RingGeometry(.011, .017, 20), B({ transparent: true, opacity: .95, depthTest: false }), 1600);
     this.ghost = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), B({ transparent: true, opacity: .28, depthWrite: false })); this.ghostE = new THREE.LineSegments(new THREE.EdgesGeometry(this.ghost.geometry), new THREE.LineBasicMaterial({})); this.arrow = new THREE.Mesh(new THREE.ConeGeometry(.12, .3, 3).rotateX(Math.PI / 2), B({ color: '#ffd92e' })); this.ghost.visible = this.ghostE.visible = this.arrow.visible = false; S.add(this.ghost, this.ghostE, this.arrow);
     this.hl = new THREE.LineSegments(this.ghostE.geometry, new THREE.LineBasicMaterial({ color: '#ffd92e' })); this.hl.visible = false; S.add(this.hl); this.dot = new THREE.Mesh(new THREE.SphereGeometry(.009, 12, 8), B({ color: '#fff', depthTest: false })); this.dot.visible = false; S.add(this.dot);
     const n = this.pn = 400; this.pp = Array.from({ length: n }, () => ({ l: 0, p: V(0, -9, 0), v: V(0, 0, 0) })); const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3).fill(-9), 3)); g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(n * 3), 3)); this.pts = new THREE.Points(g, new THREE.PointsMaterial({ size: .022, vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })); this.pts.frustumCulled = false; S.add(this.pts); this.pi = 0;
@@ -418,19 +421,20 @@ flyTo(id, bin) { const m = this.sortM.get(id); if (m) m.userData.fly = { b: BINS
       this.shadows(); if (q.t < (q.v && !d ? .8 : .62)) return true; for (const m of L) { m.position.copy(m.userData.p0); m.scale.setScalar(1); } this.shadows(); return false; });
   }
   update(dt, t) {
-    if (this.pops?.length) this.runPops(dt); if (!this.sub) this.comic.update(dt, t);
+    if (this.pops?.length) this.runPops(dt); if (!this.sub) this.comic.update(dt, t); this.trophy?.update(dt); this.wallS?.update(dt);
     if (this.sweeps?.length) this.sweeps = this.sweeps.filter(q => { q.t += dt / 1.1; q.m.position.y = .1 + 2.2 * Math.min(1, q.t); q.m.material.opacity = .8 * (1 - q.t * q.t); if (Math.random() < .5) this.burst(new THREE.Vector3((Math.random() - .5) * 1.1, 0, .34).add(q.m.position).applyMatrix4(q.m.parent.matrixWorld), q.c, 2, .5); if (q.t < 1) return true; q.m.removeFromParent(); q.m.geometry.dispose(); q.m.material.dispose(); return false; });
     if (this.sub) return this.renderSub(dt, t); this.rp.scene = this.scene; this.rp.camera = this.cam;
     this.time.value = t; this.slow = (this.slow || 0) + dt; const o = new THREE.Object3D(), c = new THREE.Color();
-    if (this.slow > .12) { this.slow = 0; let n = 0, b = 0; this.look(this.g.s.lab);
+    if (this.slow > .12) { this.slow = 0; let n = 0, b = 0; this.look(this.g.s.lab); this.moods.begin(this.cam);
       for (const r of this.ents.values()) { const e = r.e; if (r.chil && r.chil.on !== !!e.on) { r.chil.on = !!e.on; r.chil.m.material = r.chil.on ? this.kitOn : this.kitOff; } if (e.kind !== 'rack') continue; if (e.ten || r.tenK) this.signOf(r, t); if (r.rank !== (e.best ? e.rank || '' : '')) { r.rank = e.best ? e.rank || '' : ''; if (r.plate) r.plate.visible = !!r.rank; if (r.rank) { if (!r.plate) { r.plate = new THREE.Mesh(this.plateGeo ||= new THREE.PlaneGeometry(.27, .18).translate(-.42, 2.315, .262), null); r.g.add(r.plate); const b = new THREE.Mesh(this.plateBack ||= bev(.285, .195, .014, -.42, 2.315, .253), skin('#1a1c26', .4)); r.plate.add(b); } this.plateM ||= {}; r.plate.material = this.plateM[r.rank] ||= std({ map: rankPlate(r.rank), metalness: r.rank === 'C' ? .5 : .35, roughness: .32, emissive: '#fff', emissiveMap: rankPlate(r.rank), emissiveIntensity: .28 }); } } if ((e.art ? e.art.k + e.art.p + e.art.r : '') !== (r.artK || '')) this.wallArt(r); const dir = DIRS[e.rot], any = e.devs.some(d => isServer(d) && d.on), bad = e.devs.some(d => this.g.broken(d.id)); r.strip.material.color.set(bad ? (t % .8 < .4 ? '#ff3b4e' : '#3a0d14') : e.temp > 72 ? '#ff7a1f' : any ? e.rank === 'S' ? '#ffb52e' : '#19d3c5' : '#1c3a40');
         for (const q of r.devs.values()) { const d = q.d, on = !!d.on; if (q.on !== on) { q.on = on; q.body.material = q.f.kit[+on]; q.front.material = q.f.face[+on]; }
           const y = (RACK_BASE + d.slot * U) * G, put = (u, yy, out) => { o.position.set(r.g.position.x + dir.u[0] * u + dir.n[0] * out, y + yy, r.g.position.z + dir.u[1] * u + dir.n[1] * out); o.rotation.y = e.rot * Math.PI / 2; };
           if (n < 700) { const blink = t % .5 < .25; put(q.sw ??= d.item.startsWith('sw') ? -.215 : .215, .222, .3); o.scale.set(1, 1, 1); o.updateMatrix(); this.led.setMatrixAt(n, o.matrix); this.led.setColorAt(n++, c.set(d.fault || d.trip ? (blink ? '#ff2a3d' : '#300') : d.hack ? (blink ? '#ff3df0' : '#302') : on ? '#3dff9e' : d.pow ? '#ffb02e' : '#2a3135').multiplyScalar(1.6)); }
+          if (isServer(d)) this.moods.add(d, e, r.g.position, dir, y, this.g.ocLv(d), d.item === 'srv1' ? '#bfe6ff' : DEVC[d.item]?.[1] || '#8fe8ff', t);
           if (isServer(d) && b < 700) { const f = d.on ? this.g.ocLv(d) / 5 : 0; put(-.23, .026, .3015); o.scale.set(Math.max(.001, f * .46), 1, 1); o.updateMatrix(); this.bar.setMatrixAt(b, o.matrix); this.bar.setColorAt(b++, c.set(f === 1 ? '#ffd92e' : '#19e3ff').multiplyScalar(1.1)); }
           const it = ITEMS[d.item]; if ((it.kind === 'pdu' || it.kind === 'switch') && b < 700) { const f = on ? Math.min(1, (d.load || 0) / it.cap) : 0; put(it.kind === 'pdu' ? .165 : -.283, .133, .3005); o.scale.set(Math.max(.001, f * .118), .8, 1); o.updateMatrix(); this.bar.setMatrixAt(b, o.matrix); this.bar.setColorAt(b++, c.set(f > .95 ? '#ff2f4d' : f > .75 ? '#ffb02e' : '#3dff9e').multiplyScalar(1.2)); } }
         if (b < 700) { const f = Math.min(1, Math.max(.02, (e.temp - 20) / 80)); o.position.set(r.g.position.x - dir.u[0] * .09 + dir.n[0] * .304, 2.174, r.g.position.z - dir.u[1] * .09 + dir.n[1] * .304); o.rotation.y = e.rot * Math.PI / 2; o.scale.set(f * .18, .9, 1); o.updateMatrix(); this.bar.setMatrixAt(b, o.matrix); this.bar.setColorAt(b++, c.set(e.temp > 72 ? '#ff4a2f' : e.temp > 55 ? '#ffb02e' : '#38c8ff').multiplyScalar(1.2)); } }
-      this.led.count = n; this.bar.count = b; for (const i of [this.led, this.bar]) { i.instanceMatrix.needsUpdate = true; i.instanceColor.needsUpdate = true; }
+      this.moods.end(); this.led.count = n; this.bar.count = b; for (const i of [this.led, this.bar]) { i.instanceMatrix.needsUpdate = true; i.instanceColor.needsUpdate = true; }
       for (const m of this.cableM.values()) { const c = m.userData.c, l = this.liveOf(c); if (m.userData.l !== l) { m.userData.l = l; m.material = [this.cableMat(c.type, c.color, l), l ? this.kitOn : this.kitOff]; } }
     }
 

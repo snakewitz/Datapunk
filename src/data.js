@@ -17,7 +17,7 @@ export const ROOMS = [
   { name: 'Hotel in der Turmbrücke', w: 31, d: 20, cost: 280000000, lvl: 14, see: 'Riesige Hologramme und Schlafkapseln am Seil', fx: ['rent', 0.35, 'Mieter zahlen 35 % mehr'], col: '#ff6ac8', pal: ['#ff6ac8', '#58e8ff'] },
   { name: 'Sendeturm', w: 32, d: 21, cost: 1600000000, lvl: 16, see: 'Schüsseln, Funkenbögen, Nebel weit unter dir', fx: ['grow', 0.35, 'Viertel wachsen 35 % schneller'], col: '#ff3a3a', pal: ['#ff3a3a', '#7a8cff'] },
   { name: 'Plattform über den Wolken', w: 33, d: 22, cost: 11000000000, lvl: 18, see: 'Abendsonne auf einem Meer aus Wolken', fx: ['calm', 0.4, 'Störungen kommen 40 % seltener'], col: '#ff9a6a', pal: ['#ff9a6a', '#8ab8ff'] },
-  { name: 'Orbitalaufzug', w: 34, d: 22, cost: 55000000000, lvl: 20, see: 'Die Erde bei Nacht, Night City als heller Fleck', fx: ['learn', 0.25, '25 % mehr Erfahrung'], col: '#4a8cff', pal: ['#4a8cff', '#ff9a4a'] },
+  { name: 'Orbitalaufzug', w: 34, d: 22, cost: 55000000000, lvl: 20, see: 'Die Erde bei Nacht, die Neonstadt als heller Fleck', fx: ['learn', 0.25, '25 % mehr Erfahrung'], col: '#4a8cff', pal: ['#4a8cff', '#ff9a4a'] },
   { name: 'Mondstation', w: 36, d: 24, cost: 300000000000, lvl: 22, see: 'Kuppeln, Rover, Raketen und die Erde am Himmel', fx: ['data', 0.25, '25 % mehr Erlös'], col: '#ff4fa8', pal: ['#ff4fa8', '#5affe0'] },
 ];
 export const UPLINK = [

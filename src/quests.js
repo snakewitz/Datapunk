@@ -34,7 +34,7 @@ export const QUESTS = [
   Z('sturm', 'Fang einen Blitz', 'Der Himmel verschenkt Strom. Man muss nur etwas Spitzes aufs Dach halten.', g => [Math.min(1, g.s.stats.bolts || 0), 1], 9000000, 12, 4),
   Z('viel', 'Hunderttausend in jeder Sekunde', 'Der Fahrstuhl gegenüber steht jetzt still. Zu teuer im Unterhalt.', g => [Math.floor(g.income || 0), 1e5], 60000000, 18, 6),
   Z('bau', 'Bau der Stadt etwas, das bleibt', 'Ein Werk, so groß, dass man es von überall sieht. Fünf Stufen, dein Name am Sockel.', g => [Math.max(0, ...Object.values(g.s.mega || {}).map(m => m.st || 0)), 5], 5e8, 20, 6),
-  Z('wolken', 'Durch die Wolkendecke', 'Es gibt einen Ort in Night City, an dem die Sonne scheint. Man muss nur hoch genug hinaus.', g => [own(g) >= 8 ? 1 : 0, 1], 3e9, 24, 7),
+  Z('wolken', 'Durch die Wolkendecke', 'Es gibt einen Ort in der Neonstadt, an dem die Sonne scheint. Man muss nur hoch genug hinaus.', g => [own(g) >= 8 ? 1 : 0, 1], 3e9, 24, 7),
   Z('mond', 'Ein Kabel bis zum Mond', 'Dreihundertvierundachtzigtausend Kilometer. Verleg es bitte ordentlich.', g => [g.distOn('mond') ? 1 : 0, 1], 8e9, 25, 8),
   Z('null', 'Strom aus dem Nichts', 'Niemand weiß, woher er kommt. Die Rechnung kommt auch nicht.', g => [gens(g).some(e => e.item === 'g_null') ? 1 : 0, 1], 3e10, 30, 8),
   Z('stadt', 'Die ganze Stadt', 'Kein Licht da draußen, das nicht über deine Kabel läuft.', g => [distCount(g), Object.keys(DIST).length], 1e11, 40, 10),

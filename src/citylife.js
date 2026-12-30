@@ -1,8 +1,11 @@
 // Was draußen passiert und was man am Fenster davon hat: Stadtereignisse, eigene Werbetafel, Tageszeit
 export const EVENTS = { // Name, Dauer, ab Level, im All möglich
-  feuer: ['Feuerwerk', 26, 1, 1], drohnen: ['Drohnen am Himmel', 34, 3, 1], laternen: ['Laternenfest', 46, 2, 0], parade: ['Parade', 24, 1, 1], gast: ['Großer Gast am Fenster', 30, 2, 1], jagd: ['Verfolgungsjagd', 9, 2, 1], dunkel: ['Stromausfall', 48, 4, 1],
+  feuer: ['Feuerwerk', 26, 1, 1], drohnen: ['Drohnen am Himmel', 34, 3, 1], laternen: ['Laternenfest', 46, 2, 0], parade: ['Parade', 24, 1, 1], gast: ['Großer Gast am Fenster', 30, 2, 1], jagd: ['Verfolgungsjagd', 9, 2, 1], dunkel: ['Stromausfall', 48, 4, 1], neujahr: ['Silvester mit Countdown', 52, 99, 1],
 };
-// Tageszeiten in Spielminuten. Night City bleibt meist Nacht, dazwischen kurze Übergänge
+// Silvester nach der echten Uhr: NYZ Sekunden nach dem Start der Show steht die Null am Himmel
+export const NYZ = 14.6, newYear = d => d.getFullYear() + (d.getMonth() > 5 ? 1 : 0);
+const eve = d => d.getMonth() === 11 && d.getDate() === 31, jan = d => d.getMonth() === 0 && d.getDate() < 8;
+// Tageszeiten in Spielminuten. Die Neonstadt bleibt meist Nacht, dazwischen kurze Übergänge
 export const DAYS = { nacht: ['Nacht', 9], morgen: ['Morgennebel', 3], abend: ['Sonnenuntergang', 3.5], tief: ['Tiefe Nacht', 4] }, DAYORDER = ['nacht', 'tief', 'morgen', 'abend'];
 // Jeder Ort hat seine eigene Parade
 export const PARADE = ['Nudelparade', 'Bootskorso auf dem Kanal', 'Straßentanz', 'Fest der Lampions', 'Der Geisterzug hat frei', 'Betriebsausflug', 'Poolparty', 'Fest der Funker', 'Ballonrennen', 'Treffen der Raumfahrer', 'Mondolympiade'], PARN = 9;
@@ -11,9 +14,15 @@ export const GUEST = [['Der Riesenkater', 'Er hat die Nudeln gerochen'], ['Die K
 export const BOARDB = .05, BOARD = ['Neon', 'Magazin', 'Warnung', 'Rackfotos', 'Graffiti'];
 export const CITYLIFE = {
   // Ereignisse: alle paar Minuten eines, nie zweimal dasselbe hintereinander
+  clock() { return new Date(); },
+  yearTick(dt) { // punkt Mitternacht für alle, die gerade spielen. Wer erst im Januar wiederkommt, bekommt das Fest nachgeholt
+    if ((this.yearT = (this.yearT ?? 2) - dt) > 0) return; this.yearT = .2; const s = this.s, d = this.clock(), y = newYear(d); if (s.ny === y || (s.showT ?? 0) > 1e8) return; const left = (new Date(y, 0, 1) - d) / 1000;
+    if (eve(d) && left <= NYZ && left > 3) { if (this.showOn) this.showEnd(this.showOn); this.callShow('neujahr'); } else if (jan(d) && !this.busy && !this.showOn && this.deeds >= 14 && (this.yearN = (this.yearN || 0) + 1) > 8) this.callShow('neujahr'); else if (!eve(d) || left > 60) this.yearT = 5;
+  },
+  yearGift() { const s = this.s, d = this.clock(), y = newYear(d); if (s.ny === y || !jan(d) && !(eve(d) && new Date(y, 0, 1) - d < 6e4)) return 0; s.ny = y; this.addCores(10); s.inv.crate = (s.inv.crate || 0) + 1; this.emit('inv'); return 10; },
   cityTick(dt) {
-    const s = this.s; if (this.party > 0 && !this.busy && (this.party -= dt) <= 0) this.callShow('feuer'); if (this.showOn) { if ((this.showL -= dt) <= 0) this.showEnd(this.showOn); }
-    else if (!this.busy && this.deeds >= 14) { s.showT = (s.showT ?? 70) - dt * this.mod('luck'); if (s.showT <= 0) { const sp = s.room > 8, L = Object.keys(EVENTS).filter(k => k !== s.showWas && EVENTS[k][2] <= s.level && (!sp || EVENTS[k][3])); this.callShow(L[Math.floor(this.rnd() * L.length)]); } }
+    this.yearTick(dt); const s = this.s; if (this.party > 0 && !this.busy && (this.party -= dt) <= 0) this.callShow('feuer'); if (this.showOn) { if ((this.showL -= dt) <= 0) this.showEnd(this.showOn); }
+    else if (!this.busy && this.deeds >= 14) { s.showT = (s.showT ?? 70) - dt * this.mod('luck'); if (s.showT <= 0) { const sp = s.room > 8, L = Object.keys(EVENTS).filter(k => k !== s.showWas && EVENTS[k][2] <= s.level && (!sp || EVENTS[k][3])); const d = this.clock(); this.callShow(eve(d) && this.rnd() < .5 ? 'feuer' : L[Math.floor(this.rnd() * L.length)]); if (eve(d)) s.showT *= .5; } }
     s.dayT = (s.dayT ?? 240) - dt; if (s.dayT <= 0) this.setDay(DAYORDER[(DAYORDER.indexOf(s.day || 'nacht') + 1) % DAYORDER.length]);
   },
   callShow(k) { if (!EVENTS[k] || this.showOn) return false; const s = this.s; this.showOn = k; this.showL = EVENTS[k][1] + 4; s.showWas = k; s.showT = 230 + this.rnd() * 190; s.stats.shows = (s.stats.shows || 0) + 1; if (k === 'dunkel') { this.outage = true; this.outHelp = 0; } this.emit('show', k); return true; },

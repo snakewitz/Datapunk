@@ -16,5 +16,14 @@ const { chromium } = require('playwright'), assert = require('assert'), S = proc
   await st(() => { const c = datapunk.world.city; c.show('schnee'); c.wxS = .1; }); await wait(() => datapunk.world.city.snow.visible); await st(() => { datapunk.world.city.white = .6; }); await wait(() => datapunk.world.cap.visible && datapunk.world.cap.scale.y > .05);
   // Alle elf Orte: Raumhöhe stimmt, Knopf ist da und lässt sich drücken
   for (let i = 1; i < 11; i++) { await st(i => { datapunk.game.s.room = i; datapunk.game.reindex?.(); datapunk.world.buildRoom(); datapunk.out.build(); }, i); const r = await st(() => { const w = datapunk.world, T = datapunk.out.toy; T.press(); return [w.city.place, T.k, w.city.u.uRoom.value.y, T.at.x > 0 && T.at.z > 0, T.L.length]; }); assert.equal(r[0], r[1]); assert.ok(r[2] >= 3 && r[3] && r[4] > 5, r.join()); }
+  // Raumschmuck: jedes Ortsziel bringt Banner, Emblem und Schriftzug, ohne Ziele bleibt die Wand leer
+  await st(() => { datapunk.game.s.room = 0; datapunk.game.rebuild(); datapunk.world.buildRoom(); datapunk.out.build(); datapunk.game.homeInit().ok = {}; datapunk.world.trophy.build(); }); assert.equal(await st(() => datapunk.world.trophy.g.children.length), 0);
+  for (let n = 1; n < 4; n++) assert.deepEqual(await st(() => { const g = datapunk.game, h = g.homeInit(), o = h.ok[0] ||= [0, 0, 0], i = o.indexOf(0), T = datapunk.world.trophy; o[i] = 1; g.emit('home', { i: 0, n: i, t: 'Test', core: 1, all: i === 2 }); return [T.fresh, T.B.length, !!T.E, !!T.S]; }), [n, 2, n > 1, n > 2]);
+  await wait(() => datapunk.world.trophy.t > 1.5);
+  // Statusgesichter: Laune folgt dem Zustand, neue Teile machen verliebt
+  await st(async () => { const { SCENES } = await import('./src/lab.js'), g = datapunk.game; g.s = SCENES.klein[2](); g.s.nextEvent = 1e9; g.rebuild(); datapunk.world.buildRoom(); datapunk.world.syncAll(); const r = g.s.ents.find(e => e.kind === 'rack' && e.devs.some(d => d.parts)), D = r.devs.filter(d => d.parts), a = { x: [0, 1, 0, -1][r.rot], z: [1, 0, -1, 0][r.rot] }, w = datapunk.world.ents.get(r.id).g.position; window.FX = { r, D }; datapunk.pl.p.x = w.x + a.x * 2.2; datapunk.pl.p.z = w.z + a.z * 2.2; });
+  await wait(() => datapunk.world.moods.n === FX.D.length && FX.D.every(d => /froh|blinzel|cool|stolz|eifrig|wow/.test(datapunk.world.moods.look[d.id])));
+  await st(() => { FX.D[0].hack = 1; FX.D[1].fault = 'short'; }); await wait(() => datapunk.world.moods.look[FX.D[0].id] === 'virus' && datapunk.world.moods.look[FX.D[1].id] === 'kaputt');
+  await st(() => { delete FX.D[0].hack; delete FX.D[1].fault; }); await wait(() => /froh|blinzel|cool|stolz|eifrig|wow/.test(datapunk.world.moods.look[FX.D[0].id]));
   assert.deepEqual(errs, []); console.log('Knopf und Schnee ok'); await b.close();
 })().catch(e => { console.error(e); process.exit(1); });

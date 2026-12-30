@@ -1,4 +1,4 @@
-// Die zwei Orte über der Welt: Orbitalaufzug und Mondstation. Night City bleibt als heller Fleck auf der Nachtseite zu sehen.
+// Die zwei Orte über der Welt: Orbitalaufzug und Mondstation. Die Neonstadt bleibt als heller Fleck auf der Nachtseite zu sehen.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { Near, ball, at, L, S, PK, CY, AM, VI, TQ } from './street.js';
@@ -14,7 +14,7 @@ const SKY = `varying vec3 vN; uniform float uT; ${N3}
 vec3 stars(vec3 d,float s,float k){ vec3 p=d*s,i=floor(p),f=fract(p)-.5; float h=h3(i); vec3 o=(vec3(h3(i+3.),h3(i+7.),h3(i+11.))-.5)*.7; return mix(vec3(.62,.74,1.),vec3(1.,.82,.78),h3(i+5.))*step(k,h)*smoothstep(.13,.0,length(f-o))*(.65+.35*sin(uT*(.6+h*2.)+h*90.)); }
 void main(){ vec3 d=normalize(vN),c=vec3(.0035,.0035,.011); float b=exp(-pow(dot(d,normalize(vec3(.25,.80,-.42)))*3.1,2.)),n=fbm(d*3.4+2.),m=fbm(d*8.+n*2.); c+=b*(vec3(.075,.060,.15)*n+vec3(.17,.035,.12)*m*m*n*1.6)*smoothstep(.2,.8,n+.12); c+=vec3(.01,.06,.085)*smoothstep(.52,.85,fbm(d*2.1+9.)); c*=1.-.6*b*smoothstep(.45,.7,fbm(d*6.+31.));
   c+=stars(d,46.,.955)*1.6+stars(d,110.,.965)*.75+stars(d,210.,.95-b*.10)*.32; gl_FragColor=vec4(c,1.); }`;
-// Erde bei Nacht: Küsten, Wolken, Städte als Lichternetz, Polarlicht. uCty zeigt auf Night City.
+// Erde bei Nacht: Küsten, Wolken, Städte als Lichternetz, Polarlicht. uCty zeigt auf die Neonstadt.
 const EARTH = `varying vec3 vN,vW; uniform float uT,uK,uFlash; uniform vec3 uCty,uSn; ${N3}
 void main(){ vec3 n=normalize(vN),v=normalize(cameraPosition-vW),q=n*uK; float mu=max(0.,dot(n,v)); float px=length(fwidth(q));
   float co=fbm(q*1.15+3.),la=smoothstep(.50,.53,co),cl=smoothstep(.50,.78,fbm(q*2.4+vec3(uT*.004,0.,co))+.10*n3(q*9.));

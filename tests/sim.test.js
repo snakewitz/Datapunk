@@ -1,3 +1,4 @@
+import { Headlines } from '../src/headlines.js';
 import { boardPage } from '../src/cityview.js';
 import { HOMES } from '../src/places.js'; import { LEGS } from '../src/legends.js'; import { MEGA } from '../src/mega.js'; import { FINDS, FINDN, findsAt, PLK } from '../src/finds.js'; import { EVENTS, DAYS, GUEST, GUESTN, PARADE } from '../src/citylife.js'; import { ROOMS } from '../src/data.js';
 import { QUESTS } from '../src/quests.js';
@@ -5,6 +6,7 @@ import test from 'node:test'; import assert from 'node:assert/strict';
 import { Game, newState, isServer, pointOn, PORT, PORTY } from '../src/sim.js';
 import { ITEMS, LEVEL_XP } from '../src/data.js'; import { DIST, CARDS, distCount } from '../src/network.js'; import { netPage, cardPick } from '../src/citymap.js'; import { SCENES, LAB, DO } from '../src/lab.js'
 
+Game.prototype.clock = () => new Date(2026, 5, 1, 12); // Tests sollen an Silvester nicht anders laufen
 for (const E of Object.values(SCENES)) { const f = E[2]; let c; E[2] = () => JSON.parse(c ??= JSON.stringify(f())); } // Szenen nur einmal bauen, jeder Test bekommt eine Kopie
 const fresh = (credits = 1e6, level = 12) => { const s = newState(); s.mess = []; s.inv = {}; s.quest = 99; s.credits = credits; s.level = level; return new Game(s); };
 // Verlegt ein Kabel über Zwischenpunkte wie der Spieler
@@ -354,4 +356,15 @@ test('Jeder Ort hat einen eigenen Vorteil, der nur dort gilt', () => {
 });
 test('Großer Knopf: der dritte Druck zahlt, danach ist erst einmal Pause', () => {
   const g = fresh(); assert.equal(g.toyHit(false), 0); assert.ok(g.toyHit(true) > 0); assert.equal(g.toyHit(true), 0); g.s.stats.time += 151; assert.ok(g.toyHit(true) > 0); assert.equal(g.s.stats.toys, 4); assert.equal(g.exState('toy'), 'new');
+});
+test('Laufband: eigene Taten kommen zuerst, sonst wechseln sich Eigenes und Stadtklatsch ab', () => {
+  const g = new Game(SCENES.ende[2]()), h = new Headlines(g); g.s.firm = 'Testwerk'; g.emit('distup', { k: 'nudel', l: 2, v: 1 }); assert.match(h.line(), /Nudelgasse.*Testwerk/); const L = Array.from({ length: 8 }, () => h.line()); assert.ok(L.every(q => q && !/undefined|NaN|null/.test(q)), L.join()); assert.ok(L.some(q => q.includes('Testwerk')) && L.some(q => !q.includes('Testwerk')));
+  for (let i = 0; i < 9; i++) g.emit('dist', { k: 'wohn' }); assert.equal(h.L.length, 1); assert.doesNotThrow(() => new Headlines(new Game()).line());
+});
+test('Silvester: um Mitternacht startet der Countdown, die Null fällt auf zwölf, Geschenk gibt es einmal', () => {
+  const g = new Game(SCENES.mittel[2]()); let now = new Date(2026, 11, 31, 23, 59, 30).getTime(); g.clock = () => new Date(now); g.s.showT = 500; const k = g.s.cores ?? 0; assert.equal(g.yearGift() > 0, true); g.s.ny = 0; void k;
+  let at = 0; for (let i = 0; i < 400 && !at; i++) { now += 100; g.cityTick(.1); if (g.showOn === 'neujahr') at = now; } assert.ok(at); const left = (new Date(2027, 0, 1) - at) / 1000; assert.ok(left <= 14.7 && left > 13, String(left));
+  now = new Date(2027, 0, 1, 0, 0, 1).getTime(); const c = g.s.inv.crate || 0; assert.equal(g.yearGift(), 10); assert.equal(g.yearGift(), 0); assert.equal(g.s.inv.crate, c + 1); assert.equal(g.s.ny, 2027);
+  const h = new Game(SCENES.mittel[2]()); h.clock = () => new Date(2027, 0, 3, 15); h.s.showT = 500; h.s.stats.cleaned = 60; for (let i = 0; i < 600 && !h.showOn; i++) h.cityTick(.1); assert.equal(h.showOn, 'neujahr', 'im Januar nachgeholt');
+  const o = new Game(SCENES.mittel[2]()); o.clock = () => new Date(2026, 11, 30, 10); assert.equal(o.yearGift(), 0, 'im Testmenü gibt es kein Geschenk vorab'); assert.equal(o.s.ny, undefined);
 });
