@@ -9,6 +9,8 @@ const { chromium } = require('playwright'), assert = require('assert');
   assert.ok(c[0] - a[0] < 25 && c[1] - a[1] < 14, 'Umbau: ' + a + ' zu ' + c);
   // ein Teil hundertmal ein- und ausbauen baut jedes Mal das Rack neu
   await st(() => { const g = datapunk.game, r = g.s.ents.find(e => e.kind === 'rack'); for (let i = 0; i < 100; i++) datapunk.world.syncEnt(r); }); const d = await leer(); assert.ok(d[0] - c[0] < 15, 'Rack: ' + c + ' zu ' + d);
+  // Lichtstreif läuft, während das Rack neu gebaut wird
+  await st(() => { const g = datapunk.game, w = datapunk.world, r = g.s.ents.find(e => e.kind === 'rack'); w.sweep(r.id, '#fff'); w.oldT = 9; w.syncEnt(r); }); await leer(); await wait(() => !datapunk.world.sweeps.length);
   await wait(() => { const r = datapunk.world.ents.get(datapunk.game.s.ents.find(e => e.kind === 'rack').id); return r.g.parent && r.g.children.length; });
   assert.deepEqual(errs, []); console.log('Speicher ok', a, c, d); await b.close();
 })().catch(e => { console.error(e); process.exit(1); });
