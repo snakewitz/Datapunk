@@ -29,7 +29,7 @@ Dann `http://localhost:8080` öffnen.
 | `src/wallart.js` | Graffiti, Plakate, Rolltor, Warnschilder und die Schriften dafür |
 | `src/street.js` | Nachbarschaft vor dem Fenster: Häuser mit Zimmern, Neonschilder, Nudelbar, nasse Gasse |
 | `src/life.js` | Schwebebahn, Hologramm-Wal, Blitze |
-| `src/toon.js` | Comicmomente im Raum: Wortblasen und Figuren am Objekt, `ACTS` legt Wörter und Effekte je Handgriff fest |
+| `src/toon.js` | Comicmomente im Raum: gerechnete Puffwolken mit Wort und Figuren am Objekt. `ACTS` legt Wörter und Effekte je Handgriff fest, `PUFF` die Animationen fürs Aufgehen und Verpuffen |
 | `src/sortgame.js` | Sortiertisch: Fresser, Cyberhand, Kiste, Sicht von oben |
 | `src/board.js` | Reiter der Kommandozentrale: alle Aufträge, Kopfgelder, Mieter, Datenmine, Endgegner |
 | `src/fixgame.js`, `src/puzzle.js` | Minispiele für Störungen: Kurzschluss, Überlastung, Hitze, Virus |
