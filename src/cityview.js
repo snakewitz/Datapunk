@@ -1,14 +1,12 @@
 // Seiten fürs Fenster: Werbetafel im Ausbau, Fernglasfunde unter Entdecken
 import { FINDS, FINDN, findsAt, PLK } from './finds.js';
-import { findPic } from './findart.js';
 import { BOARD } from './citylife.js';
 import { ROOMS } from './data.js';
 import { ART, MOTIFS } from './graffiti.js';
-const pics = {}, pic = (k, open) => pics[k + open] ||= findPic(k, open);
 export const LINES = ['Dein Rechenzentrum nebenan', 'Wir schlafen nie', 'So schnell wie dein Puls', 'Mit noch mehr Neon'];
-export function findsPage(g) {
+export function findsPage(g, pic) {
   const here = PLK[g.s.room], n = g.foundN(), own = Math.max(g.s.home?.own || 0, g.s.room), L = PLK.map((_, i) => i).sort((a, b) => (b === g.s.room) - (a === g.s.room) || a - b);
-  return `<div class="fdh"><b>${n}</b><div><strong>von ${FINDN} Gestalten der Stadt gefunden</strong><div class="bar2"><u style="width:${n / FINDN * 100}%"></u></div></div><p>Klick am Fenster auf das Fernglas und halte genau auf eine Gestalt. An jedem Ort leben fünf, die fünfte zeigt sich selten.</p></div><div class="fds">` + L.map(i => { const p = PLK[i], F = findsAt(p), c = g.foundN(p), o = i <= own; return `<section class="${p === here ? 'here' : ''} ${o ? '' : 'far'}" style="--c:${ROOMS[i].col}"><h3>${o ? ROOMS[i].name : 'Noch nicht bezogen'}<em>${c} von 5</em></h3><div>${F.map(k => { const ok = g.found(k), f = FINDS[k]; return `<figure class="${ok ? 'ok' : ''} ${f.rare ? 'rare' : ''}">${o ? `<img src="${pic(k, ok)}" alt="">` : '<i>?</i>'}<figcaption>${ok ? f.n : o ? f.rare ? 'Selten' : 'Noch versteckt' : ''}</figcaption></figure>`; }).join('')}</div></section>`; }).join('') + '</div>';
+  return `<div class="fdh"><b>${n}</b><div><strong>von ${FINDN} Besonderheiten der Stadt gefunden</strong><div class="bar2"><u style="width:${n / FINDN * 100}%"></u></div></div><p>Klick am Fenster auf das Fernglas und halte genau auf etwas Auffälliges. An jedem Ort gibt es fünf Besonderheiten, die fünfte zeigt sich selten.</p></div><div class="fds">` + L.map(i => { const p = PLK[i], F = findsAt(p), c = g.foundN(p), o = i <= own; return `<section class="${p === here ? 'here' : ''} ${o ? '' : 'far'}" style="--c:${ROOMS[i].col}"><h3>${o ? ROOMS[i].name : 'Noch nicht bezogen'}<em>${c} von 5</em></h3><div>${F.map(k => { const ok = g.found(k), f = FINDS[k]; return `<figure class="${ok ? 'ok' : ''} ${f.rare ? 'rare' : ''}">${o ? `<img src="${pic(k, ok)}" alt="">` : '<i>?</i>'}<figcaption>${ok ? f.n : o ? f.rare ? 'Selten' : 'Noch versteckt' : ''}</figcaption></figure>`; }).join('')}</div></section>`; }).join('') + '</div>';
 }
 export function boardPage(g, cr) {
   const s = g.s, b = s.board; if (s.level < 4) return ''; const c = g.boardCost();

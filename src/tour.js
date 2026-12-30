@@ -5,7 +5,7 @@ import { MATES } from './mates.js';
 import { viewPic } from './placemap.js';
 const LEN = 11.5, ease = k => k * k * (3 - 2 * k), mix = (a, b, k) => a + (b - a) * k;
 // Je Ort: Ereignis, wie weit es schon läuft, Tageszeit
-const STOP = [['feuer', 3, 'nacht'], ['laternen', 13, 'nacht'], ['parade', 2.4, 'nacht'], ['gast', 0, 'nacht'], ['jagd', 0, 'morgen'], ['drohnen', 6, 'tief'], ['gast', 0, 'nacht'], ['laternen', 13, 'abend'], ['parade', 2.4, 'abend'], ['gast', 0, 'nacht'], ['feuer', 4, 'nacht']];
+const STOP = [['feuer', 3, 'nacht'], ['laternen', 13, 'nacht'], ['parade', 2.4, 'nacht'], ['parade', 2.4, 'nacht'], ['jagd', 0, 'morgen'], ['drohnen', 6, 'tief'], ['feuer', 3, 'nacht'], ['laternen', 13, 'abend'], ['parade', 2.4, 'abend'], ['drohnen', 6, 'nacht'], ['feuer', 4, 'nacht']];
 export class Tour {
   // h: game, world, shows, out, mate, pl, sound(name, n), begin(), end(restore)
   constructor(h) { this.h = h; this.on = false; this.i = -1; this.t = 0; }

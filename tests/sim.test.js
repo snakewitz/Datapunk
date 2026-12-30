@@ -1,6 +1,6 @@
 import { Headlines } from '../src/headlines.js';
 import { boardPage } from '../src/cityview.js';
-import { HOMES } from '../src/places.js'; import { LEGS } from '../src/legends.js'; import { MEGA } from '../src/mega.js'; import { FINDS, FINDN, findsAt, PLK } from '../src/finds.js'; import { EVENTS, DAYS, GUEST, GUESTN, PARADE } from '../src/citylife.js'; import { ROOMS } from '../src/data.js';
+import { HOMES } from '../src/places.js'; import { LEGS } from '../src/legends.js'; import { MEGA } from '../src/mega.js'; import { FINDS, FINDN, findsAt, PLK } from '../src/finds.js'; import { EVENTS, DAYS, PARADE } from '../src/citylife.js'; import { ROOMS } from '../src/data.js';
 import { QUESTS } from '../src/quests.js';
 import test from 'node:test'; import assert from 'node:assert/strict';
 import { Game, newState, isServer, pointOn, PORT, PORTY } from '../src/sim.js';
@@ -340,8 +340,8 @@ test('Stadtereignisse: kommen von selbst, nie doppelt, beim Stromausfall hilft n
   if (g.showOn) g.showEnd(g.showOn); assert.equal(g.helpOut(), null); assert.ok(g.callShow('dunkel')); assert.equal(g.callShow('feuer'), false); g.wattCap = g.watt = 500; assert.ok(g.helpOut().need > 0); g.wattCap = 1000; const c = g.s.credits; assert.ok(g.helpOut().v > 0); assert.ok(g.s.credits > c); assert.equal(g.outage, false); assert.equal(g.s.stats.lights, 1); for (const k in EVENTS) assert.ok(DO['sh_' + k], 'im Testmenü: ' + k); for (const k in DAYS) assert.ok(DO['dy_' + k]);
 });
 test('Werbetafel: einmal mieten, danach frei gestalten, bringt dauerhaft Erlös', () => { const g = fresh(0, 3); assert.equal(g.buyBoard(), false); assert.equal(boardPage(g, x => x), ''); g.s.level = 5; assert.ok(boardPage(g, x => x).includes('Tafel mieten')); g.s.credits = g.boardCost(); const m = g.mult; assert.ok(g.buyBoard()); assert.equal(g.buyBoard(), false); assert.ok(g.mult > m * 1.04); for (let i = 0; i < 5; i++) { assert.ok(g.setBoard(i)); assert.ok(boardPage(g, x => x).includes('Deine Werbetafel')); } });
-test('Großer Gast: achtmal kitzeln bringt Kiste, Kerne und Fans; Feuerwerk zur Feier', () => {
-  const g = fresh(0, 12), n = GUESTN; g.s.inv = {}; let r; for (let i = 1; i <= n; i++) { r = g.guestHit(i); assert.ok(r.v > 0); assert.equal(r.all, i === n); } assert.equal(g.s.inv.crate, 1); assert.equal(g.s.stats.guests, 1); assert.equal(GUEST.length, ROOMS.length); assert.equal(PARADE.length, ROOMS.length); g.party = 1; if (g.showOn) g.showEnd(g.showOn); g.cityTick(2); assert.equal(g.showOn, 'feuer');
+test('Parade an jedem Ort, Feuerwerk zur Feier', () => {
+  const g = fresh(0, 12); assert.ok(!('gast' in EVENTS)); assert.equal(PARADE.length, ROOMS.length); g.party = 1; if (g.showOn) g.showEnd(g.showOn); g.cityTick(2); assert.equal(g.showOn, 'feuer');
 });
 test('Endspiel: Mondszene läuft komplett, Stufe 11 überall, Quest dafür ist erfüllt', () => {
   const g = new Game(SCENES.ende[2]()); for (let i = 0; i < 20; i++) g.update(.5); const S = [...g.dev.values()].filter(x => x.d.parts); assert.equal(S.length, 60); assert.ok(S.every(x => x.d.on)); assert.ok(g.wattCap > g.watt); assert.ok(g.income > 1e7); const q = QUESTS.find(q => q.id === 'gott').p(g); assert.deepEqual(q, [3, 3]);

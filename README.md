@@ -25,7 +25,7 @@ Dann `http://localhost:8080` öffnen.
 | `src/places.js`, `src/placemap.js` | Umziehen, drei Ziele je Ort, Karte und Umzugsszene |
 | `src/mega.js`, `src/skyshow.js` | Megaprojekte: Regeln und wie sie über der Stadt aussehen |
 | `src/legends.js`, `src/legendview.js` | Neunzehn legendäre Einzelstücke mit Vorteil und Modell |
-| `src/outside.js`, `src/bino.js`, `src/finds.js`, `src/findart.js` | Fensterbrett, Nachbarn, Werbetafel, Nudeldrohne, Fernglas und die 55 Gestalten der Stadt |
+| `src/outside.js`, `src/bino.js`, `src/finds.js`, `src/citymodels.js` | Fensterbrett, Werbetafel, Nudeldrohne, Fernglas, die 55 Besonderheiten der Stadt und alle 3D-Modelle dafür |
 | `src/citylife.js`, `src/shows.js`, `src/cityview.js` | Stadtereignisse und Tageszeiten: Regeln, Bühne, Menüseiten. Test: `tests/e2e/window.cjs` |
 | `src/toy.js` | Der große Knopf: in jedem Ort eine eigene Comic-Überraschung |
 | `src/trophy.js` | Raumschmuck für geschaffte Ortsziele: Banner, Bodenemblem, goldener Schriftzug |

@@ -30,6 +30,8 @@ import { signTex, coinTex } from './sign.js';
 import { makeHand, curl } from './sortgame.js';
 import { Toon } from './toon.js';
 import { LOOK as DEVC, STEEL, DARK, RUB, BLACK, Kit, KITS, kitMat, SOCK, PART, LAY, bev, cableGeo, bridgeKit, rankPlate, jacket, device, rackGeo, trayGeo, setHeight, gullyGeo, gullyGlass, benchGeo, junk, crystal, genKit, chillerKit, skin, proj, trunkGeo, holdKit } from './gear.js';
+import { FINDS } from './finds.js';
+import { cityModel, cityMat } from './citymodels.js';
 import { info, isServer, baseId, centerOf, DIRS, PANEL } from './sim.js';
 import { gasMat, signGeo, haloTex, strips } from './neon.js';
 import { commandGeo, SCREENS } from './command.js';
@@ -84,7 +86,7 @@ export class World {
     this.cubeRT?.dispose(); const rt = this.cubeRT = new THREE.WebGLCubeRenderTarget(256, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter }), c = new THREE.CubeCamera(.1, 650, rt), t = new THREE.Scene(); c.position.set(-.7, 1.7, 3.6); this.city.update(20); t.add(this.city.g); this.city.rain.visible = false; c.update(this.r, t); this.city.rain.visible = !this.city.dry; this.scene.add(this.city.g); this.city.u.uC.value = rt.texture;
   }
   makeShared() {
-    [this.kitOff, this.kitOn] = KITS(this.time); this.rackGeos = {}; this.trayGeo = trayGeo(); this.gullyGeo = gullyGeo(); this.gullyG = gullyGlass(); this.gullyM = std({ color: '#9fdcf0', transparent: true, opacity: .16, roughness: .08, metalness: .1, depthWrite: false });
+    [this.kitOff, this.kitOn] = KITS(this.time); this.kitCity = cityMat(this.time); this.rackGeos = {}; this.trayGeo = trayGeo(); this.gullyGeo = gullyGeo(); this.gullyG = gullyGlass(); this.gullyM = std({ color: '#9fdcf0', transparent: true, opacity: .16, roughness: .08, metalness: .1, depthWrite: false });
     this.stripGeo = mergeGeometries([box(.012, 2.05, .012, -.592, 1.13, .3), box(.012, 2.05, .012, .592, 1.13, .3)]);
   }
   signOf(r, t) { // Schild und Münze des Mieters
@@ -306,10 +308,15 @@ export class World {
   }
   // Produktfoto fürs Tablet, auf Wunsch gedreht: das Gerät unter der Maus dreht sich live
   thumb(k) { if (!this.thumbs[k]) { const c = document.createElement('canvas'); c.width = 300; c.height = 220; c.getContext('2d').putImageData(this.photo(k, 0), 0, 0); this.thumbs[k] = c.toDataURL(); } return this.thumbs[k]; }
+  // Fund fürs Menü: das echte Modell, unentdeckt nur als Umriss
+  findPic(k, open) {
+    const id = k + (open ? '' : '?'); if (this.thumbs[id]) return this.thumbs[id]; const I = this.photo(k, 0), D = I.data; this.studioS.delete(k); let a = 300, b = 0, c = 220, d = 0; for (let y = 0; y < 220; y++) for (let x = 0; x < 300; x++) if (D[(y * 300 + x) * 4 + 3] > 40) { a = Math.min(a, x); b = Math.max(b, x); c = Math.min(c, y); d = Math.max(d, y); }
+    const f = document.createElement('canvas'), p = document.createElement('canvas'), s = Math.max(b - a, d - c, 40) + 8, x = p.getContext('2d'); f.width = 300; f.height = 220; f.getContext('2d').putImageData(I, 0, 0); p.width = p.height = 200; x.imageSmoothingQuality = 'high'; x.drawImage(f, (a + b - s) / 2, (c + d - s) / 2, s, s, 0, 0, 200, 200); if (!open) { x.globalCompositeOperation = 'source-in'; x.fillStyle = '#3f3770'; x.fillRect(0, 0, 200, 200); } return this.thumbs[id] = p.toDataURL();
+  }
   photo(k, yaw) {
     const W = 300, H = 220, P = this.studioS ||= new Map(); let q = P.get(k); const lk = k.startsWith('look_') ? k.split('_') : null;
     if (!q) { const it = info(k) || {}, sc = new THREE.Scene(), cam = new THREE.PerspectiveCamera(28, W / H, .01, 20); sc.environment = this.studio; sc.environmentIntensity = 1.6;
-    let o; if (lk) o = this.lookModel(lk[1], lk[2]); else if (k === 'rack' || it.kind === 'rack' || k === 'tray' || k === 'gully' || it.kind === 'chiller' || it.kind === 'deko' || it.kind === 'gen') { o = this.entGroup({ id: -1, kind: it.kind || k, item: k, cx: 0, cz: 0, rot: 0, devs: [] }).g; o.position.set(0, 0, 0); o.traverse(m => { if (m.userData.ao) m.visible = false; }); if (k === 'tray' || k === 'gully') o.rotation.x = .7; } else o = this.itemMesh(k);
+    let o; if (lk) o = this.lookModel(lk[1], lk[2]); else if (FINDS[k]) { o = cityModel(FINDS[k].type, FINDS[k].c, FINDS[k].d, this.kitCity); o.rotation.y = .35; } else if (k === 'rack' || it.kind === 'rack' || k === 'tray' || k === 'gully' || it.kind === 'chiller' || it.kind === 'deko' || it.kind === 'gen') { o = this.entGroup({ id: -1, kind: it.kind || k, item: k, cx: 0, cz: 0, rot: 0, devs: [] }).g; o.position.set(0, 0, 0); o.traverse(m => { if (m.userData.ao) m.visible = false; }); if (k === 'tray' || k === 'gully') o.rotation.x = .7; } else o = this.itemMesh(k);
     const hold = new THREE.Group(); hold.add(o); sc.add(hold); const flat = it.part; if (flat) { o.rotation.x = .75; o.rotation.y = k.startsWith('cpu') ? .6 : 1.15; } const bb = new THREE.Box3().setFromObject(o), c = lk?.[1] === 'hand' ? V(0, -.13, .02) : bb.getCenter(V()), r = lk?.[1] === 'hand' ? .225 : bb.getSize(V()).length() / 2; const L = (col, i, x, y, z) => { const l = new THREE.DirectionalLight(col, i); l.position.set(x, y, z); sc.add(l); }; L('#fff', 3.2, 1.5, 2.5, 3); L('#ff2f6d', 5, -3, .5, -1); L('#12dfff', 4, 3, .3, -1.5); sc.add(new THREE.HemisphereLight('#dfe6ff', '#554', 1.4));
       hold.position.copy(c).negate(); const piv = new THREE.Group(); piv.add(hold); sc.add(piv); const dir = it.u ? V(.55, .35, 1) : V(.6, .3, 1), d = r / Math.sin(14 * Math.PI / 180) * (it.u ? .74 : lk?.[1] === 'cable' ? .6 : it.kind || k === 'rack' ? .93 : .9); if (lk?.[1] === 'rack') sc.environmentIntensity = 3.4; cam.position.copy(dir.normalize()).multiplyScalar(d); cam.lookAt(0, 0, 0); P.set(k, q = { sc, cam, piv }); }
     q.piv.rotation.y = yaw; const rt = this.shotT ||= new THREE.WebGLRenderTarget(W, H, { samples: 4 }), R = this.r, old = R.getClearColor(new THREE.Color()), oa = R.getClearAlpha(), au = R.shadowMap.enabled; R.setRenderTarget(rt); R.setClearColor(0, 0); R.clear(); R.render(q.sc, q.cam); const px = this.shotP ||= new Uint8Array(W * H * 4); R.readRenderTargetPixels(rt, 0, 0, W, H, px); R.setRenderTarget(null); R.setClearColor(old, oa); R.shadowMap.enabled = au;
