@@ -20,7 +20,7 @@ export class Tour {
   async go(i) {
     if (!this.on || this.busy) return; const n = this.n = (this.n || 0) + 1; this.busy = true; this.ready = false; this.i = i; this.show(i); this.h.sound('whoosh'); await new Promise(r => setTimeout(r, 520)); if (!this.on || n !== this.n) return;
     const { game: g, world: w, shows, out, mate, pl } = this.h, [ev, skip, day] = STOP[i], R = ROOMS[i]; shows.stop(true); g.showOn = null;
-    const s = g.s = JSON.parse(this.base[i ? 1 : 0]); Object.assign(s, { room: i, firm: this.firm, mess: [], level: 30, nextEvent: 1e9, showT: 1e9, ghostT: 1e9, courT: 1e9, stormT: 1e9, mate: { [i]: 5 } }); Object.assign(s.light, { a: R.pal[0], b: R.pal[1] }); g.rebuild(); w.buildRoom(); w.syncAll(); w.syncMess(); out.build(); w.applyLight(); w.city.day(day, 1);
+    const s = g.s = JSON.parse(this.base[i ? 1 : 0]); Object.assign(s, { room: i, firm: this.firm, mess: [], level: 30, nextEvent: 1e9, showT: 1e9, ghostT: 1e9, courT: 1e9, stormT: 1e9, mate: { [i]: 5 } }); Object.assign(s.light, { a: R.pal[0], b: R.pal[1] }); g.rebuild(); w.syncAll(); w.syncMess(); out.build(); w.applyLight(); w.city.day(day, 1);
     this.W = R.w * .6; this.D = R.d * .6; this.t = 0; this.cam(0); mate.build(); shows.start(ev); if (skip) shows.t = skip; await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(r, 260)))); if (!this.on || n !== this.n) return; pl.yaw = 1.2; this.t = 0; this.ready = true; this.busy = false; this.met = false; this.el.classList.remove('dark'); this.h.sound('skill', i % 5);
   }
   // Zwei Einstellungen: langsam aufs Fenster zu, dann ein Schwenk durch den Raum
