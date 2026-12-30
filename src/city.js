@@ -16,9 +16,52 @@ vec3 haze(vec3 c,vec3 w){ float d=distance(w.xz,cameraPosition.xz),low=exp(-max(
 const FACADE_V = `attribute vec4 aS; varying vec3 vW,vL,vN; flat varying vec3 vZ; flat varying vec4 vS;
 void main(){ vec3 z=vec3(length(instanceMatrix[0].xyz),length(instanceMatrix[1].xyz),length(instanceMatrix[2].xyz)); vL=position*z; vZ=z; vN=normal; vS=aS; vec4 w=instanceMatrix*vec4(position,1.); vL.y=w.y-(${GY.toFixed(1)});
 vW=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }`;
-const FACADE_F = `varying vec3 vW,vL,vN; flat varying vec3 vZ; flat varying vec4 vS;
+// Nahe Fassaden: jedes Fenster ist ein echtes Zimmer, unten sind Läden, die Wand fängt das Licht der Schilder. Aus der Ferne reicht das einfache Muster.
+export const DL = 14; export const NAH = `
+uniform vec4 uDp[${DL}]; uniform vec3 uDc[${DL}];
+vec3 dlicht(vec3 w,vec3 n){ vec3 s=vec3(0.); for(int i=0;i<${DL};i++){ vec3 d=uDp[i].xyz-w; float q=dot(d,d)/(uDp[i].w*uDp[i].w); if(q<6.) s+=uDc[i]*(max(0.,dot(n,normalize(d)))*.8+.2)*exp(-q*1.3)/(1.+q*2.); } return s/(1.+.5*max(s.r,max(s.g,s.b))); }
+vec3 raum(vec2 o,vec2 cs,vec3 d,vec3 L,float k,float k2,float D){ // o: Punkt auf der Scheibe, cs: Raummaß, d: Blick, d.z zeigt hinein
+  vec3 t=vec3(((d.x>0.?cs.x:0.)-o.x)/d.x,((d.y>0.?cs.y:0.)-o.y)/d.y,D/d.z); float m=min(t.x,min(t.y,t.z)); vec3 h=vec3(o,0.)+d*m; float q=distance(h,vec3(cs.x*.5,cs.y,D*.45)); vec3 c=L*(.10+.95/(1.+q*q*.55));
+  if(m==t.z){ vec2 b=h.xy/cs; c*=.55+.6*h1(floor(b*vec2(4.,5.))+k*31.); if(abs(b.x-.5)<.2&&abs(b.y-.6)<.16) c=mix(c,vec3(.9,.35,.7)*k2+vec3(.05,.3,.5)*(1.-k2),.6); } else if(m==t.y) c*=d.y>0.?1.25:.35;
+  vec2 s=o+d.xy*(D*.35/d.z); float mb=step(s.y,cs.y*(.18+.24*h1(vec2(floor(s.x*3.+k*20.),k*9.)))); return c*(1.-.85*mb); }
+`;
+const NAH_M = `
+  float dst=distance(vW,cameraPosition),nah=uDn*(1.-smoothstep(80.,165.,dst));
+  if(nah>.01){ vec3 V=normalize(vW-cameraPosition),n=vN; float gr=vn(p*.9+s*7.); vec3 lam=dlicht(vW,n),amb=vec3(.030,.026,.066)+glow*.20*exp(-vL.y*.05)+(uHz+uHh)*.8+vec3(.3,.35,.7)*uFlash*.3; vec3 cn;
+    if(abs(vN.y)<.5){
+#ifdef CYL
+      vec3 T=vec3(-n.z,0.,n.x);
+#else
+      vec3 T=abs(n.x)>.5?vec3(0.,0.,1.):vec3(1.,0.,0.);
+#endif
+      vec3 d=vec3(dot(V,T),V.y,max(.03,-dot(V,n))); float ed=hs.x-abs(p.x); vec3 alb=mix(mix(vec3(.24,.21,.33),vec3(.17,.23,.32),fract(s*5.1)),vec3(.34,.20,.22),step(.86,fract(s*11.3))); alb*=(.60+.5*gr)*(.72+.35*vn(vec2(p.x*4.,p.y*.3)+s));
+      vec2 cs=vec2(cz.x*2.,cz.y),u=vec2(qz.x*.5,qz.y),ii=floor(u),g=fract(u)*cs; float br=h1(vec2(ii.x,s*17.)); vec4 r4=vec4(.08+.10*step(.6,br),.15,.92-.10*step(.6,br),.86); float lad=0.; if(st>2.5&&st<3.5) r4.xz=vec2(.02,.98); if(vL.y<4.8){ lad=1.; cs=vec2(5.4+fract(s*9.7)*2.,4.8); ii=vec2(floor(p.x/cs.x),-7.); g=vec2(fract(p.x/cs.x)*cs.x,vL.y); r4=vec4(.05,.03,.95,.70); }
+      vec2 a=r4.xy*cs,b=r4.zw*cs; vec2 w2=max(a-g,g-b); float e=max(w2.x,w2.y); if(ed<.45) e=max(e,.45-ed); float aa=max(fwz.x*cs.x,.004); float k1=h1(ii*1.7+s*31.),k2=h1(ii+s*9.),an; vec3 L;
+      if(lad>.5){ an=step(.16,h1(ii+s*3.)); L=mix(pal(k1),vec3(1.,.74,.48),.35)*1.15; } else { float rr=h1(ii+s*57.); an=step(rr,min(.78,raz*1.25+.16)); L=pal(mix(k1,fract(s*3.7),.45))*(.34+1.2*pow(k2,2.2)); }
+      alb*=1.-.45*smoothstep(.05,.015,abs(g.y-.03))-.30*smoothstep(.035,.01,min(g.x,cs.x-g.x)); cn=alb*(amb*1.6+lam*1.25)+alb*L*an*exp(-max(0.,e)*2.6)*.55;
+      if(lad>.5&&g.y>b.y+.12&&g.y<4.55&&ed>.45){ float z=smoothstep(.10,.0,abs(abs(g.y-3.98)-.42)); cn+=pal(h1(ii+s*71.))*an*(z*1.5+.10+.25*step(.45,vn(vec2(g.x*5.,s*40.+ii.x)))*step(abs(g.y-3.98),.2)); }
+      vec3 fr=alb*(amb+lam)*.55+vec3(.006); cn=mix(cn,fr,smoothstep(.09+aa,.09,e));
+      if(e<aa){ vec2 o=g+d.xy/d.z*.12; vec2 w3=max(a-o,o-b); vec3 rm; if(max(w3.x,w3.y)>0.) rm=alb*(amb+lam)*.5+L*an*.12; else {
+          if(an>.5){ rm=raum(o,cs,d,L,k1,k2,lad>.5?4.6:2.8); if(lad>.5){ vec2 sh=o+d.xy*(3.6/d.z); vec2 q3=sh*vec2(5.5,2.3),q2=floor(q3); float bl=1.-smoothstep(.02,.055,fwz.x*cz.x); vec3 wa=rm*.35+pal(h1(q2+k1*9.))*.34*step(.3,h1(q2+3.))*step(.12,fract(q3.x))*smoothstep(.95,.7,fract(q3.y)); if(sh.y<3.) rm=mix(rm*.72,wa,.8*bl); } else if(k2>.55&&g.y>cs.y*(.35+.4*fract(k1*7.))) rm=mix(rm,L*.42,.35+.55*step(.4,fract(g.y*7.))*(1.-smoothstep(.02,.06,fwz.y))); }
+          else rm=vec3(.004,.005,.014); vec3 rf=reflect(V,n); rm+=hazeCol(vW+rf*70.)*(.20+.8*pow(1.-d.z,4.)); rm+=dlicht(vW+rf*9.,-rf)*.05; float mu=min(abs(g.x-cs.x*.5),lad>.5?abs(g.y-2.6):9.); rm=mix(rm,fr*.5,smoothstep(.035+aa,.025,mu)*(st>2.5&&st<3.5&&lad<.5?0.:1.)); }
+        cn=mix(rm,cn,smoothstep(-aa,aa,e)); }
+      if(st>.5&&st<1.5&&lad<.5){ float l=abs(fract(p.x/7.5)-.5)*7.5; cn+=mix(vec3(.5,.85,1.),glow,.5)*(smoothstep(.16,.05,l)*1.1+exp(-l*3.)*.10)*(.6+.4*step(.3,h1(vec2(floor(p.x/7.5),s)))); }
+      if(st>1.5&&st<2.5) cn+=glow*(2.1*smoothstep(.36,.12,ed)+.25*exp(-ed*1.6));
+    } else { // Dach: Kies, Pfützen, Brüstung mit Lichtkante
+      vec2 h=vL.xz; vec2 ez=vZ.xz*.5-abs(h);
+#ifdef CYL
+      float rd=vZ.x*.5-length(h);
+#else
+      float rd=min(ez.x,ez.y);
+#endif
+      float pf=smoothstep(.42,.62,vn(h*.4+s*9.)); vec3 alb=vec3(.16,.14,.22)*(.6+.5*vn(h*3.))*(1.-.4*smoothstep(.06,.02,min(abs(fract(h.x/3.)-.5),abs(fract(h.y/3.)-.5))*3.)); alb=mix(alb,vec3(.24,.21,.32),smoothstep(.55,.5,rd)); vec3 rf=reflect(V,normalize(vec3((vn(h*2.6+uT*.35)-.5)*.1,1.,(vn(h*2.6-uT*.3+9.)-.5)*.1)));
+      cn=alb*(amb*1.5+lam*1.3)+hazeCol(vW+rf*80.)*pf*(.25+.75*pow(1.-max(0.,-V.y),3.))*.9+step(.35,fract(s*17.))*glow*(1.6*smoothstep(.16,.08,abs(rd-.3))+.16*exp(-rd*1.1)); }
+    c=mix(c,cn,nah); }
+`;
+const FACADE_F = `varying vec3 vW,vL,vN; flat varying vec3 vZ; flat varying vec4 vS; uniform float uDn;
 ${HAZE}
 vec3 pal(float k){ return k<.30?vec3(1.,.52,.20):k<.62?vec3(.25,.66,1.):k<.78?vec3(.75,.88,1.):k<.92?vec3(1.,.16,.58):vec3(.12,1.,.85); }
+${NAH}
 void main(){
   float s=vS.x,st=vS.y; vec2 p,hs;
 #ifdef CYL
@@ -26,22 +69,22 @@ void main(){
 #else
   p=abs(vN.x)>.5?vec2(vL.z,vL.y):vec2(vL.x,vL.y); hs=vec2(abs(vN.x)>.5?vZ.z:vZ.x,0.)*.5;
 #endif
-  float dim=1.;
+  float dim=1.,raz=0.; vec2 cz=vec2(1.),qz=vec2(0.),fwz=vec2(1.);
   vec3 glow=mix(vec3(1.,.10,.45),vec3(.05,.75,1.),vS.w), c=vec3(.0075,.011,.021)*(.7+.6*h1(floor(p*vec2(.35,.09))+s));
   c+=glow*.16*exp(-vL.y*.075)+glow*.010+(uHz*1.6+uHh*max(0.,-vN.x)*.9)*(.5+.5*h1(floor(p*vec2(.35,.09))+s));
   if(abs(vN.y)<.5){
     vec2 cell=vec2(.95+fract(s*7.3)*1.1,st>2.5&&st<3.5?3.2:1.9+fract(s*3.1)*.6),q=p/cell,id=floor(q),f=fract(q),fw=fwidth(p/cell);
     float det=1.-smoothstep(.3,1.05,max(fw.x,fw.y)), row=step(.87,h1(vec2(id.y,s*91.))), blk=h1(floor(id/vec2(5.,4.))+s*13.), ra=vS.z*(.15+1.5*blk*blk)+row*.45, r=h1(id+s*57.);
     vec2 m=smoothstep(vec2(.1,.16)-fw,vec2(.1,.16)+fw,f)*(1.-smoothstep(vec2(.9,.84)-fw,vec2(.9,.84)+fw,f));
-    if(st>2.5&&st<3.5) m.x=1.;
-    ra*=uLit; float win=m.x*m.y, k=h1(id*1.7+s*31.), b=.10+1.7*pow(h1(id+s*9.),4.);
+    if(st>2.5&&st<3.5) m.x=1.; cz=cell; qz=q; fwz=fw;
+    ra*=uLit; raz=ra; float win=m.x*m.y, k=h1(id*1.7+s*31.), b=.10+1.7*pow(h1(id+s*9.),4.);
     float mull=1.-.55*smoothstep(.07,.03,abs(f.x-.5)); // Fensterkreuz und Deckenlicht im Zimmer
     vec3 w=pal(mix(k,fract(s*3.7),.45))*b*(.45+.9*f.y)*mull, lit=w*step(r,ra)+vec3(.006,.012,.026)*(1.+f.y);
     c+=mix(vec3(.42,.56,.80)*ra*.15,lit*win,det);
     if(st>.5&&st<1.5){ float l=abs(fract(p.x/7.5)-.5)*7.5,w2=max(.13,fwidth(p.x)); c+=mix(vec3(.5,.85,1.),glow,.5)*smoothstep(w2*1.6,w2*.4,l)*.9*(.6+.4*step(.3,h1(vec2(floor(p.x/7.5),s)))); }
     if(st>1.5&&st<2.5){ float e=hs.x-abs(p.x),w2=max(.22,fwidth(p.x)*1.2); c+=glow*2.1*smoothstep(w2*1.7,w2*.5,e); }
   } else c+=glow*.01;
-  gl_FragColor=vec4(haze(c*dim,vW),1.);
+${NAH_M}  gl_FragColor=vec4(haze(c*dim,vW),1.);
 }`;
 // Werbung: Motive aus einem Atlas. aR = x, y, Breite, Höhe im Atlas; aP = Seed, Art, Helligkeit, Wiederholung
 const SCREEN_V = `attribute vec4 aR,aP; varying vec2 vU; varying vec4 vR,vP; varying vec3 vW; varying vec2 vZ;
@@ -63,11 +106,14 @@ void main(){ float s=vP.x,k=vP.z; vec2 u=vec2(fract(vU.x*vP.w+(vP.w>1.?uT*.02:0.
   gl_FragColor=vec4(haze(c*k,vW),1.);
 #endif
 }`;
+// Struktur für alles, was nah vor dem Fenster steht: Plattenfugen, Schlieren, Nieten, und Leuchtleisten aus einzelnen Stücken. Ab 75 m bleibt sie aus
+export const FEIN = `float fein(vec3 w,vec3 n,float e){ vec3 a=abs(n); vec2 p=a.y>.6?w.zx:a.x>a.z?w.zy:w.xy; float q=(w.x+w.y+w.z)/2.6,fq=fwidth(q),k=1.-smoothstep(30.,75.,distance(w,cameraPosition)); vec2 g=p/vec2(2.6,1.3); vec2 fw=min(fwidth(g),vec2(.3)); if(k<=0.) return 1.; if(e>1.2) return mix(1.,.86+.2*sin(q*21.)*0.-.62*smoothstep(.030+fq,.012,abs(fract(q)-.5)),k);
+  g.x+=.5*mod(floor(g.y),2.); vec2 f=abs(fract(g)-.5); float h=h1(floor(g)),s=1.-.6*max(smoothstep(.488-fw.x,.5,f.x),smoothstep(.478-fw.y,.5,f.y)); vec2 r=(.5-f)*vec2(2.6,1.3)-.12; s*=1.-.45*smoothstep(.035,.02,length(r))*(1.-smoothstep(.01,.03,fw.x)); return mix(1.,s*(.70+.42*vn(p*1.4+h*5.)+.22*vn(vec2(p.x*7.,p.y*.6)))*(.78+.42*h),k); }`;
 // Einfache Bauteile: Farbe je Ecke, aE > 0 leuchtet selbst
 const PROP_V = `attribute vec3 color; attribute float aE; varying vec3 vC,vW,vN; varying float vE; void main(){ vC=color; vE=aE; vN=normalize(mat3(modelMatrix)*normal); vec4 w=modelMatrix*vec4(position,1.); vW=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }`;
-const PROP_F = `varying vec3 vC,vW,vN; varying float vE; ${HAZE}
+const PROP_F = `varying vec3 vC,vW,vN; varying float vE; ${HAZE}${FEIN}
 void main(){ vec3 n=normalize(vN); if(!gl_FrontFacing) n=-n; vec3 l=vec3(.05,.07,.13)+vec3(.95,.10,.5)*pow(max(0.,dot(n,normalize(vec3(-.7,.05,-.7)))),1.5)*.5+vec3(.05,.6,.9)*max(0.,dot(n,normalize(vec3(-.5,.25,.85))))*.45+vec3(.15,.3,.6)*max(0.,n.y)*.22;
-  vec3 v=normalize(cameraPosition-vW); l+=vec3(.3,.5,1.)*pow(1.-abs(dot(n,v)),4.)*.35; gl_FragColor=vec4(haze(vE>0.?vC*vE:vC*l,vW),1.); }`;
+  vec3 v=normalize(cameraPosition-vW); l+=vec3(.3,.5,1.)*pow(1.-abs(dot(n,v)),4.)*.35; gl_FragColor=vec4(haze((vE>0.?vC*vE:vC*l)*fein(vW,n,vE),vW),1.); }`;
 const GROUND_F = `varying vec3 vW; ${HAZE}
 void main(){ vec2 p=vW.xz; vec2 g=vec2(24.,21.),q=p/g,id=floor(q),f=abs(fract(q)-.5)*g; vec2 e=g*.5-f; float rx=smoothstep(4.2,3.6,e.x),rz=smoothstep(4.2,3.6,e.y),road=max(rx,rz);
   vec3 c=vec3(.010,.013,.022)*(.6+vn(p*.6)); float wet=vn(p*.23)*vn(p*1.1+7.); vec3 sh=mix(vec3(1.,.25,.6),vec3(.1,.8,1.),h1(id)); c+=sh*(1.-road)*.10*smoothstep(3.,7.,min(e.x,e.y)<6.?6.:0.); c+=sh*exp(-abs(min(e.x,e.y)-4.6)*1.1)*(.25+wet);
@@ -162,8 +208,8 @@ const Z3 = [0, 0, 0], DAY = { // Zuschlag auf Himmel oben und unten, Anteil hell
 };
 export class City {
   constructor() {
-    this.g = new THREE.Group(); this.u = { uT: { value: 0 }, uA: { value: atlas() }, uFlash: { value: 0 }, uFog: { value: 0 }, uRain: { value: 1 }, uSnow: { value: 0 }, uPx: { value: 800 }, uWhite: { value: 0 }, uRoom: { value: new THREE.Vector4(0, 3, 0, 0) }, uClear: { value: 0 }, uW: { value: -99 }, uWc: { value: new THREE.Vector3() }, uC: { value: null }, uPl: { value: new THREE.Matrix4() }, uPli: { value: new THREE.Matrix4() }, uCut: { value: new THREE.Vector3() }, uHz: { value: new THREE.Vector3() }, uHh: { value: new THREE.Vector3() }, uHk: { value: 1 }, uLit: { value: 1 }, uSun: { value: new THREE.Vector4(-1, .1, 0, 0) }, uSunC: { value: new THREE.Vector3(1, .5, .3) } }; seed = 7; this.boxes = []; this.cyls = []; this.scr = []; this.add = []; this.ring = []; this.holo = []; this.blink = [];
-    this.layout(); this.umland(); this.build();
+    this.g = new THREE.Group(); this.u = { uT: { value: 0 }, uA: { value: atlas() }, uFlash: { value: 0 }, uFog: { value: 0 }, uRain: { value: 1 }, uSnow: { value: 0 }, uPx: { value: 800 }, uWhite: { value: 0 }, uRoom: { value: new THREE.Vector4(0, 3, 0, 0) }, uClear: { value: 0 }, uW: { value: -99 }, uWc: { value: new THREE.Vector3() }, uC: { value: null }, uPl: { value: new THREE.Matrix4() }, uPli: { value: new THREE.Matrix4() }, uCut: { value: new THREE.Vector3() }, uHz: { value: new THREE.Vector3() }, uHh: { value: new THREE.Vector3() }, uHk: { value: 1 }, uLit: { value: 1 }, uSun: { value: new THREE.Vector4(-1, .1, 0, 0) }, uSunC: { value: new THREE.Vector3(1, .5, .3) }, uDn: { value: 1 }, uDp: { value: Array.from({ length: DL }, () => new THREE.Vector4(0, -999, 0, 1)) }, uDc: { value: Array.from({ length: DL }, () => new THREE.Color(0, 0, 0)) } }; seed = 7; this.boxes = []; this.cyls = []; this.scr = []; this.add = []; this.ring = []; this.holo = []; this.blink = [];
+    this.layout(); this.umland(); this.altstadt(); this.build();
   }
   sm(v, f, o = {}) { return new THREE.ShaderMaterial({ uniforms: this.u, vertexShader: v, fragmentShader: f, ...o }); }
   // Fassadenkörper: Mitte x/z, Unterkante, Maße; Art 0 Fenster, 1 Lichtstreifen, 2 Neonkanten, 3 Fensterbänder
@@ -212,14 +258,30 @@ export class City {
   }
   // Viertel hinter und neben dem eigenen Haus: vom ersten Fenster aus unsichtbar, von den anderen Orten aus der Horizont
   umland() { const s0 = seed; for (let i = 0; i < 230; i++) { const a = R(), z = rr(-330, 330), x = a < .3 ? rr(-34, 36) : rr(44, 330); if (a < .3 && Math.abs(z) < 150) { i--; continue; } const h = rr(16, 48) + 60 * Math.exp(-(((x - 120) / 70) ** 2) - (((z + 60) / 90) ** 2)) * R(); this.tower(x, z, rr(13, 20), rr(12, 18), h, false); } seed = s0; }
+  dark() { for (const l of this.u.uDp.value) l.set(0, -999, 0, 1); for (const c of this.u.uDc.value) c.setRGB(0, 0, 0); } // ohne Schilderlicht
+  // Was vom ersten Fenster aus hinter dem Rücken liegt: die Zeile unter der Garage, das Viertel bis zum Umland und Türme über den Wolken. Nur an den anderen Orten
+  altstadt() {
+    const s0 = seed, n = [this.boxes.length, this.cyls.length]; seed = 4711; const T = (x, z, h, w = rr(12, 17), d = rr(11, 15)) => { const o = { s: R(), st: pick([0, 0, 0, 1, 2, 3]), lit: rr(.2, .5), hue: R() }, k = R(); if (k < .35) { this.bld(x, z, GY, d, h, w, o); this.bld(x, z, GY, d + 3, rr(7, 12), w + 3, { ...o, st: 3, lit: .6 }); } else if (k < .7) { this.bld(x, z, GY, d, h * .62, w, o); this.bld(x, z, GY + h * .62, d * .72, h * .38, w * .74, o); } else if (k < .88) { this.bld(x, z, GY, d * .86, h, w * .84, o); this.bld(x, z, GY + h * .82, d * 1.15, h * .12, w * 1.15, { ...o, st: 3, lit: .5 }); } else this.bld(x, z, GY, d, h, d, { ...o, cyl: 1 }); };
+    for (let z = -34; z < 48; z += rr(13, 17)) T(-rr(11, 14), z, rr(9, 22), rr(10, 13), rr(10, 13)); for (const x of [14, 34]) for (let z = -165; z < 175; z += rr(18, 25)) if (R() > .12) T(x + rr(-3, 3), z, rr(24, 46) + 34 * R() ** 3);
+    this.alt = this.boxes.slice(n[0]).map(q => (q.alt = 1, q)); this.cyls.slice(n[1]).forEach(q => { q.alt = 1; });
+    const m = [this.boxes.length, this.cyls.length]; for (let i = 0; i < 46; i++) { const a = -2.5 + i / 46 * 5, r = rr(70, 330), x = -20 - Math.cos(a) * r, z = 14 + Math.sin(a) * r; if (Math.abs(x + 113) < 24 && z > -40 && z < 90) continue; T(x, z, rr(74, 118) + r * .05, rr(13, 20), rr(12, 18)); } for (const q of [...this.boxes.slice(m[0]), ...this.cyls.slice(m[1])]) q.hoch = 1; seed = s0;
+  }
+  // Je Ort nur zeichnen, was das Fenster sehen kann, das Nächste zuerst: was dahinter liegt, kostet dann fast nichts mehr. M: Raum in Stadt, W und D: Raum, rund: Glasdach mit Blick nach allen Seiten
+  stand(k, M, W, H, D, rund) {
+    const I = M.clone().invert(), p = V(0, 0, 0), e = V(-.3, 1.7, D / 2).applyMatrix4(M), o = new THREE.Object3D(); this.ground2.userData.on = k !== 'garage'; this.eye = e; this.seen = 0;
+    for (const { m, list, put, at, box } of this.sets) { const L = []; for (const q of list) { if (q.alt && k === 'garage' || q.hoch && k !== 'wolken') continue; const rx = box ? q[3] / 2 : 1, ry = q[4] / 2, rz = box ? q[5] / 2 : q[3] / 2; let a = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9, z0 = 1e9, z1 = -1e9; for (const s of [-1, 1]) for (const t of [-1, 1]) { p.set(q[0] + s * rx, q[1] + t * ry, q[2] + rz).applyMatrix4(I); for (let i = 0; i < 2; i++) { a = Math.min(a, p.x); x1 = Math.max(x1, p.x); y0 = Math.min(y0, p.y); y1 = Math.max(y1, p.y); z0 = Math.min(z0, p.z); z1 = Math.max(z1, p.z); p.set(q[0] + s * rx, q[1] + t * ry, q[2] - rz).applyMatrix4(I); } }
+        if (!rund && a > -.4 || box && k !== 'garage' && x1 > -1 && a < W + 1 && y1 > -.5 && y0 < H + 1 && z1 > -1 && z0 < D + 1) continue; L.push([Math.hypot(q[0] - e.x, q[2] - e.z), q]); } L.sort((a, b) => a[0] - b[0]);
+      L.forEach(([, q], i) => { o.position.set(0, 0, 0); o.rotation.set(0, 0, 0); o.scale.set(1, 1, 1); put(o, q); o.updateMatrix(); m.setMatrixAt(i, o.matrix); for (const n in at) m.geometry.attributes[n].set(at[n](q), i * m.geometry.attributes[n].itemSize); }); m.count = L.length; m.instanceMatrix.needsUpdate = true; for (const n in at) m.geometry.attributes[n].needsUpdate = true; if (box) this.seen += L.length; m.userData.L = L.map(q => q[1]); }
+  }
   inst(geo, mat, list, mats, at) { const m = new THREE.InstancedMesh(geo.clone(), mat, list.length), o = new THREE.Object3D(); list.forEach((q, i) => { o.position.set(0, 0, 0); o.rotation.set(0, 0, 0); o.scale.set(1, 1, 1); mats(o, q); o.updateMatrix(); m.setMatrixAt(i, o.matrix); }); for (const k in at) { const a = list.map(at[k]); m.geometry.setAttribute(k, new THREE.InstancedBufferAttribute(new Float32Array(a.flat()), a[0].length)); } m.frustumCulled = false; this.g.add(m); return m; }
   build() {
     const box = new THREE.BoxGeometry(1, 1, 1), cyl = new THREE.CylinderGeometry(.5, .5, 1, 40), tube = new THREE.CylinderGeometry(.5, .5, 1, 40, 1, true), pl = new THREE.PlaneGeometry(1, 1), ADD = { blending: THREE.AdditiveBlending, transparent: true, depthWrite: false }, FV = (m, d) => this.sm(FACADE_V, FACADE_F, { ...m, defines: { ...m.defines, ...d } }), SV = (m, d) => this.sm(SCREEN_V, SCREEN_F, { ...m, defines: { ...m.defines, ...d } });
-    const put = (o, q) => { o.position.set(q[0], q[1], q[2]); o.scale.set(q[3], q[4], q[5]); }, aS = { aS: q => q.slice(6, 10) }; const air = m => { m.userData.air = 1; return m; }; air(this.inst(box, FV({}, {}), this.boxes, put, aS)); air(this.inst(cyl, FV({}, { CYL: 1 }), this.cyls, put, aS));
+    const put = (o, q) => { o.position.set(q[0], q[1], q[2]); o.scale.set(q[3], q[4], q[5]); }, aS = { aS: q => q.slice(6, 10) }; this.sets = []; const set = (g, mt, list, put, at, bx) => { const m = this.inst(g, mt, list, put, at); this.sets.push({ m, list, put, at, box: bx }); return m; }; set(box, FV({}, {}), this.boxes, put, aS, 1); set(cyl, FV({}, { CYL: 1 }), this.cyls, put, aS, 1);
     const flat = (o, q) => { o.position.set(q[0], q[1], q[2]); o.rotation.y = Math.PI / 2; o.scale.set(q[3], q[4], 1); }, sa = { aR: q => q[5], aP: q => [q[6], q[7], q[8], 1] }, ra = { aR: q => q[6], aP: q => q.slice(7, 11) };
-    air(this.inst(pl, SV({}, {}), this.scr, flat, sa)); air(this.inst(tube, SV({}, {}), this.ring, put, ra)); this.inst(pl, SV(ADD, { ADD: 1 }), this.add, flat, sa); air(this.inst(tube, SV({ ...ADD, side: THREE.DoubleSide }, { ADD: 1 }), this.holo, put, ra));
+    set(pl, SV({}, {}), this.scr, flat, sa); set(tube, SV({}, {}), this.ring, put, ra); set(pl, SV(ADD, { ADD: 1 }), this.add, flat, sa); set(tube, SV({ ...ADD, side: THREE.DoubleSide }, { ADD: 1 }), this.holo, put, ra);
+    this.screens = L => { const m = this.inst(pl, SV({}, {}), L, (o, q) => { flat(o, q); o.rotation.y = q[9]; }, sa); return m; }; // zusätzliche Bildwände mit eigener Richtung
     const PM = this.sm(PROP_V, PROP_F, { side: THREE.DoubleSide }), CM = this.sm(CAR_V, CAR_F, { side: THREE.DoubleSide }); PM.userData.cut = CM.userData.cut = 1; const mesh = (g, m, o = 0) => { const q = new THREE.Mesh(g, m); q.frustumCulled = false; q.renderOrder = o; this.g.add(q); return q; }; mesh(mergeGeometries(this.props), PM); this.wh = mesh(mergeGeometries(this.wheel), PM); this.wh.position.set(-86, -3.5, -42); this.wh.rotation.y = Math.PI / 2; this.props = this.wheel = null;
-    const WV = 'varying vec3 vW; void main(){ vec4 w=modelMatrix*vec4(position,1.); vW=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }', gr = (x0, x1, y, m, o) => mesh(new THREE.PlaneGeometry(x1 - x0, 900).rotateX(-Math.PI / 2).translate((x0 + x1) / 2, y, ZC), m, o), GM = this.sm(WV, GROUND_F); gr(-38, 0, GY, GM); gr(-520, -79, GY, GM); this.sea = gr(-80, -37, WY, this.sm(WATER_V, WATER_F));
+    const WV = 'varying vec3 vW; void main(){ vec4 w=modelMatrix*vec4(position,1.); vW=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }', gr = (x0, x1, y, m, o) => mesh(new THREE.PlaneGeometry(x1 - x0, 900).rotateX(-Math.PI / 2).translate((x0 + x1) / 2, y, ZC), m, o), GM = this.sm(WV, GROUND_F); gr(-38, 0, GY, GM); this.ground2 = gr(0, 360, GY, GM); gr(-520, -79, GY, GM); this.sea = gr(-80, -37, WY, this.sm(WATER_V, WATER_F));
     this.sky = mesh(new THREE.SphereGeometry(540, 32, 20), this.sm('varying vec3 vD; void main(){ vD=position; gl_Position=projectionMatrix*viewMatrix*vec4(position+cameraPosition,1.); }', SKY_F, { side: THREE.BackSide, depthWrite: false }), 0); this.sky.renderOrder = -5;
     // Autos: dunkler Rumpf, Scheinwerfer, Rücklichter, Lichtspur auf nassem Asphalt
     const car = mergeGeometries([bx(1.7, .5, 4, 0, .45, 0, '#8a9ac8'), bx(1.45, .45, 2, 0, .9, -.2, '#3a4a78'), ...[-.6, .6].flatMap(x => [bx(.42, .14, .1, x, .5, 2.03, '#e8f4ff', 5), bx(.46, .12, .1, x, .55, -2.03, '#ff1a2e', 4)]), bx(1.2, .02, 5, 0, .02, 4.6, '#7a9ad0', .4), bx(1.2, .02, 3.4, 0, .02, -3.9, '#8a0a1c', .4)]), cars = [];
@@ -250,7 +312,7 @@ export class City {
   update(t) {
     const dt = Math.max(0, Math.min(.1, t - (this.lt ?? t))), u = this.u, w = WETTER[this.wx ||= 'regen'], k = 1 - Math.exp(-dt / (this.wxS || 9)); this.lt = t; u.uT.value = t; if (this.wv != null) { this.wv += dt; const a = Math.max(0, 1 - this.wv / 4.5), q = Math.min(1, this.wv * 3) * a * Math.max(.35, this.flashK ?? 1) * 1.6; u.uW.value = this.wv * 62; u.uWc.value.set(this.wc.r * q, this.wc.g * q, this.wc.b * q); if (!a) { this.wv = null; u.uW.value = -99; } }
     if (!this.fest && (this.wxT = (this.wxT ?? w.dauer) - dt) <= 0) { const L = Object.keys(WETTER); this.weather(L[(L.indexOf(this.wx) + 1) % L.length]); }
-    u.uRain.value += ((this.dry ? 0 : w.regen * (this.kRain ?? 1)) - u.uRain.value) * k; if (this.dry) u.uRain.value = 0; u.uFog.value += ((w.nebel < 0 ? w.nebel : w.nebel * (this.kFog ?? 1) + Math.max(0, (this.kFog ?? 1) - 1) * .35) - u.uFog.value) * k; u.uClear.value += (Math.max(w.klar, this.base?.clear || 0) - u.uClear.value) * k; if (this.base?.fog) u.uFog.value = Math.max(u.uFog.value, this.base.fog); this.dayStep(dt); if (this.dayC && !this.space && this.dayC.fog > .01) u.uFog.value = Math.max(u.uFog.value, this.dayC.fog); this.rain.visible = u.uRain.value > .03; { const s = this.dry ? 0 : w.schnee || 0, v = u.uSnow; v.value += (s - v.value) * k; if (this.dry) v.value = 0; this.snow.visible = v.value > .02; this.white = Math.max(0, Math.min(1, (this.white || 0) + dt * (s ? .02 * (this.wxS < 2 ? 6 : 1) : -.012))); if (this.dry) this.white = 0; u.uWhite.value = this.white; } // white: Schneedecke, wächst und taut langsam if ((this.sT = (this.sT || 0) - dt) <= 0) { this.sT = 1; this.sound?.('rain', this.space ? -1 : u.uRain.value, w.wind); }
+    u.uRain.value += ((this.dry ? 0 : w.regen * (this.kRain ?? 1)) - u.uRain.value) * k; if (this.dry) u.uRain.value = 0; u.uFog.value += ((w.nebel < 0 ? w.nebel : w.nebel * (this.kFog ?? 1) + Math.max(0, (this.kFog ?? 1) - 1) * .35) - u.uFog.value) * k; u.uClear.value += (Math.max(w.klar, this.base?.clear || 0) - u.uClear.value) * k; if (this.base?.fog) u.uFog.value = Math.max(u.uFog.value, this.base.fog); if (this.base?.leer) u.uFog.value = -.66; this.dayStep(dt); if (this.dayC && !this.space && this.dayC.fog > .01) u.uFog.value = Math.max(u.uFog.value, this.dayC.fog); this.rain.visible = u.uRain.value > .03; { const s = this.dry ? 0 : w.schnee || 0, v = u.uSnow; v.value += (s - v.value) * k; if (this.dry) v.value = 0; this.snow.visible = v.value > .02; this.white = Math.max(0, Math.min(1, (this.white || 0) + dt * (s ? .02 * (this.wxS < 2 ? 6 : 1) : -.012))); if (this.dry) this.white = 0; u.uWhite.value = this.white; } // white: Schneedecke, wächst und taut langsam if ((this.sT = (this.sT || 0) - dt) <= 0) { this.sT = 1; this.sound?.('rain', this.space ? -1 : u.uRain.value, w.wind); }
     if (w.blitz && !this.space && (this.nextFlash -= dt) <= 0) { this.nextFlash = rr(6, 14); this.strike(); } if (this.boom && (this.boom[0] -= dt) <= 0) { this.sound?.('thunder', this.boom[1]); this.boom = null; }
     // Blitz: ein weicher Doppelpuls, danach klingt er aus. Mit flashK = 0 bleibt es bei leisem Wetterleuchten.
     const a = this.fl = (this.fl ?? 9) + dt, f = Math.min(1, a / .06) * Math.exp(-a * 5) + (a > .32 ? Math.min(1, (a - .32) / .08) * Math.exp(-(a - .32) * 3.2) * .7 : 0); this.flash = f * (this.fk || 0) * (this.flashK ?? 1); u.uFlash.value = this.flash;

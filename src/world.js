@@ -13,6 +13,7 @@ import { Street } from './street.js';
 import { Life } from './life.js';
 import { makeNear } from './near.js';
 import { makeSpace } from './space.js';
+import { Detail } from './detail.js';
 import { Holo, HOLOS } from './holo.js';
 import { legendDeko } from './legendview.js';
 import { SkyShow } from './skyshow.js';
@@ -176,9 +177,9 @@ export class World {
   // Blick aus dem Fenster: jeder Ort steht an einer anderen Stelle derselben Stadt
   setPlace(P, D) {
     const c = this.city, u = c.u; if (c.place === P.k) return; c.place = P.k; const M = new THREE.Matrix4().makeRotationY(P.yaw).setPosition(...P.p); u.uPli.value.copy(M); u.uPl.value.copy(M).invert(); u.uCut.value.set(P.k === 'garage' ? 0 : this.g.room.w * .6 + .4, (P.h || 3) + .6, D + .4);
-    c.near2?.dispose(); c.near2 = null; c.street.g.visible = !P.set && !P.space; for (const o of c.g.children) if (o !== c.street.g && !o.userData.cityPart && o !== c.giants?.g && o !== c.show2?.g) o.userData.cityPart = 1; if (P.set || P.space) { c.near2 = P.space ? makeSpace(P.space, c, D, M) : makeNear(P.set, c, D, M); patchCity(c, c.near2.g, false); }
+    c.near2?.dispose(); c.near2 = null; c.det?.dispose(); c.det = null; if (!P.space) { const W = this.g.room.w * .6, H = P.h || 3; c.stand(P.k, M, W, H, D, P.glass); if (P.set) c.det = new Detail(c, P.k, M, W, H, D, P.glass); else c.dark(); } else c.dark(); c.street.g.visible = !P.set && !P.space; for (const o of c.g.children) if (o !== c.street.g && o !== c.det?.g && !o.userData.cityPart && o !== c.giants?.g && o !== c.show2?.g) o.userData.cityPart = 1; if (P.set || P.space) { c.near2 = P.space ? makeSpace(P.space, c, D, M) : makeNear(P.set, c, D, M); patchCity(c, c.near2.g, false); } if (c.det) { patchCity(c, c.det.g, false); c.det.g.userData.cityPart = 0; }
     c.giants?.dispose(); c.giants = new Holo(c, M); for (const q of HOLOS[P.k] || HOLOS[P.set] || []) c.giants.add(...q); patchCity(c, c.giants.g, false);
-    for (const o of c.g.children) if (o.userData.cityPart) o.visible = P.space ? !!(P.city && o.userData.air) : o.userData.on ?? true; c.space = !!P.space; c.glassy = !!P.glass; c.dry = !!P.dry; c.setSky(P.sky); this.skyFor(M); if (c.low) c.low(c.slim); this.captureCity();
+    for (const o of c.g.children) if (o.userData.cityPart) o.visible = P.space ? false : o.userData.on ?? true; c.space = !!P.space; c.glassy = !!P.glass; c.dry = !!P.dry; c.setSky(P.sky); this.skyFor(M); if (c.low) c.low(c.slim); this.captureCity();
   }
   // Megaprojekte am Himmel und der Himmelsdrache
   skyFor(M, fresh) {

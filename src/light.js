@@ -53,7 +53,7 @@ export class FloorMirror {
 export class WaterMirror extends FloorMirror {
   constructor() { super(); this.u = { uWr: { value: this.rt.texture }, uWm: { value: new THREE.Matrix4() }, uWk: { value: 0 }, uWz: { value: new THREE.Vector2(1, 1) } }; this.S = new THREE.Scene(); }
   view(r, city, cam) {
-    const h = WY + city.u.uPl.value.elements[13], e = cam.projectionMatrix.elements; this.aim(cam, this.u.uWm.value, h); this.u.uWz.value.set(e[0] * .5, e[5] * .5); this.S.children = [city.g]; this.shot(r, this.S, [city.sea, city.rain, city.snow]);
+    const h = WY + city.u.uPl.value.elements[13], e = cam.projectionMatrix.elements; this.aim(cam, this.u.uWm.value, h); this.u.uWz.value.set(e[0] * .5, e[5] * .5); this.S.children = [city.g]; this.shot(r, this.S, [city.sea, city.rain, city.snow, ...city.det ? [city.det.fein] : []]);
   }
 }
 

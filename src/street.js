@@ -3,7 +3,7 @@
 import { ff, fit } from './wallart.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { HAZE, GY, R, paint, bx, cy, rod, V } from './city.js';
+import { HAZE, FEIN, GY, R, paint, bx, cy, rod, V } from './city.js';
 
 const P = '#ff2f8d', C = '#19d8ff', A = '#ffb056', VI = '#8a3bff', T = '#3dffd0', K = '#05040c', W = '#fff6fb';
 // x, y, z, Reichweite, Farbe, Stärke
@@ -15,8 +15,12 @@ vec3 lampen(vec3 w,vec3 n){ vec3 s=vec3(.026,.018,.052)+vec3(.05,.045,.13)*max(0
 vec3 glanz(vec3 w,vec3 r,float g){ vec3 s=vec3(0.); for(int i=0;i<NL;i++){ vec3 d=uLp[i].xyz-w; float t=max(0.,dot(d,r)); vec3 e=d-r*t; s+=uLc[i]*exp(-dot(e,e)*g)*exp(-t*.05); } return s; }
 `;
 const PV = `attribute vec3 color; attribute float aE; varying vec3 vC,vW,vN; varying float vE; void main(){ vC=color; vE=aE; vN=normalize(mat3(modelMatrix)*normal); vec4 w=modelMatrix*vec4(position,1.); vW=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }`;
-const PF = `varying vec3 vC,vW,vN; varying float vE; ${HAZE}${NEAR}
-void main(){ vec3 n=normalize(vN),v=normalize(cameraPosition-vW); if(!gl_FrontFacing) n=-n; vec3 c=vC*lampen(vW,n)*.95+glanz(vW,reflect(-v,n),.22)*(.05+.35*pow(1.-abs(dot(n,v)),3.)); gl_FragColor=vec4(haze(vE>0.?vC*vE:c,vW),1.); }`;
+const PF = `varying vec3 vC,vW,vN; varying float vE; ${HAZE}${FEIN}${NEAR}
+void main(){ vec3 n=normalize(vN),v=normalize(cameraPosition-vW); if(!gl_FrontFacing) n=-n; vec3 c=vC*lampen(vW,n)*.95+glanz(vW,reflect(-v,n),.22)*(.05+.35*pow(1.-abs(dot(n,v)),3.)); c=vE>0.?vC*vE:c;
+#ifndef FLUG
+  c*=fein(vW,n,vE);
+#endif
+  gl_FragColor=vec4(haze(c,vW),1.); }`;
 const FLEET_V = `attribute vec3 color; attribute float aE,aC; attribute vec4 aA,aB; uniform float uT; varying vec3 vC,vW,vN; varying float vE; void main(){ vec3 q=aB.xyz-aA.xyz; float L=length(q),s=mod(aA.w+uT*aB.w,L); vec3 f=q/L,r=normalize(cross(vec3(0.,1.,0.),f)),u=cross(f,r); mat3 m=mat3(r,u,f); float k=smoothstep(0.,6.,s)*smoothstep(L,L-6.,s); vec3 p=m*(position*aC*k)+aA.xyz+f*s; p.y+=sin(uT*.8+aA.w)*.25; vC=color; vE=aE; vec4 w=modelMatrix*vec4(p,1.); vN=normalize(mat3(modelMatrix)*(m*normal)); vW=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }`;
 const STEAM_V = `attribute vec4 aM,aC; varying vec2 vU; varying vec4 vC; varying float vS; uniform float uT; void main(){ vU=position.xy; float k=fract(uT*aC.w+aM.x*.37+aM.z*.71); vS=aM.x+aM.z+floor(uT*aC.w+aM.x*.37+aM.z*.71); vec4 p=viewMatrix*modelMatrix*vec4(aM.xyz+vec3(sin(uT*.4+vS)*.3*k,k*aM.w*2.4,0.),1.); p.xy+=position.xy*aM.w*(.45+k); vC=aC; vC.rgb*=sin(k*3.14); gl_Position=projectionMatrix*p; }`;
 const STEAM_F = `varying vec2 vU; varying vec4 vC; varying float vS; ${HAZE} void main(){ float d=1.-length(vU); if(d<=0.) discard; float n=vn(vU*2.2+vec2(vS,uT*.12))*.6+vn(vU*5.-vec2(0.,uT*.2))*.4; gl_FragColor=vec4(vC.rgb*smoothstep(0.,.9,d)*smoothstep(.25,.85,n),1.); }`;
@@ -134,7 +138,7 @@ export class Near {
   // Gleiter auf festen Bahnen: [x0, y0, z0, x1, y1, z1, Tempo, Größe]
   fleet(list, geo) {
     const g = geo || mergeGeometries([bx(1.8, .5, 4.2, 0, .1, 0, '#4a3a6a'), bx(1.5, .42, 2, 0, .5, -.3, '#181630'), bx(1.3, .3, 1, 0, .2, 2.3, '#5a4a7a'), bx(.12, .5, .9, .85, .4, -1.8, '#3a3458'), bx(.12, .5, .9, -.85, .4, -1.8, '#3a3458'), bx(1.84, .05, 4, 0, -.04, 0, P, 1.9), bx(1.3, .04, 3.4, 0, -.18, 0, C, 2), ...[-1, 1].flatMap(s => [bx(.4, .1, .06, s * .55, .24, 2.82, '#eef4ff', 6), bx(.5, .08, .06, s * .55, .24, -2.12, '#ff2038', 4.5)])]);
-    return this.inst(g, this.mat(FLEET_V, PF, { side: THREE.DoubleSide }), list, () => {}, { aA: q => [q[0], q[1], q[2], Math.random() * 400], aB: q => [q[3], q[4], q[5], q[6]], aC: q => [q[7] || 1] });
+    return this.inst(g, this.mat(FLEET_V, PF, { side: THREE.DoubleSide, defines: { FLUG: 1 } }), list, () => {}, { aA: q => [q[0], q[1], q[2], Math.random() * 400], aB: q => [q[3], q[4], q[5], q[6]], aC: q => [q[7] || 1] });
   }
   // Mitte [x, z], Maße [x, z], Höhe; Wände nur dort, wo wir sie sehen
   house([x, z], [w, d], h, seed, s) { for (const q of s ? [s] : [-1, 1]) this.wall(x, GY + h / 2, z + q * d / 2, q > 0 ? 0 : Math.PI, w, h, seed + q * .4); this.wall(x + w / 2, GY + h / 2, z, Math.PI / 2, d, h, seed + 1.3); this.wall(x - w / 2, GY + h / 2, z, -Math.PI / 2, d, h, seed + 2.6); }

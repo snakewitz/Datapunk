@@ -1,11 +1,15 @@
 // Was vor dem Fenster vorbeizieht: Schwebebahn, Hologramm-Wal und die Blitze beim Gewitter.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { HAZE, GY, WY, R, paint, bx, cy } from './city.js';
+import { HAZE, FEIN, GY, WY, R, paint, bx, cy } from './city.js';
 
 const RX = -39.5, RY = -8.6, rr = (a, b) => a + (b - a) * Math.random();
 const PV = `attribute vec3 color; attribute float aE; varying vec3 vC,vW,vN; varying float vE; void main(){ vC=color; vE=aE; vN=normalize(mat3(modelMatrix)*normal); vec4 w=modelMatrix*vec4(position,1.); vW=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }`;
-const PF = `uniform float uK; varying vec3 vC,vW,vN; varying float vE; ${HAZE} void main(){ vec3 n=normalize(vN),v=normalize(cameraPosition-vW); vec3 l=vec3(.05,.04,.11)+vec3(.9,.12,.55)*max(0.,dot(n,normalize(vec3(.6,-.3,-.6))))*.35+vec3(.1,.5,.9)*max(0.,dot(n,normalize(vec3(.5,.6,.6))))*.3+vec3(.6,.4,1.)*pow(1.-abs(dot(n,v)),4.)*.3; gl_FragColor=vec4(haze(vE>0.?vC*vE:vC*l,vW)*uK,1.); }`;
+const PF = `uniform float uK; varying vec3 vC,vW,vN; varying float vE; ${HAZE}${FEIN} void main(){ vec3 n=normalize(vN),v=normalize(cameraPosition-vW); vec3 l=vec3(.05,.04,.11)+vec3(.9,.12,.55)*max(0.,dot(n,normalize(vec3(.6,-.3,-.6))))*.35+vec3(.1,.5,.9)*max(0.,dot(n,normalize(vec3(.5,.6,.6))))*.3+vec3(.6,.4,1.)*pow(1.-abs(dot(n,v)),4.)*.3; l=vE>0.?vC*vE:vC*l;
+#ifdef FEST
+  l*=fein(vW,n,vE);
+#endif
+  gl_FragColor=vec4(haze(l,vW)*uK,1.); }`;
 // Wal: u läuft vom Maul (0) zur Schwanzflosse (1), aF ist der Ausschlag der Seitenflossen
 const WAL_V = `attribute vec3 aU; uniform float uT; varying vec3 vN,vW,vU; void main(){ vec3 p=position; float u=aU.x; p.y+=sin(uT*1.05-u*3.6)*(.25+u*u*4.2)+aU.z*aU.z*.022*sin(uT*.9-1.); p.z+=0.; vU=aU; vN=normalize(mat3(modelMatrix)*normal); vec4 w=modelMatrix*vec4(p,1.); vW=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }`;
 const WAL_F = `uniform float uT,uK; varying vec3 vN,vW,vU; void main(){ vec3 v=normalize(cameraPosition-vW); float f=1.-abs(dot(normalize(vN),v)),rim=pow(f,2.2); vec2 g=vec2(vU.x*64.,vU.y*26.),w=fwidth(g); vec2 l=smoothstep(w*1.3,vec2(0.),abs(fract(g)-.5)); vec2 d=fract(g*2.)-.5; float dot2=smoothstep(.22,.08,length(d))*smoothstep(1.2,.5,max(w.x,w.y)*2.);
@@ -21,7 +25,9 @@ export class Life {
 
   makeTrain() {
     const P = [bx(1.3, .8, 620, RX, RY, 5, '#4a4668'), bx(.1, .1, 620, RX + .68, RY - .3, 5, '#8a4bff', 1.5)]; for (let z = -290; z < 300; z += 26) P.push(cy(.6, .8, RY - WY, RX, (RY + WY) / 2 - .4, z, '#4a4668', 0, 10), bx(2.2, .5, 1.6, RX, RY - .6, z, '#5a5478'));
-    { const m = this.sm(PV, PF, this.kT, { side: THREE.DoubleSide }); m.userData.cut = 1; this.g.add(this.mesh(mergeGeometries(P), m)); }
+    // Rippen, Kabelwanne, Stromschiene und Wartungslampen am Träger, dazu Schellen und Schaltkästen an den Stützen
+    for (let z = -110; z < 120; z += 3.25) P.push(bx(1.5, .86, .16, RX, RY, z, '#6a6490'), bx(.5, .06, .1, RX, RY - .62, z, '#5a5478')); for (let z = -110; z < 120; z += 13) P.push(bx(.34, .5, .9, RX + .82, RY + .02, z + 1.6, '#7a7494'), bx(.03, .1, .1, RX + 1, RY + .12, z + 1.4, '#3dff9e', 2.6), bx(.03, .1, .1, RX + 1, RY + .12, z + 1.75, '#ffb52e', 2.6), bx(.16, .12, .5, RX + .74, RY - .56, z + 6, '#3a3450'), bx(.12, .03, .42, RX + .74, RY - .63, z + 6, '#ffe0c0', 3)); P.push(...[.5, .62, .73].map((x, i) => cy(.05, .05, 240, 0, 0, 0, ['#6a3a5a', '#3a5a7a', '#5a5478'][i], 0, 6).rotateX(Math.PI / 2).translate(RX + x - .1, RY - .68, 5)), bx(.08, .12, 240, RX + .7, RY + .32, 5, '#a8a2c4'), bx(.08, .12, 240, RX - .7, RY + .32, 5, '#a8a2c4')); for (let z = -290; z < 300; z += 26) if (Math.abs(z) < 125) P.push(cy(.72, .74, .3, RX, RY - 2.4, z, '#7a7494', 0, 12), cy(.8, .82, .3, RX, RY - 7, z, '#7a7494', 0, 12), bx(.5, 1.1, .7, RX + .82, RY - 4.6, z, '#7a7494'), bx(.03, .5, .4, RX + 1.08, RY - 4.5, z, '#19d8ff', 1.3), cy(.05, .05, RY - WY - 2, RX + .74, (RY + WY) / 2, z + .4, '#6a3a5a', 0, 6), bx(.9, .06, .06, RX + .2, RY - 1, z - .7, '#ffd24a', 1.6));
+    { const m = this.sm(PV, PF, this.kT, { side: THREE.DoubleSide, defines: { FEST: 1 } }); m.userData.cut = 1; this.g.add(this.mesh(mergeGeometries(P), m)); }
     const T = []; for (let c = 0; c < 6; c++) { const z = c * 17.6 - 44; T.push(bx(2.9, .9, 17, 0, 1.05, z, '#8a86b0'), bx(2.9, .55, 17, 0, 3.25, z, '#6a6690'), bx(2.4, .25, 16.4, 0, 3.62, z, '#4a4668'), bx(2.5, 1.4, 1.2, 0, 2.2, z + 8.8, '#2a2844'), bx(2.96, .09, 17, 0, .72, z, '#ff2f8d', 2.2), bx(2.5, 1.5, 16.6, 0, 2.25, z, '#ff9a52', .7));
       for (let i = 0; i < 11; i++) T.push(bx(2.94, 1.7, .22, 0, 2.2, z - 8.2 + i * 1.64, '#3a3658')); for (let i = 0; i < 7; i++) if (R() < .62) { const pz = z - 7.4 + i * 2.3 + R(), h = R() < .5 ? .35 : 0; T.push(bx(.06, .95 - h, .52, 1.3, 1.95 - h / 2, pz, '#1c1026'), paint(new THREE.SphereGeometry(.17, 10, 8).translate(1.3, 2.6 - h, pz), '#1c1026')); } T.push(bx(.04, .3, 3, 1.47, 3.25, z, '#19d8ff', 1.6)); }
     for (const s of [-1, 1]) T.push(paint(new THREE.SphereGeometry(1.45, 18, 12).scale(1, .95, 1.9).translate(0, 2.1, s * 52.6), '#6a6690'), bx(1.9, .12, .2, 0, 1.35, s * 55.1, s > 0 ? '#f0f4ff' : '#ff2030', 4));
