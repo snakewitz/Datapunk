@@ -33,5 +33,7 @@ export const CITYLIFE = {
   setBoard(m, l, a) { const b = this.s.board; if (!b) return false; if (m != null) b.m = m; if (l != null) b.l = l; if (a) b.a = a; this.emit('board', 0); return true; },
   boardB() { return this.s.board ? BOARDB : 0; },
   waveAt() { if (!this.ready('pod', 120)) return 0; const v = Math.round(this.huntPay() * .15); this.earn(v); this.s.stats.waves = (this.s.stats.waves || 0) + 1; return v; },
+  // Der große Knopf an der Wand: der dritte Druck ist der große Auftritt, alle paar Minuten gibt es etwas dafür
+  toyHit(big) { const s = this.s; s.stats.toys = (s.stats.toys || 0) + 1; (s.toy ||= {})[s.room] = 1; if (!big || !this.ready('toy', 150)) return 0; const v = Math.round(this.huntPay() * .3); this.earn(v); return v; },
   petDove() { const s = this.s; s.stats.doves = (s.stats.doves || 0) + 1; if (s.stats.doves === 12 && !this.legHas('l_dove')) this.legGive('l_dove'); if (!this.ready('dove', 90)) return 0; const v = Math.round(this.huntPay() * .2); this.earn(v); return v; },
 };

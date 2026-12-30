@@ -58,6 +58,7 @@ export const LAB = [
   lab('orte', 'Orte', '#ff7a2f', 'Sofort umziehen, ohne zu bezahlen', {
     'In der Stadt': Object.fromEntries(ROOMS.slice(0, 5).map((r, i) => ['ort' + i, [r.name, g => jump(g, i), r.see]])),
     'Hoch hinaus': Object.fromEntries(ROOMS.slice(5).map((r, i) => ['ort' + (i + 5), [r.name, g => jump(g, i + 5), r.see]])),
+    'Im Raum': { toy: ['Großer Knopf', g => (g.emit('toy'), true), 'Dreimal drücken für den großen Auftritt'] },
     Ziele: { home: ['Nächstes Ortsziel', g => { const h = g.homeInit(), o = h.ok[g.s.room] ||= [0, 0, 0], n = o.indexOf(0); if (n < 0) return 'Hier ist schon alles geschafft.'; o[n] = 1; const all = g.homeN(g.s.room) === 3, core = 3 + (all ? 5 : 0); g.addCores(core); g.emit('home', { i: g.s.room, n, t: HOMES[g.s.room][n][0], core, all }); return true; }] } }),
   lab('city', 'Stadt', '#12dfff', 'Alles vor dem Fenster', {
     Wetter: '#wx',
@@ -88,7 +89,7 @@ export const DO = Object.assign({}, ...LAB.flatMap(L => Object.values(L.G).filte
 const jump = (g, i) => { const h = g.homeInit(); if (g.s.room === i) return 'Hier wohnst du schon.'; h.own = Math.max(h.own, i); return g.moveTo(i) || g.moveWhy(i); };
 function free(g, which, L) { const s = g.s; if (!L[s[which] + 1]) return 'Schon voll ausgebaut.'; const keep = [s.credits, s.level]; s.credits = 1e12; s.level = 99; g.buyInfra(which); const back = s.credits - 1e12 + L[s[which]].cost; [s.credits, s.level] = keep; s.credits += back; return true; } // Kabelerstattung bleibt
 // Wetter bleibt, bis man es wieder ändert. Regler: Name, Beschriftung, Standard, Höchstwert
-export const WEATHER = [['wx0', 'auto', 'Wechselt von selbst'], ['wx1', 'regen', 'Regen'], ['wx2', 'gewitter', 'Gewitter'], ['wx5', 'nieseln', 'Nieseln'], ['wx3', 'nebel', 'Nebel'], ['wx4', 'klar', 'Klare Nacht']];
+export const WEATHER = [['wx0', 'auto', 'Wechselt von selbst'], ['wx1', 'regen', 'Regen'], ['wx2', 'gewitter', 'Gewitter'], ['wx5', 'nieseln', 'Nieseln'], ['wx3', 'nebel', 'Nebel'], ['wx4', 'klar', 'Klare Nacht'], ['wx6', 'schnee', 'Schnee']];
 export const LOOKS = [['fog', 'Nebel in der Stadt', .98, 2], ['rain', 'Regenmenge', .78, 2], ['mist', 'Bodennebel im Raum', 0, 1], ['haze', 'Dunst unter den Lampen', .97, 2.5], ['dust', 'Staub in der Luft', .69, 3]];
 export const SWITCHES = { rich: 'Geld geht nie aus', power: 'Strom wird nie leer', calm: 'Keine zufälligen Störungen', fps: 'Bilder pro Sekunde anzeigen' };
 export function labTick(g) { const o = g.s.lab ||= {}; if (o.rich) g.s.credits = Math.max(g.s.credits, 1e9); if (o.power) for (const e of gens(g)) { e.charge = 1; e.trip = false; e.over = 0; } if (o.calm) g.s.nextEvent = 999; }

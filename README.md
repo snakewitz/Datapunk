@@ -27,9 +27,11 @@ Dann `http://localhost:8080` öffnen.
 | `src/legends.js`, `src/legendview.js` | Neunzehn legendäre Einzelstücke mit Vorteil und Modell |
 | `src/outside.js`, `src/bino.js`, `src/finds.js`, `src/findart.js` | Fensterbrett, Nachbarn, Werbetafel, Nudeldrohne, Fernglas und die 55 Gestalten der Stadt |
 | `src/citylife.js`, `src/shows.js`, `src/cityview.js` | Stadtereignisse und Tageszeiten: Regeln, Bühne, Menüseiten. Test: `tests/e2e/window.cjs` |
+| `src/toy.js` | Der große Knopf: in jedem Ort eine eigene Comic-Überraschung |
+| `src/news.js` | Karte auf dem Startbild nach großen Updates |
 | `src/holo.js` | Riesige Hologramme: Drache, Koi, Tänzerin |
 | `src/gear.js` | Alles zum Anfassen: Racks, Geräte, Buchsen, Stecker, Kabel, Bauteile, Werkbank |
-| `src/city.js` | Stadt vor dem Fenster: Hochhäuser, Werbung, Verkehr, Kanal, Regen |
+| `src/city.js` | Stadt vor dem Fenster: Hochhäuser, Werbung, Verkehr, Kanal, Regen, Schnee |
 | `src/weather.js` | Wetter als Klang: Regen, Tropfen, Dachrinne, Wind, nasse Straße, Donner |
 | `src/neon.js` | Leuchtschilder: gebogene Glasröhren, Buchstabenkästen, Halter und Wandschein |
 | `src/command.js` | Kommandozentrale an der Wand: Monitore, Pult, Tastatur, Werkzeug |

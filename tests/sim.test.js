@@ -347,3 +347,11 @@ test('Endspiel: Mondszene läuft komplett, Stufe 11 überall, Quest dafür ist e
 test('Front an der Wand: nicht erlaubt, und die Wegsuche bleibt auch bei alten Ständen nicht hängen', () => {
   const g = new Game(SCENES.klein[2]()), e = g.s.ents.find(q => q.kind === 'rack'); for (const [x, z, r] of [[3, g.room.d - 1, 0], [g.room.w - 1, 5, 1], [3, 5, 0]]) assert.equal(g.canPlace('rack', x, z, r, e), r === 0 && z === 5); e.cx = 3; e.cz = g.room.d - 1; e.rot = 0; g.rebuild(); const d = e.devs.at(-1), p = g.port.get(d.id + ':p').g, t = performance.now(); assert.equal(g.hug([p[0], p[1], p[2] + 20], g.port.get('UPL:o0').g), null); assert.ok(performance.now() - t < 500);
 });
+test('Jeder Ort hat einen eigenen Vorteil, der nur dort gilt', () => {
+  const g = new Game(); assert.equal(ROOMS.length, 11); const kinds = new Set();
+  ROOMS.forEach((R, i) => { const [t, v, txt] = R.fx; assert.ok(v > 0 && v < .5 && txt.length > 10, R.name); kinds.add(t); g.s.room = i; assert.equal(g.leg(t), v); assert.equal(g.leg('gibtsnicht'), 0); });
+  assert.ok(kinds.size >= 10); const n = JSON.stringify(ROOMS.map(R => R.fx[0])); assert.ok(n.includes('sort') && n.includes('data'));
+});
+test('Großer Knopf: der dritte Druck zahlt, danach ist erst einmal Pause', () => {
+  const g = fresh(); assert.equal(g.toyHit(false), 0); assert.ok(g.toyHit(true) > 0); assert.equal(g.toyHit(true), 0); g.s.stats.time += 151; assert.ok(g.toyHit(true) > 0); assert.equal(g.s.stats.toys, 4); assert.equal(g.exState('toy'), 'new');
+});

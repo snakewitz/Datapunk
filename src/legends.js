@@ -1,5 +1,5 @@
 // Legendäre Einzelstücke: jedes gibt es genau einmal. Steht es im Raum, wirkt sein Vorteil.
-import { ITEMS } from './data.js';
+import { ITEMS, ROOMS } from './data.js';
 // Schlüssel: [Name, Höhe, Art des Vorteils, Größe, Text, Beschreibung]
 const L = {
   l_crank: ['Goldene Kurbel', 1.3, 'tank', .25, 'Stromquellen laufen 25 % länger', 'Damit hat alles angefangen. Jetzt ist sie aus Gold.'],
@@ -25,8 +25,8 @@ const L = {
 for (const k in L) { const [name, h, , , t, desc] = L[k]; ITEMS[k] = { cat: 'rare', name, price: 0, lvl: 1, kind: 'deko', h, leg: 1, desc: `${desc} Vorteil, solange es im Raum steht: ${t}.` }; }
 export const LEGS = Object.keys(L), LEGP = LEGS.slice(0, 11), LEGFX = k => L[k][4];
 export const LEGEND = {
-  // Summe aller Vorteile einer Art, die gerade im Raum stehen
-  leg(t) { let v = 0; for (const e of this.legE || []) if (L[e][2] === t) v += L[e][3]; return v; },
+  // Summe aller Vorteile einer Art: Einzelstücke im Raum und der Ort selbst
+  leg(t) { const f = ROOMS[this.s.room].fx; let v = f[0] === t ? f[1] : 0; for (const e of this.legE || []) if (L[e][2] === t) v += L[e][3]; return v; },
   legScan() { this.legE = [...new Set(this.s.ents.filter(e => L[e.item]).map(e => e.item))]; },
   legHas(k) { return !!this.s.inv[k] || this.s.ents.some(e => e.item === k); },
   legGive(k) { if (!L[k] || this.legHas(k)) return false; this.give(k); this.emit('legend', k); return true; },
