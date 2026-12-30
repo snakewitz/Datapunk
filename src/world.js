@@ -19,7 +19,8 @@ import { LOOKS, mixOf } from './look.js';
 import { skin as sleeve } from './skin.js';
 import { signTex, coinTex } from './sign.js';
 import { makeHand, curl } from './sortgame.js';
-import { STEEL, DARK, RUB, BLACK, Kit, KITS, kitMat, SOCK, PART, LAY, bev, cableGeo, bridgeKit, tieKit, rankPlate, jacket, device, rackGeo, trayGeo, benchGeo, junk, crystal, genKit, chillerKit, skin, proj, trunkGeo, holdKit } from './gear.js';
+import { Toon } from './toon.js';
+import { STEEL, DARK, RUB, BLACK, Kit, KITS, kitMat, SOCK, PART, LAY, bev, cableGeo, bridgeKit, rankPlate, jacket, device, rackGeo, trayGeo, gullyGeo, gullyGlass, benchGeo, junk, crystal, genKit, chillerKit, skin, proj, trunkGeo, holdKit } from './gear.js';
 import { info, isServer, baseId, centerOf, DIRS, PANEL } from './sim.js';
 import { gasMat, signGeo, haloTex, strips } from './neon.js';
 import { commandGeo, SCREENS } from './command.js';
@@ -42,7 +43,7 @@ const box = (w, h, d, x = 0, y = 0, z = 0) => new THREE.BoxGeometry(w, h, d).tra
 function canvasTex(w, h, draw, repeat) { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 16; if (repeat) { t.wrapS = t.wrapT = THREE.RepeatWrapping; } return t; }
 const font = (s, b = 700) => `${b} ${s}px "Chakra Petch", sans-serif`;
 
-const LANES = []; for (const b of [0, 1, 2, 3]) for (const a of [0, 1, -1, 2, -2]) LANES.push([a, b]); LANES.sort((p, q) => Math.hypot(p[0], p[1] * 1.25) - Math.hypot(q[0], q[1] * 1.25));
+const LANES = []; for (const b of [0, 1, 2, 3]) for (const a of [0, 1, -1, 2, -2]) LANES.push([a, b]); // erst nebeneinander wie gekämmt, dann die nächste Lage
 export class World {
   constructor(canvas, game) {
     this.g = game; const r = this.r = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
@@ -75,7 +76,7 @@ export class World {
     const rt = new THREE.WebGLCubeRenderTarget(256, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter }), c = new THREE.CubeCamera(.1, 650, rt), t = new THREE.Scene(); c.position.set(-.7, 1.7, 3.6); this.city.update(20); t.add(this.city.g); this.city.rain.visible = false; c.update(this.r, t); this.city.rain.visible = true; this.scene.add(this.city.g); this.city.u.uC.value = rt.texture;
   }
   makeShared() {
-    [this.kitOff, this.kitOn] = KITS(this.time); this.rackGeos = {}; this.trayGeo = trayGeo();
+    [this.kitOff, this.kitOn] = KITS(this.time); this.rackGeos = {}; this.trayGeo = trayGeo(); this.gullyGeo = gullyGeo(); this.gullyG = gullyGlass(); this.gullyM = std({ color: '#9fdcf0', transparent: true, opacity: .16, roughness: .08, metalness: .1, depthWrite: false });
     this.stripGeo = mergeGeometries([box(.012, 2.05, .012, -.592, 1.13, .3), box(.012, 2.05, .012, .592, 1.13, .3)]);
   }
   signOf(r, t) { // Schild und Münze des Mieters
@@ -206,15 +207,15 @@ export class World {
   // ---------- Geräte ----------
   syncEnt(e) { this.ents.get(e.id)?.g.removeFromParent(); const r = this.entGroup(e); this.scene.add(r.g); this.ents.set(e.id, r); this.shadows(); }
   entGroup(e) {
-    const g = new THREE.Group(), [x, z] = e.kind === 'tray' ? [e.cx * CELL + 12, e.cz * CELL + 12] : centerOf(e); g.position.set(x * G, 0, z * G); g.rotation.y = (e.kind === 'tray' ? 0 : e.rot) * Math.PI / 2; const rec = { g, e, devs: new Map() }, add = (ge, m, sh = true) => { const o = new THREE.Mesh(ge, m); o.castShadow = sh; o.receiveShadow = true; g.add(o); return o; };
-    if (e.kind === 'tray') add(this.trayGeo, this.kitOn);
+    const g = new THREE.Group(), flat = e.kind === 'tray' || e.kind === 'gully', [x, z] = flat ? [e.cx * CELL + 12, e.cz * CELL + 12] : centerOf(e); g.position.set(x * G, 0, z * G); g.rotation.y = (flat ? 0 : e.rot) * Math.PI / 2; const rec = { g, e, devs: new Map() }, add = (ge, m, sh = true) => { const o = new THREE.Mesh(ge, m); o.castShadow = sh; o.receiveShadow = true; g.add(o); return o; };
+    if (e.kind === 'tray') add(this.trayGeo, this.kitOn); else if (e.kind === 'gully') { add(this.gullyGeo, this.kitOn); add(this.gullyG, this.gullyM, false).renderOrder = 2; }
     else if (e.kind === 'deko') rec.spin = this.deko(e.item, add);
     else if (e.kind === 'gen') rec.gen = this.genModel(e.item, add);
     else if (e.kind === 'rack') { add(this.rackG(this.lack(e)), this.kitOn); rec.strip = add(this.stripGeo, new THREE.MeshBasicMaterial({ color: '#1c3a40' }), false);
       for (const d of e.devs) { const f = device(d.item, d.parts, this.time), o = new THREE.Group(), body = new THREE.Mesh(f.geo, f.kit[0]), front = new THREE.Mesh(f.front, f.face[0]); body.receiveShadow = front.receiveShadow = true; o.add(body, front); if (this.g.ocLv(d)) o.add(this.flame(this.g.ocLv(d))); o.position.y = (RACK_BASE + d.slot * U) * G; g.add(o); rec.devs.set(d.id, { body, front, f, d, on: false }); } }
     else { const n = +e.item.slice(-1), f = ['#4d7cff', '#38c8ff', '#8d6bff'][n - 1], m = add(chillerKit(n, f), this.kitOff); this.chilT ||= {}; const T = this.chilT[n] ||= canvasTex(1024, 96, x => { x.fillStyle = f; x.font = font(66); x.fillText(info(e.item).name.toUpperCase(), 10, 70); x.fillStyle = '#ffd92e'; for (let i = 0; i < 9; i++) { x.beginPath(); x.moveTo(720 + i * 32, 78); x.lineTo(738 + i * 32, 78); x.lineTo(758 + i * 32, 22); x.lineTo(740 + i * 32, 22); x.fill(); } });
       add(new THREE.PlaneGeometry(1.04, .0975).translate(0, 1.3, .3005), std({ map: T, emissiveMap: T, emissive: '#fff', emissiveIntensity: .6, transparent: true, roughness: .5 }), false); rec.chil = { m, on: false }; }
-    if (e.kind !== 'tray') { const s = new THREE.Mesh(new THREE.PlaneGeometry(e.kind === 'deko' ? 1.1 : 1.9, e.kind === 'deko' ? 1.1 : 1.3).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: this.softT, color: '#000008', transparent: true, opacity: .8, depthWrite: false })); s.position.y = .005; s.userData.ao = true; g.add(s); }
+    if (!flat) { const s = new THREE.Mesh(new THREE.PlaneGeometry(e.kind === 'deko' ? 1.1 : 1.9, e.kind === 'deko' ? 1.1 : 1.3).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: this.softT, color: '#000008', transparent: true, opacity: .8, depthWrite: false })); s.position.y = .005; s.userData.ao = true; g.add(s); }
     return rec;
   }
   deko(k, add) {
@@ -254,7 +255,7 @@ export class World {
   photo(k, yaw) {
     const W = 300, H = 220, P = this.studioS ||= new Map(); let q = P.get(k); const lk = k.startsWith('look_') ? k.split('_') : null;
     if (!q) { const it = info(k) || {}, sc = new THREE.Scene(), cam = new THREE.PerspectiveCamera(28, W / H, .01, 20); sc.environment = this.studio; sc.environmentIntensity = 1.6;
-    let o; if (lk) o = this.lookModel(lk[1], lk[2]); else if (k === 'rack' || k === 'tray' || it.kind === 'chiller' || it.kind === 'deko' || it.kind === 'gen') { o = this.entGroup({ id: -1, kind: it.kind || k, item: k, cx: 0, cz: 0, rot: 0, devs: [] }).g; o.position.set(0, 0, 0); o.traverse(m => { if (m.userData.ao) m.visible = false; }); if (k === 'tray') o.rotation.x = .7; } else o = this.itemMesh(k);
+    let o; if (lk) o = this.lookModel(lk[1], lk[2]); else if (k === 'rack' || k === 'tray' || k === 'gully' || it.kind === 'chiller' || it.kind === 'deko' || it.kind === 'gen') { o = this.entGroup({ id: -1, kind: it.kind || k, item: k, cx: 0, cz: 0, rot: 0, devs: [] }).g; o.position.set(0, 0, 0); o.traverse(m => { if (m.userData.ao) m.visible = false; }); if (k === 'tray' || k === 'gully') o.rotation.x = .7; } else o = this.itemMesh(k);
     const hold = new THREE.Group(); hold.add(o); sc.add(hold); const flat = it.part; if (flat) { o.rotation.x = .75; o.rotation.y = k.startsWith('cpu') ? .6 : 1.15; } const bb = new THREE.Box3().setFromObject(o), c = lk?.[1] === 'hand' ? V(0, -.13, .02) : bb.getCenter(V()), r = lk?.[1] === 'hand' ? .225 : bb.getSize(V()).length() / 2; const L = (col, i, x, y, z) => { const l = new THREE.DirectionalLight(col, i); l.position.set(x, y, z); sc.add(l); }; L('#fff', 3.2, 1.5, 2.5, 3); L('#ff2f6d', 5, -3, .5, -1); L('#12dfff', 4, 3, .3, -1.5); sc.add(new THREE.HemisphereLight('#dfe6ff', '#554', 1.4));
       hold.position.copy(c).negate(); const piv = new THREE.Group(); piv.add(hold); sc.add(piv); const dir = it.u ? V(.55, .35, 1) : V(.6, .3, 1), d = r / Math.sin(14 * Math.PI / 180) * (it.u ? .74 : lk?.[1] === 'cable' ? .6 : it.kind || k === 'rack' ? .93 : .9); if (lk?.[1] === 'rack') sc.environmentIntensity = 3.4; cam.position.copy(dir.normalize()).multiplyScalar(d); cam.lookAt(0, 0, 0); P.set(k, q = { sc, cam, piv }); }
     q.piv.rotation.y = yaw; const rt = this.shotT ||= new THREE.WebGLRenderTarget(W, H, { samples: 4 }), R = this.r, old = R.getClearColor(new THREE.Color()), oa = R.getClearAlpha(), au = R.shadowMap.enabled; R.setRenderTarget(rt); R.setClearColor(0, 0); R.clear(); R.render(q.sc, q.cam); const px = this.shotP ||= new Uint8Array(W * H * 4); R.readRenderTargetPixels(rt, 0, 0, W, H, px); R.setRenderTarget(null); R.setClearColor(old, oa); R.shadowMap.enabled = au;
@@ -283,7 +284,7 @@ export class World {
   }
   dropEnt(e) { this.ents.get(e.id)?.g.removeFromParent(); this.ents.delete(e.id); this.shadows(); }
   liveOf(c) { const u = c.b.split(':')[0], d = this.g.dev.get(+u)?.d; return !!(d ? d.on : this.g.ent.get(+u)?.on); }
-  // Kabel eines Strangs liegen als Bündel nebeneinander: jedes bekommt eine feste Lage im Querschnitt
+  // Kabel im selben Kanal liegen gekämmt nebeneinander: jedes bekommt seine eigene Bahn
   laneOf(c) { const used = new Set(); for (const x of this.g.matesOf(c)) { const m = this.cableM.get(x.id); if (m) used.add(m.userData.lane); } let l = 0; while (used.has(l)) l++; return l; }
   cablePts(c, lane) {
     const [a, b] = LANES[lane % LANES.length]; let out = this.g.lanePts(c.pts).map((q, i, L) => i && i < L.length - (c.open ? 0 : 1) ? this.g.laneAt(q, a, b) : q.p);
@@ -291,16 +292,15 @@ export class World {
   }
   syncCables() {
     const live = new Set(); let dirty = false; for (const c of this.g.s.cables) { live.add(c.id); if (this.cableM.has(c.id)) continue; const lane = this.laneOf(c), way = this.cablePts(c, lane), m = new THREE.Mesh(cableGeo(way, c.type, CABLE[c.type].r, this.g.port.get(c.a)?.n, this.g.port.get(c.b)?.n, CABLE[c.type].colors[c.color], c.id), [this.cableMat(c.type, c.color, false), this.kitOff]); m.receiveShadow = true; this.scene.add(m); this.cableM.set(c.id, m); m.userData.c = c; m.userData.lane = lane; m.userData.way = way; dirty = true; }
-    for (const [id, m] of this.cableM) if (!live.has(id)) { m.removeFromParent(); m.geometry.dispose(); this.cableM.delete(id); dirty = true; } this.slow = 1; if (dirty) this.syncTies();
+    for (const [id, m] of this.cableM) if (!live.has(id)) { m.removeFromParent(); m.geometry.dispose(); this.cableM.delete(id); dirty = true; } this.slow = 1; if (dirty) this.syncHolds();
   }
   // Lichtlauf über ein Rack, wenn es im Rang steigt
   sweep(id, color) { const r = this.ents.get(id); if (!r) return; const m = new THREE.Mesh(new THREE.BoxGeometry(1.22, .05, .64), new THREE.MeshBasicMaterial({ color: new THREE.Color(color).multiplyScalar(2.2), transparent: true, opacity: .8, blending: THREE.AdditiveBlending, depthWrite: false })); r.g.add(m); (this.sweeps ||= []).push({ m, t: 0, c: color }); }
-  syncTies() { // Klettbänder um Stränge, Schienen, Schellen und Abhängungen an jedem Kabel, Stahlbögen unter Brücken
-    if (this.tieM) { this.tieM.removeFromParent(); this.tieM.geometry.dispose(); this.tieM = null; } const k = new Kit(); let n = 0;
-    for (const st of this.g.strands()) for (const b of st.runs) { const tight = this.g.s.ties[st.k], A = V(...b.a), B = V(...b.b), d = B.clone().sub(A), len = d.length(); d.divideScalar(len); const mid = b.a.map((v, i) => Math.round((v + b.b[i]) / 2)), lp = this.g.lanePts([mid, mid.map((v, i) => v + Math.round(Math.abs(d.getComponent(i))))])[0], nn = lp?.n || [0, 1, 0], N = V(...nn), Q = q => lp ? this.g.laneAt({ ...lp, p: q }, (a0 + a1) / 2, b0) : q, Ls = b.set.map(c => LANES[(this.cableM.get(c.id)?.userData.lane || 0) % LANES.length]), a0 = Math.min(...Ls.map(l => l[0])), a1 = Math.max(...Ls.map(l => l[0])), b0 = Math.min(...Ls.map(l => l[1])), b1 = Math.max(...Ls.map(l => l[1])), r = CABLE[b.set[0].type].r, c = Math.max(1, Math.round(len * G / .34)); for (let i = 0; i < c; i++) { const at = V(...Q(b.a.map((v, x) => v + d.getComponent(x) * len * (i + .5) / c))).multiplyScalar(G).addScaledVector(N, -r); tieKit(k, at, d.toArray(), nn, (a1 - a0) * .0175 + r * 2, (b1 - b0) * .0175 + r * 2, tight ? '#ffd92e' : '#565c74', !!tight); n++; } }
+  syncHolds() { // Schienen, Schellen und Abhängungen an jedem Kabel, Stahlbögen unter Brücken
+    if (this.holdM) { this.holdM.removeFromParent(); this.holdM.geometry.dispose(); this.holdM = null; } const k = new Kit(); let n = 0;
     for (const c of this.g.s.cables) for (const h of this.g.holds(c)) { holdKit(k, h, CABLE[c.type].r, CABLE[c.type].colors[c.color], c.id); n++; }
     for (const c of this.g.s.cables) for (const key of c.br || []) { const q = this.g.bridgeAt(c, key); if (q) { bridgeKit(k, q.p, q.d, q.n, CABLE[c.type].colors[c.color]); n++; } }
-    if (n) { this.tieM = new THREE.Mesh(k.build(), this.kitOn); this.tieM.castShadow = true; this.scene.add(this.tieM); }
+    if (n) { this.holdM = new THREE.Mesh(k.build(), this.kitOn); this.holdM.castShadow = true; this.scene.add(this.holdM); }
   }
   labelBox(k, n) { return canvasTex(256, 256, x => { x.fillStyle = '#a27c52'; x.fillRect(0, 0, 256, 256); x.fillStyle = '#c9a677'; x.fillRect(108, 0, 40, 256); x.fillStyle = '#f2f0e6'; x.fillRect(16, 84, 224, 104); x.fillStyle = '#14191b'; x.font = font(34); x.textAlign = 'center'; const w = info(k).name.split(' '); x.fillText(w[0].slice(0, 12), 128, 122); x.fillText((w.slice(1).join(' ') + (n > 1 ? ' ×' + n : '')).slice(0, 13), 128, 166); }); }
 
@@ -328,7 +328,7 @@ flyTo(id, bin) { const m = this.sortM.get(id); if (m) m.userData.fly = { b: BINS
   }
 
   // ---------- Hilfsobjekte ----------
-  makeHelpers() {
+  makeHelpers() { this.comic = new Toon(this.scene, this.cam);
     const S = this.scene, inst = (g, m, n) => { const i = new THREE.InstancedMesh(g, m, n); i.count = 0; i.frustumCulled = false; i.setColorAt(0, new THREE.Color()); S.add(i); return i; }, B = o => new THREE.MeshBasicMaterial(o);
     this.led = inst(new THREE.BoxGeometry(.018, .018, .006), B({}), 700); this.bar = inst(box(1, .013, .004, .5), B({}), 700); this.rings = inst(new THREE.RingGeometry(.011, .017, 20), B({ transparent: true, opacity: .95, depthTest: false }), 1600);
     this.ghost = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), B({ transparent: true, opacity: .28, depthWrite: false })); this.ghostE = new THREE.LineSegments(new THREE.EdgesGeometry(this.ghost.geometry), new THREE.LineBasicMaterial({})); this.arrow = new THREE.Mesh(new THREE.ConeGeometry(.12, .3, 3).rotateX(Math.PI / 2), B({ color: '#ffd92e' })); this.ghost.visible = this.ghostE.visible = this.arrow.visible = false; S.add(this.ghost, this.ghostE, this.arrow);
@@ -343,12 +343,12 @@ flyTo(id, bin) { const m = this.sortM.get(id); if (m) m.userData.fly = { b: BINS
   setGhost(o) { const v = !!o; this.ghost.visible = this.ghostE.visible = v; this.arrow.visible = v && !!o.dir; if (!v) return; for (const m of [this.ghost, this.ghostE]) { m.position.copy(o.pos); m.scale.copy(o.size); m.material.color.set(o.ok ? '#3dff9e' : '#ff4d4d'); } if (o.dir) { this.arrow.position.copy(o.pos).add(V(o.dir[0] * .55, .12 - o.pos.y, o.dir[1] * .55)); this.arrow.rotation.y = Math.atan2(o.dir[0], o.dir[1]); } }
   setHL(o, c = '#ffd92e') { this.hl.visible = !!o; if (o) { this.hl.position.copy(o.pos); this.hl.scale.copy(o.size); this.hl.material.color.set(c); } }
   // Vorschau beim Verlegen: liegt schon genau da, wo das Kabel später liegt, also im Kanal unter den Bügeln
-  setPreview(pts, type, color, open) { const k = pts ? JSON.stringify(pts) + color + open : ''; if (k === this.pk) return; this.pk = k; if (this.prev) { this.prev.removeFromParent(); this.prev.geometry.dispose(); this.prev = null; } if (pts && pts.length > 1) { const c = { pts, open }; this.prev = new THREE.Mesh(cableGeo(this.cablePts(c, this.laneOf(c)), type, CABLE[type].r * 1.05), this.cableMat(type, 0, false, color)); this.scene.add(this.prev); } }
+  setPreview(pts, type, color, open, xray) { const k = pts ? JSON.stringify(pts) + color + open + !!xray : ''; if (k === this.pk) return; this.pk = k; if (this.prev) { this.prev.removeFromParent(); this.prev.geometry.dispose(); this.prev = null; } if (pts && pts.length > 1) { const c = { pts, open }; this.prev = new THREE.Mesh(cableGeo(this.cablePts(c, this.laneOf(c)), type, CABLE[type].r * 1.05), this.cableMat(type, 0, false, color)); this.scene.add(this.prev); if (xray) { this.xm ||= new THREE.MeshBasicMaterial({ transparent: true, opacity: .3, depthTest: false, depthWrite: false }); this.xm.color.set(color); const x = new THREE.Mesh(this.prev.geometry, this.xm); x.renderOrder = 9; this.prev.add(x); } } } // xray: der Weg im Inneren des Racks schimmert durch
   setRings(list, hover) { const o = new THREE.Object3D(), c = new THREE.Color(); this.rings.count = Math.min(1600, list.length); list.slice(0, 1600).forEach((p, i) => { o.position.set(...p.g).multiplyScalar(G); o.lookAt(o.position.x + p.n[0], o.position.y, o.position.z + p.n[2]); o.scale.setScalar(p === hover ? 1.5 : 1); o.updateMatrix(); this.rings.setMatrixAt(i, o.matrix); this.rings.setColorAt(i, c.set(p === hover ? '#ffffff' : CABLE[p.type].colors[0]).multiplyScalar(1.4)); }); this.rings.instanceMatrix.needsUpdate = true; this.rings.instanceColor.needsUpdate = true; }
 
   // Minispiel auf eigener Bühne: der Raum ruht so lange
   renderSub(dt, t) { this.rp.scene = this.sub.scene; this.rp.camera = this.sub.cam; const gu = this.grade.uniforms; gu.t.value = t % 10; gu.toon.value = this.toon; gu.heat.value = Math.max(0, this.heat - .35) / .65; this.r.getDrawingBufferSize(gu.res.value); gu.hit.value = Math.max(0, gu.hit.value - dt * 2.5); this.shadows(); this.comp.render(dt); }
-  syncAll() { for (const r of this.ents.values()) r.g.removeFromParent(); this.ents.clear(); for (const m of this.cableM.values()) m.removeFromParent(); this.cableM.clear(); this.tieM?.removeFromParent(); this.tieM = null; this.buildRoom(); this.syncPanels(); this.g.s.ents.forEach(e => this.syncEnt(e)); this.syncCables(); this.syncSort(); for (const m of this.messM.values()) m.removeFromParent(); this.messM.clear(); this.syncMess(); }
+  syncAll() { for (const r of this.ents.values()) r.g.removeFromParent(); this.ents.clear(); for (const m of this.cableM.values()) m.removeFromParent(); this.cableM.clear(); this.holdM?.removeFromParent(); this.holdM = null; this.buildRoom(); this.syncPanels(); this.g.s.ents.forEach(e => this.syncEnt(e)); this.syncCables(); this.syncSort(); for (const m of this.messM.values()) m.removeFromParent(); this.messM.clear(); this.syncMess(); }
   locker() { // Türbild mit allen Stickern, wird bei jedem neuen Sticker neu gemalt
     if (!this.lk) { const c = document.createElement('canvas'); c.width = 512; c.height = 1505; const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; this.lk = { c, t, m: std({ map: t, transparent: true, roughness: .38, metalness: .05, polygonOffset: true, polygonOffsetFactor: -1 }), key: '' }; } this.paintLocker(); return this.lk;
   }
@@ -363,19 +363,23 @@ flyTo(id, bin) { const m = this.sortM.get(id); if (m) m.userData.fly = { b: BINS
   // Aufstellen: Möbel plumpsen auf den Boden, Geräte gleiten ins Rack
   wallArt(r) { // Graffiti auf beiden Seiten und der Rückwand
     const a = r.e.art, L = this.artM ||= new Map(); r.artK = a ? a.k + a.p + a.r : ''; if (r.art) { r.g.remove(r.art); r.art = null; } if (!a) return; if (!L.has(r.artK)) { const T = canvasTex(512, 768, x => drawArt(x, a.k, a.p, a.r)), q = std({ map: T, transparent: true, roughness: .52, metalness: .05, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }); T.anisotropy = 8; q.emissive.set('#fff'); q.emissiveMap = T; q.emissiveIntensity = a.p === GLOW ? .5 : .1; L.set(r.artK, q); }
-    const G = this.artG ||= mergeGeometries([...[-1, 1].map(s => new THREE.PlaneGeometry(.5, .75).rotateY(s * Math.PI / 2).translate(s * .6055, 1.36, 0)), new THREE.PlaneGeometry(1, 1.5).rotateY(Math.PI).translate(0, 1.18, -.3045)]); r.art = new THREE.Mesh(G, L.get(r.artK)); r.art.receiveShadow = true; r.art.renderOrder = 1; r.g.add(r.art);
+    const G = this.artG ||= mergeGeometries([...[-1, 1].map(s => new THREE.PlaneGeometry(.42, .7).rotateY(s * Math.PI / 2).translate(s * .6055, 1.36, -.04)), new THREE.PlaneGeometry(1, 1.5).rotateY(Math.PI).translate(0, 1.18, -.3045)]); r.art = new THREE.Mesh(G, L.get(r.artK)); r.art.receiveShadow = true; r.art.renderOrder = 1; r.g.add(r.art);
   }
-  wob(id) { this.pop(id); Object.assign(this.pops.at(-1), { t: .15, hit: 1 }); } // nur federn, nicht fallen
-  pop(id, dev) { (this.pops ||= []).push({ id, dev, t: 0 }); }
+  wob(id) { this.pop(id, null, 0); Object.assign(this.pops.at(-1), { t: .15, hit: 1 }); } // nur federn, nicht fallen
+  pop(id, dev, v) { (this.pops ||= []).push({ id, dev, t: 0, v: v ?? this.comic.pick(dev ? 'slide' : 'land', [0, 1, 2, 3]) }); }
   runPops(dt) {
     this.pops = this.pops.filter(q => {
       const r = this.ents.get(q.id); if (!r) return false; const d = q.dev && r.devs?.get(q.dev); if (q.dev && !d) return false; q.t += dt; const L = d ? [d.body, d.front] : [r.g]; for (const m of L) m.userData.p0 ||= m.position.clone();
-      if (d) { const k = Math.min(1, q.t / .3), e = 1 + 2.4 * (k - 1) ** 3 + 1.4 * (k - 1) ** 2; for (const m of L) m.position.z = m.userData.p0.z + .34 * (1 - e); }
+      if (d) { // hineingleiten, in Rasten einrücken, zuknallen, reinruckeln, einmal heraus und wieder hinein (Aufrüsten)
+        const o = d.body.parent, k = Math.min(1, q.t / [.3, .42, .2, .46, .55][q.v]); let z = 0, y = 0; if (q.v === 0) z = 1 - (1 + 2.4 * (k - 1) ** 3 + 1.4 * (k - 1) ** 2); else if (q.v === 1) { const s = k * 4 % 1; z = 1 - (Math.floor(k * 4) + (k < 1 ? s ** 5 : 0)) / 4; } else if (q.v === 2) z = k < 1 ? 1 - k ** 3 : Math.abs(Math.sin((q.t - .2) * 24)) * Math.exp(-(q.t - .2) * 14) * .16; else if (q.v === 3) { z = (1 - k) ** 1.6; y = Math.sin(q.t * 34) * .05 * (1 - k); } else z = Math.sin(k * Math.PI);
+        for (const m of L) m.position.z = m.userData.p0.z + .34 * z; o.rotation.y = y; if (q.t >= .62) o.rotation.y = 0; }
+      else if (q.v) { // kreiselnd landen, von der Kante kippen, aufploppen
+        const g = r.g, u = g.userData; u.r0 ??= g.rotation.y; const T = [0, .34, .3, .22][q.v], f = Math.min(1, q.t / T), a = q.t - T, s = a > 0 ? Math.exp(-a * 11) * Math.cos(a * 25) * .11 : 0; g.position.y = u.p0.y + (q.v === 1 ? .55 * (1 - f * f) : q.v === 2 ? Math.sin(.2 * (1 - f ** 3)) * .5 : 0); g.rotation.y = u.r0 + (q.v === 1 ? 2.4 * (1 - f) ** 2 : 0); g.rotation.z = q.v === 2 ? .2 * (1 - f ** 3) : 0; const e = q.v === 3 ? .1 + .9 * f ** .6 : 1; g.scale.set(e * (1 + s * .6), e * (1 - s), e * (1 + s * .6)); if (q.t >= .8) { g.rotation.y = u.r0; g.rotation.z = 0; } }
       else { const f = Math.min(1, q.t / .15), s = q.t > .15 ? Math.exp(-(q.t - .15) * 13) * Math.cos((q.t - .15) * 26) * .13 : 0; r.g.position.y = r.g.userData.p0.y + .3 * (1 - f * f); r.g.scale.set(1 + s * .6, 1 - s, 1 + s * .6); if (f === 1 && !q.hit) { q.hit = 1; const p = r.g.position; for (let i = 0; i < 3; i++) this.burst(new THREE.Vector3(p.x + (Math.random() - .5) * .7, p.y + .06, p.z + (Math.random() - .5) * .7), i ? '#b9a6ff' : '#9fdcf0', 9, .8); } }
-      this.shadows(); if (q.t < .62) return true; for (const m of L) { m.position.copy(m.userData.p0); m.scale.setScalar(1); } this.shadows(); return false; });
+      this.shadows(); if (q.t < (q.v && !d ? .8 : .62)) return true; for (const m of L) { m.position.copy(m.userData.p0); m.scale.setScalar(1); } this.shadows(); return false; });
   }
   update(dt, t) {
-    if (this.pops?.length) this.runPops(dt);
+    if (this.pops?.length) this.runPops(dt); if (!this.sub) this.comic.update(dt, t);
     if (this.sweeps?.length) this.sweeps = this.sweeps.filter(q => { q.t += dt / 1.1; q.m.position.y = .1 + 2.2 * Math.min(1, q.t); q.m.material.opacity = .8 * (1 - q.t * q.t); if (Math.random() < .5) this.burst(new THREE.Vector3((Math.random() - .5) * 1.1, 0, .34).add(q.m.position).applyMatrix4(q.m.parent.matrixWorld), q.c, 2, .5); if (q.t < 1) return true; q.m.removeFromParent(); q.m.geometry.dispose(); q.m.material.dispose(); return false; });
     if (this.sub) return this.renderSub(dt, t); this.rp.scene = this.scene; this.rp.camera = this.cam;
     this.time.value = t; this.slow = (this.slow || 0) + dt; const o = new THREE.Object3D(), c = new THREE.Color();

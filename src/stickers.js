@@ -16,7 +16,7 @@ export const STICKERS = {
   layers: { name: 'Tieftaucher', what: n => `${n} Schichten geschafft`, base: 5, mul: 2.4 },
   chats: { name: 'Nachbarschaft', what: n => `${n} Herzen gesammelt`, base: 2, mul: 2 },
   bosses: { name: 'Bossbezwinger', what: n => `${n} Endgegner besiegt`, base: 1, mul: 2.2 },
-  ties: { name: 'Klettkönig', what: n => `${n} Stränge festgezurrt`, base: 4, mul: 2.2 },
+  ports: { name: 'Tunnelbauer', what: n => `${n} Kabel durchgeführt`, base: 4, mul: 2.2 },
   moves: { name: 'Nomade', what: n => `${n} Mal umgezogen`, base: 1, mul: 2 },
 };
 export const stickNeed = (k, l) => { const v = STICKERS[k].base * STICKERS[k].mul ** l, p = 10 ** Math.max(0, Math.floor(Math.log10(v)) - 1); return Math.max(l + 1, Math.round(v / p) * p); };
@@ -42,7 +42,7 @@ const ART = {
   layers: [c(50, 46, 36, Y) + p('M26 78h48v16H26z', Y) + p('M4 40h14v18H4zM82 40h14v18H82z', P), c(50, 46, 25, D) + eyes(41, 43, .95, 18) + grin(42, 57, 16) + `<path d="M34 86h32" stroke="${P}" stroke-width="6"/><path d="M33 32q6-9 15-9" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/>`],
   chats: [p('M10 12h80v52H52L30 86l3-22H10z', C) + p('M50 24c8-14 30-6 24 10-4 9-14 15-24 24-10-9-20-15-24-24-6-16 16-24 24-10z', P), eyes(42, 36, .75, 16) + grin(44, 46, 12)],
   bosses: [p('M31 2h38v20h13v9H18v-9h13z', D) + p('M12 34h76l-4 44H16z', O) + p('M42 78h16l5 9-13 13-13-13z', P), `<path d="M33 18h34" stroke="${Y}" stroke-width="6"/><path d="M21 42h58l-3 28H24z" fill="${K}"/><path d="M31 48l10 10m0-10L31 58M59 48l10 10m0-10L59 58" stroke="${W}" stroke-width="4.500" stroke-linecap="round"/><path d="M40 66q5-5 10 0t10 0" fill="none" stroke="${W}" stroke-width="3.500" stroke-linecap="round"/>`],
-  ties: [p('M22 4h16v92H22z', C) + p('M42 0h16v100H42z', P) + p('M62 4h16v92H62z', G) + p('M10 36h76l12-8v36l-12-2H10z', Y), eyes(39, 47, .85, 21) + grin(40, 56, 17)],
+  ports: [p('M6 26c16 0 18 0 26 8v14c-8-6-14-6-26-6z', P) + p('M94 74c-16 0-18 0-26-8V52c8 6 14 6 26 6z', C) + p('M28 12h44v76H28z', '#5b4b96') + p('M36 24h28v52H36z', D) + p('M37 25h5v20h-5zM45 25h5v18h-5zM53 25h5v20h-5zM37 75h5V57h-5zM45 75h5V59h-5zM53 75h5V57h-5z', Y), eyes(42, 46, .85, 17) + grin(42, 57, 14)],
   moves: [p('M6 28h52v48H6z', G) + p('M58 40h20l16 18v18H58z', Y) + c(26, 78, 12, D) + c(74, 78, 12, D), eyes(24, 46, .95, 18) + grin(25, 60, 15) + `<path d="M66 46h10l9 11H66z" fill="${C}" stroke="${K}" stroke-width="2.6"/>` + c(26, 78, 4.5, W) + c(74, 78, 4.5, W)],
 };
 let uid = 0; export function sticker(k, l) { const [a, f] = ART[k], id = 'sk' + uid++; if (!l) return `<svg class="sk off" viewBox="-8 -8 116 116"><g stroke="#55507a" stroke-width="3" stroke-dasharray="7 6" stroke-linejoin="round">${a.replace(/fill="[^"]*"/g, 'fill="#1a1633"')}</g></svg>`;

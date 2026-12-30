@@ -1,5 +1,5 @@
 // Alle Spielinhalte & Balancing-Werte an einer Stelle.
-export const VERSION = '4.2';    // steht im Titelbild und in der Pause, bei jedem Update erhöhen
+export const VERSION = '4.3';    // steht im Titelbild und in der Pause, bei jedem Update erhöhen
 export const G = 0.025;          // Kabelraster in Metern
 export const CELL = 24;          // Rasterpunkte pro Bodenkachel (0,6 m)
 export const U = 5;              // Rasterpunkte pro Höheneinheit
@@ -16,8 +16,9 @@ export const UPLINK = [
 ];
 
 export const ITEMS = {
-  rack:  { cat: 'bau', name: 'Rack 16U', price: 110, lvl: 1, desc: '16 Höheneinheiten. In den Kabelkanälen links, rechts und oben werden Kabel zu einem Strang.' },
+  rack:  { cat: 'bau', name: 'Rack 16U', price: 110, lvl: 1, desc: '16 Höheneinheiten. Kabelkanäle links und rechts, mit Bürsten zum Durchführen nach außen, hinten, oben und auf die andere Seite.' },
   tray:  { cat: 'bau', name: 'Kabeltrasse', price: 12, lvl: 2, desc: 'Hängt auf 2,4 m. Kabel darauf gelten als sauber geführt.' },
+  gully: { cat: 'bau', name: 'Bodenkanal', price: 14, lvl: 2, desc: 'Flache Platte mit Glasdeckel. Kabel laufen darunter quer durch den Raum, du läufst einfach drüber.' },
   bridge: { cat: 'bau', kind: 'bridge', name: 'Kabelbrücke', price: 18, lvl: 1, desc: 'Hebt ein Kabel über ein anderes. Wird beim Verlegen von selbst eingesetzt, solange du welche dabei hast.' },
   srv1:  { cat: 'server', name: 'Gehäuse Mk1', price: 90, lvl: 1, u: 2, max: 2, watt: 20, desc: 'Nimmt Teile bis Stufe 2.' },
   srv2:  { cat: 'server', name: 'Gehäuse Mk2', price: 1000, lvl: 4, u: 2, max: 3, watt: 30, boost: 1.1, desc: 'Teile bis Stufe 3, +10 % Leistung.' },
@@ -28,6 +29,7 @@ export const ITEMS = {
   sw1:   { cat: 'infra', name: 'Switch 150', price: 60, lvl: 1, u: 2, kind: 'switch', cap: 150, desc: '8 Ports, 150 TB/s.' },
   sw2:   { cat: 'infra', name: 'Switch 2000', price: 1900, lvl: 5, u: 2, kind: 'switch', cap: 2000, desc: '8 Ports, 2.000 TB/s.' },
   sw3:   { cat: 'infra', name: 'Switch 25k', price: 50000, lvl: 9, u: 2, kind: 'switch', cap: 25000, desc: '8 Ports, 25.000 TB/s.' },
+  duct1: { cat: 'infra', name: 'Rangierfeld', price: 70, lvl: 2, u: 2, kind: 'duct', desc: 'Kommt ins Rack. Zwei Rinnen mit Führungsringen, in denen Kabel von links nach rechts laufen.' },
   cool1: { cat: 'kuehl', name: 'Kühlmodul 2 kW', price: 180, lvl: 2, u: 2, kind: 'cooler', cap: 2000, desc: 'Kommt ins Rack, braucht eine Leitung vom Chiller.' },
   cool2: { cat: 'kuehl', name: 'Kühlmodul 7 kW', price: 5200, lvl: 6, u: 2, kind: 'cooler', cap: 7000, desc: 'Kommt ins Rack, braucht eine Leitung vom Chiller.' },
   cool3: { cat: 'kuehl', name: 'Kühlmodul 25 kW', price: 120000, lvl: 10, u: 2, kind: 'cooler', cap: 25000, desc: 'Kommt ins Rack, braucht eine Leitung vom Chiller.' },

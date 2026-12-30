@@ -5,7 +5,8 @@ const st = k => g => g.s.stats[k] > 0, any = o => Object.keys(o || {}).length > 
 // n: Name, how: wo und womit, lv: ab Level, ok: schon gemacht?, to: passende Tabletseite oder die Kommandozentrale (cmd), j: Reiter dort, art: Sticker oder Zeichnung
 export const EXPLORE = {
   sort: { n: 'Sortiertisch', how: 'Nimm einen Sortierauftrag an und kipp die Kiste am Tisch aus.', lv: 1, ok: st('sorted'), to: 'cmd', j: 'work', art: 'sorted', c: '#ff9a3d' },
-  tie: { n: 'Kabel festzurren', how: 'Leg zwei Kabel in denselben Kanal und klick mit leerer Hand auf den Strang.', lv: 1, ok: st('ties'), art: 'ties', c: '#ff6fae' },
+  port: { n: 'Durchführung', how: 'Klick beim Kabelziehen auf eine Bürste im Kabelkanal. R wechselt, wo das Kabel wieder herauskommt.', lv: 1, ok: st('ports'), art: 'ports', c: '#ff6fae' },
+  strip: { n: 'Server aufrüsten', how: 'Ziel auf einen Server und halt U für das nächste Gehäuse. R halten holt alle Teile heraus.', lv: 4, ok: st('cases'), art: '<path d="M8 34h44v18H8zM30 4l16 16H36v10H24V20H14z"/>', c: '#ffd92e' },
   fix: { n: 'Störungen beheben', how: 'Klick einen kaputten Server an. Jede Störung hat ihr eigenes Minispiel.', lv: 1, ok: st('repairs'), art: 'repairs', c: '#9d7bff' },
   crank: { n: 'Anlasser', how: 'Klick kurz auf eine Stromquelle, zum Beispiel dein Schwungrad.', lv: 1, ok: st('cranks'), art: 'cranks', c: '#19d8e8' },
   foto: { n: 'Kabelfoto', how: 'Drück P und fotografier dein schönstes Rack.', lv: 1, ok: st('fotos'), to: 'album', art: '<path d="M8 18h10l4-7h16l4 7h10v31H8zM30 23a10 10 0 100 20 10 10 0 000-20zm0 5a5 5 0 110 10 5 5 0 010-10z" fill-rule="evenodd"/>', c: '#7ff0ff' },

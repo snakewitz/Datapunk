@@ -16,7 +16,7 @@ export const FOTO = {
   fotoWait() { const q = this.fotoSync(); return q.n >= FILMS ? 0 : Math.max(0, FILM - (this.s.stats.time - q.t)); },
   fanLv() { let l = 0; while (this.s.fans >= fanNeed(l + 1)) l++; return l; },
   fotoScore(e, q) { // Ordnung zählt am meisten, dann Ausschnitt und Schärfe, Extras sind ein Bonus
-    const o = Math.round(this.rackOrder(e) || 0), srv = e.devs.filter(d => d.parts && d.on).length, extra = Math.min(10, this.tied(e) * 2 + (e.art ? 3 : 0) + (e.ten ? 2 : 0) + (srv >= 4 ? 3 : 0)), comp = q.fill * .4 + q.mid * .3 + q.front * .3, v = Math.round(Math.min(100, o * .5 * (.45 + .55 * comp) + comp * 25 + q.focus * 15 + extra)); // wer das Rack kaum drauf hat, kann auch die Ordnung nicht zeigen
+    const o = Math.round(this.rackOrder(e) || 0), srv = e.devs.filter(d => d.parts && d.on).length, extra = Math.min(10, Math.min(6, this.hidden(e)) + (e.art ? 3 : 0) + (e.ten ? 2 : 0) + (srv >= 4 ? 3 : 0)), comp = q.fill * .4 + q.mid * .3 + q.front * .3, v = Math.round(Math.min(100, o * .5 * (.45 + .55 * comp) + comp * 25 + q.focus * 15 + extra)); // wer das Rack kaum drauf hat, kann auch die Ordnung nicht zeigen
     return { v, rank: fotoRank(v), o, extra };
   },
   shoot(e, q) { // Bild machen: verbraucht Film, bringt Fans, bei neuem Rekord doppelt

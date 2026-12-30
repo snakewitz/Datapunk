@@ -32,7 +32,9 @@ export const DRONES = {
 };
 export const GROW = {
   ...ALBUM, ...HUNT, ...TOWN, ...WALLART, ...DUEL, ...CHAT, ...DIVE, ...LOOK, ...ROUTE, ...RENT, ...FOTO, ...EXPL,
-  grow() { const s = this.s; for (const [k, c, m] of [['buf', 200, 3.6], ['grab', 1500, 14]]) if (s.up?.[k]) { for (let i = 0; i < s.up[k]; i++) s.credits += Math.round(c * m ** i); delete s.up[k]; } if (s.net?.c) { for (const [a, b, f] of [['push', 'takt', 1], ['hold', 'watt', .25]]) if (s.net.c[a]) { s.net.c[b] = (s.net.c[b] || 0) + Math.round(s.net.c[a] * f); delete s.net.c[a]; } for (const P of s.net.pick || []) for (const c of P.o) c[0] = { push: 'takt', hold: 'watt' }[c[0]] || c[0]; } if (s.hunt) s.hunt = s.hunt.filter(h => h.k !== 'harvests'); for (const q of Object.values(s.chat || {})) if (q.fav?.k === 'harvests' || q.fav?.[0] === 'harvests') q.fav = null; s.cores ??= 0; s.skill ||= {}; s.drone ||= {}; s.rep ||= {}; s.ghostT ??= 160; s.courT ??= 280; s.stick ||= {}; s.hunt ||= []; s.done ||= {}; s.gal ||= {}; s.arts ||= []; s.peakC ??= s.cables.length; s.chat ||= {}; s.brain ||= {}; s.look ||= { own: {} }; s.tenLv ||= {}; s.fans ??= 0; s.seen ||= {}; s.foto ||= { n: 3, t: s.stats?.time || 0, best: 0 }; },
+  grow() { const s = this.s; if (s.ties || s.stats?.ties) { delete s.ties; const T = s.stats, n = T.ties || 0; delete T.ties; T.ports = Math.max(T.ports || 0, n); if (s.stick?.ties) { s.stick.ports = Math.max(s.stick.ports || 0, s.stick.ties); delete s.stick.ties; } } // Klettbänder gibt es nicht mehr, der Stickerstand zählt für die Durchführungen weiter
+    if (s.hunt) s.hunt = s.hunt.filter(h => h.k !== 'ties'); if (s.seen?.tie) { s.seen.port = s.seen.tie; delete s.seen.tie; } for (const e of s.ents) for (const w of e.ten?.w || []) if (w[0] === 'tie') w[0] = 'port'; for (const q of Object.values(s.chat || {})) if (q.fav?.k === 'ties' || q.fav?.[0] === 'ties') q.fav = null;
+    for (const [k, c, m] of [['buf', 200, 3.6], ['grab', 1500, 14]]) if (s.up?.[k]) { for (let i = 0; i < s.up[k]; i++) s.credits += Math.round(c * m ** i); delete s.up[k]; } if (s.net?.c) { for (const [a, b, f] of [['push', 'takt', 1], ['hold', 'watt', .25]]) if (s.net.c[a]) { s.net.c[b] = (s.net.c[b] || 0) + Math.round(s.net.c[a] * f); delete s.net.c[a]; } for (const P of s.net.pick || []) for (const c of P.o) c[0] = { push: 'takt', hold: 'watt' }[c[0]] || c[0]; } if (s.hunt) s.hunt = s.hunt.filter(h => h.k !== 'harvests'); for (const q of Object.values(s.chat || {})) if (q.fav?.k === 'harvests' || q.fav?.[0] === 'harvests') q.fav = null; s.cores ??= 0; s.skill ||= {}; s.drone ||= {}; s.rep ||= {}; s.ghostT ??= 160; s.courT ??= 280; s.stick ||= {}; s.hunt ||= []; s.done ||= {}; s.gal ||= {}; s.arts ||= []; s.peakC ??= s.cables.length; s.chat ||= {}; s.brain ||= {}; s.look ||= { own: {} }; s.tenLv ||= {}; s.fans ??= 0; s.seen ||= {}; s.foto ||= { n: 3, t: s.stats?.time || 0, best: 0 }; },
   skill(k) { return this.s.skill[k]?.l || 0; },
   skillNeed(k, l = this.skill(k)) { return Math.round(SKILLS[k].base * 1.24 ** l); },
   bonus(k) { return 1 + SKILLS[k].per * this.skill(k); },
@@ -62,11 +64,11 @@ export const GROW = {
   // Kabelspinne: schlechtestes Kabel, bei dem sie noch nicht aufgegeben hat
   spinSig() { return this.s.cables.length + '|' + (this.s.cables.at(-1)?.id || 0); },
   spinNext() { const N = this.spinNo ||= new Map(), sig = this.spinSig(); let b = null; for (const c of this.s.cables) if (c.q && c.q.stars < 3 && !c.br && N.get(c.id) !== sig && (!b || c.q.stars < b.q.stars)) b = c; return b; },
-  respin(c) { // neu verlegen, aber nur, wenn danach insgesamt mehr Sterne da sind und kein Klettband verloren geht
-    const s = this.s, L = s.cables, i = L.indexOf(c), sum = () => s.cables.reduce((a, q) => a + (q.q?.stars || 0), 0), ties = { ...s.ties }, n0 = Object.keys(ties).length, a0 = sum(), old = c.pts, put = () => { s.cables = L; this.indexCables(); this.update(0); };
-    s.cables = L.filter(q => q !== c); this.indexCables(); const r = this.smart(c.a, c.b), q = r && this.evalPath(r.pts, c.type, c.a, c.b); if (q && q.stars > c.q.stars) c.pts = r.pts; put(); this.strands();
-    if (c.pts !== old && sum() > a0 && Object.keys(s.ties).length >= n0) { this.s.stats.spins = (this.s.stats.spins || 0) + 1; this.emit('cables'); return true; }
-    c.pts = old; put(); s.ties = ties; this.tieC = null; this.update(0); this.spinNo.set(c.id, this.spinSig()); return false;
+  respin(c) { // neu verlegen, aber nur, wenn danach insgesamt mehr Sterne da sind
+    const s = this.s, L = s.cables, i = L.indexOf(c), sum = () => s.cables.reduce((a, q) => a + (q.q?.stars || 0), 0), a0 = sum(), old = c.pts, put = () => { s.cables = L; this.indexCables(); this.update(0); };
+    s.cables = L.filter(q => q !== c); this.indexCables(); const r = this.smart(c.a, c.b), q = r && this.evalPath(r.pts, c.type, c.a, c.b); if (q && q.stars > c.q.stars) c.pts = r.pts; put();
+    if (c.pts !== old && sum() > a0) { this.s.stats.spins = (this.s.stats.spins || 0) + 1; this.emit('cables'); return true; }
+    c.pts = old; put(); this.spinNo.set(c.id, this.spinSig()); return false;
   },
   // Stammkunden: je mehr Aufträge für jemanden, desto besser zahlt er
   loyal(c) { return Math.min(10, Math.floor(Math.sqrt(this.s.rep[c] || 0))); },

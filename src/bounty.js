@@ -5,7 +5,7 @@ const has = (g, k) => g.s.ents.some(e => e.item === k), gens = g => g.s.ents.som
 export const BOUNTY = {
   cables: { t: n => `Verleg ${n} Kabel`, n: [4, 6, 8], art: 'cables' },
   star3: { t: n => `Verleg ${n} Kabel mit drei Sternen`, n: [3, 4, 6], art: 'cables' },
-  ties: { t: n => `Zurr ${n} Kabelstränge fest`, n: [2, 3, 4], art: 'ties', on: g => g.s.stats.ties > 0 },
+  ports: { t: n => `Führ ${n} Kabel durch Bürste oder Rangierfeld`, n: [2, 3, 4], art: 'ports', on: g => g.s.stats.ports > 0 },
   sorted: { t: n => `Sortier ${n} Teile am Tisch`, n: [10, 20, 30], art: 'sorted' },
   repairs: { t: n => `Behebe ${n} Störungen`, n: [2, 3], art: 'repairs', on: g => g.s.level >= 3 },
   srank: { t: n => n > 1 ? `Hol ${n} Mal Rang S` : 'Hol einmal Rang S', n: [1, 2, 3], art: 'srank', on: g => g.s.stats.srank > 0 },

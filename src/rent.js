@@ -7,7 +7,7 @@ export const WISH = {
   srv: { n: [2, 3, 4, 5, 6], t: n => `${n} laufende Server`, now: (g, e) => srv(e).length },
   cool: { n: [70, 62, 56, 50, 46], t: n => `Höchstens ${n} °C`, now: (g, e) => Math.round(e.temp), less: 1 },
   art: { n: [1, 1, 1, 1, 1], t: () => 'Ein Graffiti am Rack', now: (g, e) => e.art ? 1 : 0 },
-  tie: { n: [1, 1, 2, 2, 3], t: n => n > 1 ? `${n} feste Kabelstränge` : 'Ein fester Kabelstrang', now: (g, e) => g.tied(e) },
+  port: { n: [1, 2, 3, 4, 6], t: n => n > 1 ? `${n} Kabel durch Bürste oder Rangierfeld` : 'Ein Kabel durch Bürste oder Rangierfeld', now: (g, e) => g.hidden(e) },
   tier: { n: [1, 2, 3, 4, 5], t: n => `Eine CPU der Stufe ${n}`, now: (g, e) => Math.max(0, ...srv(e).map(d => d.parts.cpu ? ITEMS[d.parts.cpu].tier : 0)) },
   gpu: { n: [1, 1, 2, 3, 4], t: n => n > 1 ? `${n} Server mit GPU` : 'Ein Server mit GPU', now: (g, e) => srv(e).filter(d => d.parts.gpu).length },
   deko: { n: [1, 2, 3, 4, 5], t: n => n > 1 ? `${n} verschiedene Möbel im Raum` : 'Ein schönes Möbelstück im Raum', now: g => g.styles() },
