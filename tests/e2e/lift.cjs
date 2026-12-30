@@ -2,7 +2,7 @@
 const { chromium } = require('playwright'), assert = require('assert'), S = process.env.OUT || '/tmp';
 (async () => {
   const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), p = await b.newPage({ viewport: { width: 960, height: 540 } }), err = []; p.on('pageerror', e => err.push(e.stack)); const st = (f, a) => p.evaluate(f, a), wait = (f, a) => p.waitForFunction(f, a, { timeout: 60000 });
-  await p.addInitScript(() => { localStorage['datapunk.opts'] = JSON.stringify({ full: 0, quality: 0, all: 0, refl: 0 }); }); await p.goto('http://localhost:8099/'); await wait(() => window.datapunk); await p.click('#mode'); await p.click('[data-k=klein]'); await wait(() => document.getElementById('term').hidden);
+  await p.addInitScript(() => { localStorage['datapunk.opts'] = JSON.stringify({ full: 0, quality: 0, all: 0, refl: 0 }); }); await p.goto('http://localhost:8099/'); await wait(() => window.datapunk); await p.click('#mode'); await p.evaluate(() => document.querySelector('[data-k=klein]').click()); await wait(() => document.getElementById('term').hidden);
   await st(() => { const g = datapunk.game; g.s.nextEvent = g.s.ghostT = g.s.courT = g.s.chatAt = g.s.stormT = 1e9;
     window.tap = () => { for (const t of ['keydown', 'keyup']) document.body.dispatchEvent(new KeyboardEvent(t, { code: 'KeyX', key: 'x', bubbles: true })); };
     window.on = () => [...g.dev.values()].filter(x => x.d.on).length; window.at = (x, y, z, dx, dz) => { const P = datapunk.pl; P.p.set(x + dx, 1.66, z + dz); P.yaw = Math.atan2(dx, dz); P.pitch = Math.atan2(y - 1.66, Math.hypot(dx, dz)); };

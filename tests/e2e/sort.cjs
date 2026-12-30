@@ -4,7 +4,7 @@ const { chromium } = require('playwright'), assert = require('assert');
   const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), p = await b.newPage({ viewport: { width: 480, height: 270 } }), errs = [];
   p.on('pageerror', e => errs.push(e.stack)); p.on('console', m => { if (m.type() === 'error') errs.push(m.text().slice(0, 500)); }); const st = (f, a) => p.evaluate(f, a), wait = (f, a) => p.waitForFunction(f, a, { timeout: 15000 });
   await p.addInitScript(() => { localStorage['datapunk.opts'] = JSON.stringify({ full: 0, quality: 0, all: 0 }); }); await p.goto('http://localhost:8099/'); await p.waitForFunction('window.datapunk');
-  await p.click('#mode'); await p.click('[data-k=klein]'); await p.waitForFunction(() => document.getElementById('term').hidden);
+  await p.click('#mode'); await p.evaluate(() => document.querySelector('[data-k=klein]').click()); await p.waitForFunction(() => document.getElementById('term').hidden);
   const out = () => wait(() => !datapunk.sg.on && datapunk.sg.k === 0), into = () => wait(() => datapunk.sg.on && datapunk.sg.k === 1);
   // Questmarke: weit weg sichtbar, direkt davor nicht
   await st(() => { const d = datapunk; d.game.give('shards'); d.game.s.quest = 5; const q = d.game.quest; Object.defineProperty(d.game, 'quest', { value: { ...q, m: 'table' }, configurable: true }); d.pl.p.set(4.2, 1.66, 5.2); d.pl.yaw = 1.2; }); await wait(() => datapunk.world.wayP?.x === .7 && datapunk.world.way.visible);

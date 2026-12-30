@@ -1,7 +1,7 @@
 // Kopfgelder und Beutekisten: drei kleine Ziele laufen immer nebenbei, jedes bringt eine Kiste mit drei Karten.
 import { ITEMS } from './data.js';
 const has = (g, k) => g.s.ents.some(e => e.item === k), gens = g => g.s.ents.some(e => e.kind === 'gen' && ITEMS[e.item].care);
-// n: Größen des Ziels, art: Sticker als Bild, on: ab wann es drankommt
+// n: Größen des Ziels, art: Symbol, on: ab wann es drankommt
 export const BOUNTY = {
   cables: { t: n => `Verleg ${n} Kabel`, n: [4, 6, 8], art: 'cables' },
   star3: { t: n => `Verleg ${n} Kabel mit drei Sternen`, n: [3, 4, 6], art: 'cables' },

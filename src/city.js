@@ -232,7 +232,7 @@ export class City {
   low(on) { this.slim = on; for (const m of [...this.water, this.mist, ...this.beams]) m.visible = !on; } // sparsame Grafik
   // Wetter: zieht von selbst weiter. k = Name aus WETTER, quick beim Auslösen von Hand
   weather(k, quick) { this.wx = k; this.wxT = WETTER[k].dauer; this.wxS = quick ? 1.1 : 9; this.nextFlash = quick ? 1.5 : 6; }
-  strike() { this.fl = 0; this.fk = rr(.6, 1); this.bolt?.(); this.boom = [rr(.3, .8) + (1 - this.fk) * 8, this.fk]; /* fern: später und dumpfer */ }
+  strike() { this.fl = 0; this.fk = rr(.6, 1); this.bolt?.(); this.onStrike?.(); this.boom = [rr(.3, .8) + (1 - this.fk) * 8, this.fk]; /* fern: später und dumpfer */ }
   wave(col) { this.wv = 0; this.wc = new THREE.Color(col); } // eine Lichtwelle läuft vom eigenen Haus durch die Stadt
   show(k) { if (k === 'blitz') this.strike(); else if (WETTER[k]) this.weather(k, true); else this.life?.[k]?.(); }
   update(t) {

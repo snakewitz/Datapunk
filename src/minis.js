@@ -1,7 +1,8 @@
 // Minispiele zum Ausprobieren: jedes startet mit einem Übungsstand, der eigene Spielstand bleibt unberührt.
 import { Game, newState } from './sim.js';
 import { ITEMS } from './data.js';
-import { drawn, exArt } from './explore.js';
+import { exArt } from './explore.js';
+import { drawn } from './icons.js';
 // n: Name, d: was man tut, c: Farbe, art: Zeichnung oder ex: Bild von der Entdecken-Seite
 export const MINIS = {
   route: { n: 'Netzknacker', d: 'Leitungen drehen', ex: 'route' },

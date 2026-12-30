@@ -2,7 +2,7 @@
 const T0 = Date.now(), log = t => process.env.LOG && console.log(((Date.now() - T0) / 1000).toFixed(0) + 's', t), { chromium } = require('playwright'), assert = require('node:assert'), out = process.env.OUT;
 (async () => { const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }), p = await b.newPage({ viewport: { width: 1280, height: 720 } }), errs = []; p.setDefaultTimeout(60000); p.on('pageerror', e => errs.push(e.stack.slice(0, 400))); p.on('console', m => m.type() === 'error' && errs.push(m.text()));
   const st = (f, a) => p.evaluate(f, a), shot = async n => out && p.screenshot({ path: `${out}/${n}.png` });
-  await p.addInitScript(() => { localStorage['datapunk.opts'] = JSON.stringify({ full: 0, quality: 0, fx: 0, all: 0 }); }); await p.goto('http://localhost:8099/'); await p.waitForFunction('window.datapunk'); await p.click('#mode'); await p.click('[data-k=klein]'); await p.waitForFunction(() => document.getElementById('term').hidden);
+  await p.addInitScript(() => { localStorage['datapunk.opts'] = JSON.stringify({ full: 0, quality: 0, fx: 0, all: 0 }); }); await p.goto('http://localhost:8099/'); await p.waitForFunction('window.datapunk'); await p.click('#mode'); await p.evaluate(() => document.querySelector('[data-k=klein]').click()); await p.waitForFunction(() => document.getElementById('term').hidden);
   await st(() => { const g = datapunk.game, s = g.s; s.nextEvent = s.ghostT = s.courT = s.chatAt = s.stormT = 1e9; s.net = { d: {}, c: {}, pick: [] }; s.level = 2; s.credits = 5000; g.update(0); });
 
   

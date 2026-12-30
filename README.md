@@ -51,7 +51,8 @@ Dann `http://localhost:8080` öffnen.
 | `src/sectors.js` | Sektoren für den Umzug mit Stärken, Schwächen und Postkarten |
 | `src/radio.js` | Radio: Sender, die live aus Oszillatoren gespielt werden |
 | `src/bounty.js`, `src/crategame.js`, `src/rare.js` | Kopfgelder, Beutekisten und ihre Einzelstücke |
-| `src/stickers.js` | Stickeralbum: Meilensteine und Zeichnungen |
+| `src/icons.js` | Gezeichnete Symbole für Kopfgelder, Minen und Entdecken |
+| `src/labview.js` | Aufbau und Suche des Testmenüs |
 | `src/light.js` | Lampenkegel, Spiegelboden, Bodennebel |
 | `src/main.js` | Steuerung, Zielen, Hauptschleife |
 | `src/ui.js` | Tablet, Kommandozentrale und Anzeigen |

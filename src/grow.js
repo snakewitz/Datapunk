@@ -1,6 +1,5 @@
 // Langzeit-Fortschritt: Können (endlos), Kerne, Drohnen, Stammkunden, Schmelze, Datengeist. Alles hier überlebt einen Umzug.
 import { ITEMS } from './data.js';
-import { ALBUM } from './stickers.js';
 import { HUNT, RARE } from './bounty.js';
 import { TOWN } from './sectors.js';
 import { DUEL, BOSSB } from './boss.js';
@@ -31,10 +30,10 @@ export const DRONES = {
   boost: { name: 'Kernverstärker', lv: 6, max: Infinity, cost: n => 8 + 4 * n, desc: 'Jede Stufe gibt für immer +3 % auf alle Einnahmen. Ohne Obergrenze.', stat: n => `+${n * 3} % Erlös` },
 };
 export const GROW = {
-  ...ALBUM, ...HUNT, ...TOWN, ...WALLART, ...DUEL, ...CHAT, ...DIVE, ...LOOK, ...ROUTE, ...RENT, ...FOTO, ...EXPL,
-  grow() { const s = this.s; if (s.ties || s.stats?.ties) { delete s.ties; const T = s.stats, n = T.ties || 0; delete T.ties; T.ports = Math.max(T.ports || 0, n); if (s.stick?.ties) { s.stick.ports = Math.max(s.stick.ports || 0, s.stick.ties); delete s.stick.ties; } } // Klettbänder gibt es nicht mehr, der Stickerstand zählt für die Durchführungen weiter
+  ...HUNT, ...TOWN, ...WALLART, ...DUEL, ...CHAT, ...DIVE, ...LOOK, ...ROUTE, ...RENT, ...FOTO, ...EXPL,
+  grow() { const s = this.s; if (s.ties || s.stats?.ties) { delete s.ties; const T = s.stats, n = T.ties || 0; delete T.ties; T.ports = Math.max(T.ports || 0, n); if (s.stick?.ties) { s.stick.ports = Math.max(s.stick.ports || 0, s.stick.ties); delete s.stick.ties; } } // Klettbänder gibt es nicht mehr, der alte Stand zählt für die Durchführungen weiter
     if (s.hunt) s.hunt = s.hunt.filter(h => h.k !== 'ties'); if (s.seen?.tie) { s.seen.port = s.seen.tie; delete s.seen.tie; } for (const e of s.ents) for (const w of e.ten?.w || []) if (w[0] === 'tie') w[0] = 'port'; for (const q of Object.values(s.chat || {})) if (q.fav?.k === 'ties' || q.fav?.[0] === 'ties') q.fav = null;
-    for (const [k, c, m] of [['buf', 200, 3.6], ['grab', 1500, 14]]) if (s.up?.[k]) { for (let i = 0; i < s.up[k]; i++) s.credits += Math.round(c * m ** i); delete s.up[k]; } if (s.net?.c) { for (const [a, b, f] of [['push', 'takt', 1], ['hold', 'watt', .25]]) if (s.net.c[a]) { s.net.c[b] = (s.net.c[b] || 0) + Math.round(s.net.c[a] * f); delete s.net.c[a]; } for (const P of s.net.pick || []) for (const c of P.o) c[0] = { push: 'takt', hold: 'watt' }[c[0]] || c[0]; } if (s.hunt) s.hunt = s.hunt.filter(h => h.k !== 'harvests'); for (const q of Object.values(s.chat || {})) if (q.fav?.k === 'harvests' || q.fav?.[0] === 'harvests') q.fav = null; s.cores ??= 0; s.skill ||= {}; s.drone ||= {}; s.rep ||= {}; s.ghostT ??= 160; s.courT ??= 280; s.stick ||= {}; s.hunt ||= []; s.done ||= {}; s.gal ||= {}; s.arts ||= []; s.peakC ??= s.cables.length; s.chat ||= {}; s.brain ||= {}; s.look ||= { own: {} }; s.tenLv ||= {}; s.fans ??= 0; s.seen ||= {}; s.foto ||= { n: 3, t: s.stats?.time || 0, best: 0 }; },
+    for (const [k, c, m] of [['buf', 200, 3.6], ['grab', 1500, 14]]) if (s.up?.[k]) { for (let i = 0; i < s.up[k]; i++) s.credits += Math.round(c * m ** i); delete s.up[k]; } if (s.net?.c) { for (const [a, b, f] of [['push', 'takt', 1], ['hold', 'watt', .25]]) if (s.net.c[a]) { s.net.c[b] = (s.net.c[b] || 0) + Math.round(s.net.c[a] * f); delete s.net.c[a]; } for (const P of s.net.pick || []) for (const c of P.o) c[0] = { push: 'takt', hold: 'watt' }[c[0]] || c[0]; } if (s.hunt) s.hunt = s.hunt.filter(h => h.k !== 'harvests'); for (const q of Object.values(s.chat || {})) if (q.fav?.k === 'harvests' || q.fav?.[0] === 'harvests') q.fav = null; s.cores ??= 0; s.skill ||= {}; s.drone ||= {}; s.rep ||= {}; s.ghostT ??= 160; s.courT ??= 280; s.hunt ||= []; s.done ||= {}; s.gal ||= {}; s.arts ||= []; s.peakC ??= s.cables.length; s.chat ||= {}; s.brain ||= {}; s.look ||= { own: {} }; s.tenLv ||= {}; s.fans ??= 0; s.seen ||= {}; s.foto ||= { n: 3, t: s.stats?.time || 0, best: 0 }; this.exMove(); },
   skill(k) { return this.s.skill[k]?.l || 0; },
   skillNeed(k, l = this.skill(k)) { return Math.round(SKILLS[k].base * 1.24 ** l); },
   bonus(k) { return 1 + SKILLS[k].per * this.skill(k); },
@@ -74,7 +73,7 @@ export const GROW = {
   loyal(c) { return Math.min(10, Math.floor(Math.sqrt(this.s.rep[c] || 0))); },
   loyalNext(c) { const n = this.loyal(c); return n >= 10 ? 0 : (n + 1) ** 2 - (this.s.rep[c] || 0); },
   // Schmelze: drei gleiche Teile werden eins der nächsten Stufe
-  meltInfo(k) { const a = ITEMS[k]; if (!a?.part) return null; const nk = a.part + (a.tier + 1), b = ITEMS[nk]; if (!b) return null; return { k, to: nk, fee: Math.round(Math.max(b.price * .08, b.price * .62 - a.price * 3)), lvl: b.lvl, ok: this.s.level >= b.lvl - 1, n: this.s.inv[k] || 0 }; },
+  meltInfo(k) { const a = ITEMS[k]; if (!a?.part) return null; const nk = a.part + (a.tier + 1) + (a.v || ''), b = ITEMS[nk]; if (!b) return null; return { k, to: nk, fee: Math.round(Math.max(b.price * .08, b.price * .62 - a.price * 3)), lvl: b.lvl, ok: this.s.level >= b.lvl - 1, n: this.s.inv[k] || 0 }; },
   meltList() { return Object.keys(this.s.inv).map(k => this.meltInfo(k)).filter(m => m && m.n >= 3).sort((a, b) => ITEMS[b.to].tier - ITEMS[a.to].tier); },
   canMelt(k) { const m = this.meltInfo(k); return !!m && m.ok && m.n >= 3 && this.s.credits >= m.fee; },
   melt(k, rank = 'C') {

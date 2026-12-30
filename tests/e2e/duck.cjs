@@ -4,7 +4,7 @@ const { chromium } = require('playwright'), assert = require('assert');
   const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), p = await b.newPage({ viewport: { width: 480, height: 270 } }), errs = [];
   p.on('pageerror', e => errs.push(e.message)); const st = (f, a) => p.evaluate(f, a), eye = () => st(() => datapunk.world.cam.position.y), low = () => p.waitForFunction(() => datapunk.world.cam.position.y < .72), high = () => p.waitForFunction(() => datapunk.world.cam.position.y > 1.6);
   await p.addInitScript(() => { localStorage['datapunk.opts'] = JSON.stringify({ full: 0, quality: 0, all: 0, fx: 0, refl: 0 }); }); await p.goto('http://localhost:8099/'); await p.waitForFunction('window.datapunk');
-  await p.click('#mode'); await p.click('[data-k=klein]'); await p.waitForFunction(() => document.getElementById('term').hidden); await high();
+  await p.click('#mode'); await p.evaluate(() => document.querySelector('[data-k=klein]').click()); await p.waitForFunction(() => document.getElementById('term').hidden); await high();
   const leave = () => st(() => { const e = new Event('beforeunload', { cancelable: true }); dispatchEvent(e); return e.defaultPrevented; });
   // Antippen: beides sofort hintereinander, damit eine langsame Maschine es nicht als Halten zählt
   const tap = () => st(() => { for (const t of ['keydown', 'keyup']) document.body.dispatchEvent(new KeyboardEvent(t, { code: 'ControlLeft', key: 'Control', ctrlKey: t === 'keydown', bubbles: true })); });

@@ -21,6 +21,8 @@ export const ACTS = {
   cpu: { w: ['DENK!', 'KLICK!', 'HIRN DRIN!', 'GRÜBEL!'], s: ['cloud', 'star'], c: [Y, O], fx: ['bits', 'volts', 'stars'] },
   ram: { w: ['SCHNAPP!', 'KLICK-KLACK!', 'MERK ICH MIR!', 'TOCK TOCK!'], s: ['ticket', 'jag'], c: [G, C], fx: ['bits', 'dashes'] },
   gpu: { w: ['VROOOM!', 'PIXELPOWER!', 'WROMM!', 'KRAWUMM!'], s: ['star', 'jag'], c: [P, L], fx: ['party', 'volts', 'dashes'] },
+  npu: { w: ['ES DENKT!', 'HALLO WELT!', 'HMMM!', 'WACH!'], s: ['cloud', 'ticket'], c: [L, C, P], fx: ['bits', 'stars', 'party'] },
+  charge: { w: ['KRAWUMM!', 'BZZZAP!', 'GEFANGEN!', 'ZACK!'], s: ['jag', 'star'], c: [L, Y, C], fx: ['volts', 'quake'] },
   out: { w: ['PLOPP!', 'SCHWUPPS!', 'RAUS!', 'FLUTSCH!', 'HOPP!'], s: ['cloud', 'ticket', 'star'], c: [L, C, P], fx: ['puffs', 'nutrain', 'dashes'] },
   move: { w: ['SCHIEB!', 'HIER REIN!', 'SCHWUPP!', 'UMGEZOGEN!'], s: ['ticket', 'slab', 'star'], c: [C, G], fx: ['dashes', 'puffs', 'screws'] },
   swap: { w: ['TAUSCH!', 'FLIPP FLOPP!', 'BÄUMCHEN!', 'SEITENWECHSEL!'], s: ['ticket', 'jag'], c: [P, C], fx: ['stars', 'dashes', 'puffs'] },

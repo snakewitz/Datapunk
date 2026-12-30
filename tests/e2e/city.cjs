@@ -4,12 +4,12 @@ const { chromium } = require('playwright'), assert = require('assert');
   const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), p = await b.newPage({ viewport: { width: 480, height: 270 } }), errs = [];
   p.on('pageerror', e => errs.push(e.message)); p.on('console', m => { if (m.type() === 'error') errs.push(m.text().slice(0, 600)); });
   await p.addInitScript(() => { localStorage['datapunk.opts'] = JSON.stringify({ full: 0, quality: 1, all: 0 }); }); await p.goto('http://localhost:8099/'); await p.waitForFunction('window.datapunk'); const st = (f, a) => p.evaluate(f, a);
-  await p.click('#mode'); await p.click('[data-k=klein]'); await p.waitForFunction(() => document.getElementById('term').hidden);
+  await p.click('#mode'); await p.evaluate(() => document.querySelector('[data-k=klein]').click()); await p.waitForFunction(() => document.getElementById('term').hidden);
   // Knöpfe im Testmenü wirken
-  for (const [k, w] of [['wx3', 'nebel'], ['wal', 'nebel'], ['bahn', 'nebel'], ['wx2', 'gewitter']]) { await p.keyboard.press('t'); await p.click(`[data-a=lab-do][data-k=${k}], [data-k=${k}]`); assert.equal(await st(() => datapunk.world.city.wx), w, k); await p.keyboard.press('t'); await p.waitForFunction(() => document.getElementById('term').hidden); }
+  for (const [k, w] of [['wx3', 'nebel'], ['wal', 'nebel'], ['bahn', 'nebel'], ['wx2', 'gewitter']]) { await p.keyboard.press('t'); await p.evaluate(k => document.querySelector(`#tmain [data-k=${k}]`).click(), k); assert.equal(await st(() => datapunk.world.city.wx), w, k); await p.keyboard.press('t'); await p.waitForFunction(() => document.getElementById('term').hidden); }
   assert.deepEqual(await st(() => [datapunk.world.city.life.wOn, datapunk.world.city.life.tOn]), [1, 1], 'Wal und Bahn unterwegs');
   // Zeitraffer durch alle Wetterlagen
-  await p.keyboard.press('t'); await p.click('[data-k=wx0]'); assert.equal(await st(() => datapunk.world.city.fest), false); await p.keyboard.press('Escape');
+  await p.keyboard.press('t'); await p.evaluate(() => document.querySelector('[data-k=wx0]').click()); assert.equal(await st(() => datapunk.world.city.fest), false); await p.keyboard.press('Escape');
   const seen = await st(() => { const c = datapunk.world.city, L = new Set(), t0 = c.lt; let flash = 0, bad = 0; for (let i = 1; i < 9000; i++) { c.update(t0 + i * .1); L.add(c.wx); flash = Math.max(flash, c.flash); for (const k of ['uRain', 'uFog', 'uClear', 'uFlash']) if (!Number.isFinite(c.u[k].value)) bad++; } return [[...L].sort(), flash > .3 && flash <= 1, bad]; });
   assert.deepEqual(seen, [['gewitter', 'klar', 'nebel', 'nieseln', 'regen'], true, 0]); await st(() => { const c = datapunk.world.city; c.lt = undefined; c.show('regen'); });
   // Donner, Bahn und Wal klingen, ohne Fehler zu werfen

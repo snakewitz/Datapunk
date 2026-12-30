@@ -22,11 +22,18 @@ export const QUESTS = [
   Z('halb', 'Die halbe Stadt hängt an dir', 'Sechs Viertel, ein Name an der Wand. Deiner.', g => [distCount(g), 6], 40000, 5, 3),
   Z('tower', 'Ganz nach oben', 'Etage 88. Von da sieht man den Regen, bevor er fällt.', g => [Math.max(0, g.s.room - 1), 1], 250000, 8, 4),
   Z('reich', 'Tausend in jeder Sekunde', 'So viel verdient der Konzern gegenüber mit dem Fahrstuhl.', g => [Math.floor(g.income || 0), 1000], 500000, 10, 4),
-  Z('stadt', 'Die ganze Stadt', 'Kein Licht da draußen, das nicht über deine Kabel läuft.', g => [distCount(g), Object.keys(DIST).length], 6000000, 20, 6),
+  Z('ki', 'Es fängt an zu denken', 'Fünf Server, die eigene Einfälle haben. Bleib nett zu ihnen.', g => [on(g).filter(d => d.parts.npu).length, 5], 1200000, 12, 4),
+  Z('zehn', 'Zehn Viertel, ein Name', 'Kinder malen dein Logo an Wände, die gar nicht mehr stehen.', g => [distCount(g), 10], 6000000, 15, 5),
+  Z('sturm', 'Fang einen Blitz', 'Der Himmel verschenkt Strom. Man muss nur etwas Spitzes aufs Dach halten.', g => [Math.min(1, g.s.stats.bolts || 0), 1], 9000000, 12, 4),
+  Z('viel', 'Hunderttausend in jeder Sekunde', 'Der Fahrstuhl gegenüber steht jetzt still. Zu teuer im Unterhalt.', g => [Math.floor(g.income || 0), 1e5], 60000000, 18, 6),
+  Z('mond', 'Ein Kabel bis zum Mond', 'Dreihundertvierundachtzigtausend Kilometer. Verleg es bitte ordentlich.', g => [g.distOn('mond') ? 1 : 0, 1], 8e9, 25, 8),
+  Z('null', 'Strom aus dem Nichts', 'Niemand weiß, woher er kommt. Die Rechnung kommt auch nicht.', g => [gens(g).some(e => e.item === 'g_null') ? 1 : 0, 1], 3e10, 30, 8),
+  Z('stadt', 'Die ganze Stadt', 'Kein Licht da draußen, das nicht über deine Kabel läuft.', g => [distCount(g), Object.keys(DIST).length], 1e11, 40, 10),
+  Z('legende', 'Legende', 'Sie erzählen Geschichten über dich, und die meisten stimmen nicht.', g => [g.s.level, 20], 2e11, 50, 12),
   Z('move', 'Eine Stadt ist nicht genug', 'Hinter dem Hafen brennen noch andere Lichter.', () => [0, 1], 0, 0, 0),
 ];
 export const GOAL = QUESTS.findIndex(q => q.big);
-export const questAt = (g, i) => QUESTS[i] || (() => { const n = i - QUESTS.length, z = 25000000 * 4 ** n; return Z('e' + n, (z / 1e6).toLocaleString('de-DE') + ' Millionen in diesem Sektor', 'Irgendwann zählt nur noch, wie viele Nullen auf die Wand passen.', g => [Math.floor(g.s.runEarned), z], Math.round(z * .05), 10, 3); })();
+export const questAt = (g, i) => QUESTS[i] || (() => { const n = i - QUESTS.length, z = 5e12 * 4 ** n; return Z('e' + n, (z >= 1e12 ? (z / 1e12).toLocaleString('de-DE', { maximumFractionDigits: 1 }) + ' Billionen' : z >= 1e9 ? (z / 1e9).toLocaleString('de-DE', { maximumFractionDigits: 1 }) + ' Milliarden' : (z / 1e6).toLocaleString('de-DE') + ' Millionen') + ' in diesem Sektor', 'Irgendwann zählt nur noch, wie viele Nullen auf die Wand passen.', g => [Math.floor(g.s.runEarned), z], Math.round(z * .05), 10, 3); })();
 // Spielstände vor 4.0 hatten eine lange Reihe kleiner Quests. -1: Einführung vorbei, passendes großes Ziel suchen
 const OLD = { clean: 'clean', gen: 'gen', rack: 'rack', mount: 'rack', parts: 'parts', power: 'cable', net: 'cable', harvest: 'dist', job1: 'job1', infra: 'infra', feed: 'infra', two: 'two' };
 export function questFrom(s) {
