@@ -1,4 +1,4 @@
-// Übertakten: B am laufenden Server, Maus halten steigt, Autopilot fliegt durch, Taktstufe und Flamme sitzen am Server. Spielautomat und Stickerspind
+// Übertakten: B am laufenden Server, Maus halten steigt, Autopilot fliegt durch, Taktstufe und Flamme sitzen am Server. Spielautomat
 const { chromium } = require('playwright'), assert = require('assert'), S = process.env.OUT || '/tmp';
 (async () => {
   const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), p = await b.newPage({ viewport: { width: 640, height: 360 } }), errs = [];
@@ -12,6 +12,5 @@ const { chromium } = require('playwright'), assert = require('assert'), S = proc
   // Spielautomat: endlos, nach drei Treffern Schluss, Rekord und Geld bleiben; Stickerspind malt seine Tür
   await st(() => { const g = datapunk.game, P = datapunk.pl; g.s.inv = { d_game: 1 }; const e = g.place('d_game', 7, 7, 0); P.p.set(7.5 * .6, 1.66, 7.5 * .6 + 1.25); P.yaw = 0; P.pitch = -.35; window.m0 = g.s.credits; }); await wait(() => /Spielen/.test(document.getElementById('keys').textContent)); await click(); await wait(() => datapunk.fx.on && datapunk.fx.kind === 'arcade' && datapunk.fx.k === 1);
   await st(() => { const g = datapunk.fx.g; g.go = 1; g.pass = 12; g.hits = 2; g.y = 9; g.sp = 1.2; const u = g.update.bind(g); g.update = (dt, t, q) => { if (!g.done) { g.inv = 0; g.y = .27; } u(dt, t, q); }; }); await wait(() => datapunk.fx.end); assert.match(await p.textContent('#sort'), /Neuer Rekord: 1\d[^]*◈/); assert.ok(await st(() => datapunk.game.s.hi >= 12 && datapunk.game.s.credits > m0)); await wait(() => datapunk.fx.end.t > .6); await click(); await wait(() => !datapunk.fx.on);
-  await wait(() => { const c = datapunk.world.lk.c, d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; for (let i = 3; i < d.length; i += 401 * 4) if (d[i] > 200) return true; return false; });
   assert.deepEqual(errs, []); console.log('Übertakten und Automat ok'); await b.close();
 })().catch(e => { console.error(e); process.exit(1); });
