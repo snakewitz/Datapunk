@@ -1,0 +1,9 @@
+/* Rundgang durch alle Orte: Kinobalken, Ortsname, Fortschritt */
+body.tour>*:not(#c):not(#tour){display:none!important}#tour{position:fixed;inset:0;z-index:50;cursor:pointer;color:#fff;overflow:hidden}
+#tour .tv{position:absolute;inset:0;background:#0b0914;opacity:0;transition:opacity .9s cubic-bezier(.4,0,.2,1)}#tour .tv img{width:100%;height:100%;object-fit:cover;filter:blur(14px) brightness(.62) saturate(1.2);scale:1.1}#tour.dark .tv{opacity:1;transition-duration:.42s}
+#tour .tb{position:absolute;left:0;right:0;top:0;height:9vh;background:#07060d}#tour .tb.u{top:auto;bottom:0;height:13vh}
+#tour .tn{position:absolute;left:4.5vw;bottom:15.5vh;max-width:min(760px,64vw);translate:0 0;transition:translate .7s cubic-bezier(.2,.9,.3,1)}#tour.dark .tn{translate:0 -6vh}#tour .tn small{display:inline-block;font-weight:700;font-size:17px;color:#0b0914;background:var(--c);padding:3px 14px 3px 10px;clip-path:polygon(0 0,100% 0,calc(100% - 9px) 100%,0 100%)}
+#tour h2{margin:8px 0 2px;font-size:clamp(34px,4.6vw,76px);line-height:1;font-weight:700;text-wrap:balance;text-shadow:0 3px 0 #07060d,0 0 34px #07060d}#tour .tn p{margin:0;font-size:clamp(16px,1.35vw,22px);line-height:1.35;text-shadow:0 1px 0 #07060d,0 0 14px #07060d}
+#tour .tk{position:absolute;right:4.5vw;bottom:5vh;display:flex;gap:22px;font-size:15.5px;color:#cfcae6}#tour .tk kbd{margin-right:7px}
+#tour .tp{position:absolute;left:4.5vw;bottom:6vh;width:min(560px,46vw);display:grid;grid-template-columns:repeat(11,1fr);gap:5px}#tour .tp i{height:5px;background:#2a2640;overflow:hidden}#tour .tp u{display:block;height:100%;background:var(--c);transform:scaleX(0);transform-origin:0 0}
+@media(prefers-reduced-motion:reduce){#tour .tn,#tour .tv{transition-duration:.2s}#tour.dark .tn{translate:0 0}}

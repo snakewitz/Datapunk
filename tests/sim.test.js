@@ -368,3 +368,27 @@ test('Silvester: um Mitternacht startet der Countdown, die Null fällt auf zwöl
   const h = new Game(SCENES.mittel[2]()); h.clock = () => new Date(2027, 0, 3, 15); h.s.showT = 500; h.s.stats.cleaned = 60; for (let i = 0; i < 600 && !h.showOn; i++) h.cityTick(.1); assert.equal(h.showOn, 'neujahr', 'im Januar nachgeholt');
   const o = new Game(SCENES.mittel[2]()); o.clock = () => new Date(2026, 11, 30, 10); assert.equal(o.yearGift(), 0, 'im Testmenü gibt es kein Geschenk vorab'); assert.equal(o.s.ny, undefined);
 });
+
+import { nameOf, pat } from '../src/names.js';
+test('Server antippen: jeder hat einen Namen, Zählung nur alle zwei Minuten', () => {
+  const N = Array.from({ length: 54 }, (_, i) => nameOf(i + 10)); assert.equal(new Set(N).size, 54); assert.notEqual(nameOf(1), nameOf(55)); assert.equal(nameOf(7), nameOf(7));
+  const g = new Game(SCENES.klein[2]()); g.tick(.1); const e = g.s.ents.find(e => e.kind === 'rack'), d = e.devs.find(d => d.parts), a = pat(g, d, e, () => 0); assert.ok(a.neu && a.line.includes(a.name)); assert.equal(a.mood, 'froh'); assert.equal(g.s.stats.pats, 1); assert.ok(EXPLORE.pat.ok(g));
+  const b = pat(g, d, e); assert.ok(!b.neu && b.line); const n = g.s.stats.pats; for (let i = 0; i < 20; i++) pat(g, d, e); assert.ok(g.s.stats.pats - n < 2); d.on = false; assert.equal(pat(g, d, e).mood, 'schlaf'); d.pow = false; assert.equal(pat(g, d, e).mood, 'aus');
+});
+
+import { MATES, HEARTS, callOf } from '../src/mates.js';
+test('Mitbewohner: elf Freunde, Herzen brauchen Zeit, beste Freunde bringen dauerhaft Erlös', () => {
+  assert.equal(MATES.length, ROOMS.length); assert.equal(new Set(MATES.map(m => m.n)).size, 11); for (const m of MATES) { assert.equal(m.say.length, 5); for (const t of [m.hi, ...m.say]) assert.ok(t.length < 58, t); } assert.ok(callOf('bad') && callOf('show'));
+  const g = new Game(SCENES.mittel[2]()); g.s.mate = undefined; const m0 = g.mult, c0 = g.s.cores; let q = g.mateTap(); assert.ok(q.neu && q.heart && q.line === MATES[g.s.room].hi); assert.equal(g.mateHearts(), 1); assert.equal(g.s.stats.mates, 1); assert.ok(EXPLORE.mate.ok(g));
+  q = g.mateTap(); assert.ok(!q.heart); for (let i = 0; i < 4; i++) { g.s.stats.time += 241; q = g.mateTap(); assert.ok(q.heart); } assert.ok(q.full); assert.equal(g.mateHearts(), HEARTS); assert.equal(g.s.cores - c0, 7); assert.ok(Math.abs(g.mult / m0 - 1.01) < 1e-9);
+  g.s.stats.time += 500; const v = g.s.credits; q = g.mateTap(); assert.ok(q.pay > 0 && !q.heart); assert.ok(g.s.credits > v); q = g.mateTap(); assert.equal(q.pay, 0); assert.equal(g.s.stats.mates, 1);
+  g.s.level = 30; g.s.stats.earned = 1e12; if (g.canMove()) { g.relocate('s7'); assert.equal(g.mateFull(), 1); }
+});
+
+import { Ambience, SOUND } from '../src/ambience.js';
+test('Klang der Orte: jeder Ort hat Bett und Geräusche, jedes lässt sich abspielen, der Wechsel räumt auf', () => {
+  let on = 0; const par = () => ({ value: 0, setValueAtTime(v, t) { assert.ok(Number.isFinite(v) && Number.isFinite(t)); }, linearRampToValueAtTime(v, t) { assert.ok(Number.isFinite(v) && Number.isFinite(t)); }, exponentialRampToValueAtTime(v, t) { assert.ok(v > 0 && Number.isFinite(t)); }, setTargetAtTime() {} });
+  const node = () => ({ gain: par(), frequency: par(), Q: par(), detune: par(), delayTime: par(), playbackRate: par(), connect() {}, disconnect() {}, start() { on++; }, stop() { on--; } }), c = { currentTime: 0, sampleRate: 8000, createBuffer: (n, l) => ({ getChannelData: () => new Float32Array(l) }) };
+  for (const k of ['Gain', 'Delay', 'BiquadFilter', 'Oscillator', 'BufferSource']) c['create' + k] = node;
+  assert.equal(SOUND.length, ROOMS.length); const A = new Ambience(c, node()), real = globalThis.setTimeout; globalThis.setTimeout = f => f(); try { for (let i = 0; i < SOUND.length; i++) { const n = on; A.set(i); A.set(i); assert.ok(SOUND[i].one.length > 1); for (const q of SOUND[i].one) for (let j = 0; j < 6; j++) { const m = on; A.play(q[0]); assert.equal(on, m, q[0]); } assert.equal(on, A.bed.S.length, 'alte Klänge laufen weiter bei ' + i); void n; } } finally { globalThis.setTimeout = real; } c.currentTime = 1e4; A.tick();
+});

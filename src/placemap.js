@@ -1,4 +1,5 @@
 // Die Stadt von der Seite: elf Orte vom Kanal bis zum Mond. Dient als Karte im Ausbau und als Bild beim Umzug.
+import { MATES, HEARTS } from './mates.js';
 import { ROOMS, ITEMS } from './data.js';
 import { HOMES } from './places.js';
 import { MEGA, MST } from './mega.js';
@@ -26,12 +27,15 @@ function art() {
 }
 export const placeSVG = (x = '') => `<svg viewBox="0 0 1000 620" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${art()}${x}</svg>`;
 export const viewPic = i => `assets/orte/${i}.jpg`;
+// Wer wohnt hier? Name und Herzen, sobald man sich kennt
+const HEART = '<svg viewBox="0 0 20 18" aria-hidden="true"><path d="M10 17C2 11 0 7 1 4s6-5 9 0c3-5 8-3 9 0s-1 7-9 13z"/></svg>';
+const mateLine = (g, i) => { const n = g.mateHearts(i), M = MATES[i]; return n ? `<p class="mate"><b>${M.n}</b> wohnt hier<span role="img" aria-label="${n} von ${HEARTS} Herzen">${Array.from({ length: HEARTS }, (_, j) => HEART.replace('<svg', `<svg class="${j < n ? 'on' : ''}"`)).join('')}</span></p>` : '<p class="mate">Hier wohnt noch jemand. Sag mal Hallo.</p>'; };
 // Karte im Tablet: oben die Stadt, daneben der gewählte Ort
 export function placePage(g, sel, cr) {
   const h = g.homeInit(), own = h.own, i = sel ?? Math.min(ROOMS.length - 1, own + (g.s.room === own ? 1 : 0)), R = ROOMS[i], why = g.moveWhy(i), here = i === g.s.room, first = i > own, far = i > own + 1;
   const pins = PIN.map(([x, y], n) => { const k = n === g.s.room ? 'here' : n <= own ? 'own' : n === own + 1 ? 'next' : 'far', d = g.homeN(n); return `<button data-a="plc" data-k="${n}" class="pin ${k} ${n === i ? 'on' : ''}" style="left:${x / 10}%;top:${y / 6.2}%;--c:${ROOMS[n].col}" aria-label="${n > own + 1 ? 'Unbekannter Ort' : ROOMS[n].name}"><i></i>${d ? `<em>${'<b></b>'.repeat(d)}</em>` : ''}</button>`; }).join('');
   const goals = HOMES[i].map((q, n) => { const [a, b] = g.homeP(i, n), ok = h.ok[i]?.[n]; return `<li class="${ok ? 'ok' : ''}"><span>${q[0]}</span><b>${ok ? 'Geschafft' : `${a} / ${b}`}</b><i><u style="width:${a / b * 100}%"></u></i></li>`; }).join('');
-  return `<section class="places"><div class="pmap">${placeSVG()}${pins}</div><aside style="--c:${R.col}"><div class="pv ${far ? 'dark' : ''}"><img src="${viewPic(i)}" alt="" onerror="this.remove()"></div><h3>${far ? 'Noch unbekannt' : R.name}</h3><p>${far ? `Zieh erst in Ort ${own + 2} von ${ROOMS.length}, dann siehst du mehr.` : R.see + '.'}</p>${far ? '' : `<p class="sz">${(R.w * .6).toLocaleString('de-DE')} × ${(R.d * .6).toLocaleString('de-DE')} Meter, ${(Math.round(R.w * R.d / (ROOMS[0].w * ROOMS[0].d) * 10) / 10).toLocaleString('de-DE')}-mal so groß wie die Garage</p><p class="fx">${R.fx[2]}<small>solange du hier wohnst</small></p><ul>${goals}</ul><p class="sz">Jedes Ziel bringt für immer 4 % mehr Erlös und Kerne.</p>`}<div class="buy">${here ? '<button class="btn" disabled>Hier wohnst du</button>' : `<button class="btn" data-a="mvto" data-k="${i}" ${first ? `data-cost="${R.cost}"` : ''} ${why ? 'disabled' : ''}>${first ? why && why !== 'Zu wenig Credits' ? why : `Umziehen für ${cr(R.cost)}` : why || 'Zurückziehen'}</button>`}</div></aside></section>`;
+  return `<section class="places"><div class="pmap">${placeSVG()}${pins}</div><aside style="--c:${R.col}"><div class="pv ${far ? 'dark' : ''}"><img src="${viewPic(i)}" alt="" onerror="this.remove()"></div><h3>${far ? 'Noch unbekannt' : R.name}</h3><p>${far ? `Zieh erst in Ort ${own + 2} von ${ROOMS.length}, dann siehst du mehr.` : R.see + '.'}</p>${far ? '' : `<p class="sz">${(R.w * .6).toLocaleString('de-DE')} × ${(R.d * .6).toLocaleString('de-DE')} Meter, ${(Math.round(R.w * R.d / (ROOMS[0].w * ROOMS[0].d) * 10) / 10).toLocaleString('de-DE')}-mal so groß wie die Garage</p><p class="fx">${R.fx[2]}<small>solange du hier wohnst</small></p>${i > own ? '' : mateLine(g, i)}<ul>${goals}</ul><p class="sz">Jedes Ziel bringt für immer 4 % mehr Erlös und Kerne.</p>`}<div class="buy">${here ? '<button class="btn" disabled>Hier wohnst du</button>' : `<button class="btn" data-a="mvto" data-k="${i}" ${first ? `data-cost="${R.cost}"` : ''} ${why ? 'disabled' : ''}>${first ? why && why !== 'Zu wenig Credits' ? why : `Umziehen für ${cr(R.cost)}` : why || 'Zurückziehen'}</button>`}</div></aside></section>`;
 }
 // Megaprojekte: fünf Stufen, jede ist draußen zu sehen
 const MART = {

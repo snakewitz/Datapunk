@@ -1,7 +1,7 @@
 // Alle Klänge werden live erzeugt, keine Audiodateien.
-import { Radio } from './radio.js'; import { Weather } from './weather.js';
+import { Radio } from './radio.js'; import { Weather } from './weather.js'; import { Ambience } from './ambience.js';
 let radio = null, chan = 0;
-let ctx, master, music, timer; const vol = { all: 1, sfx: .6, music: .3, rain: .3, hum: .25 }; let out, rainG, humG, sky = null, near = 0;
+let ctx, master, music, timer; const vol = { all: 1, sfx: .6, music: .3, rain: .3, hum: .25 }; let out, rainG, humG, sky = null, near = 0, amb = null, spot = 0;
 const SCALE = [0, 3, 5, 7, 10], hz = n => 220 * 2 ** (n / 12);
 export function start() {
   if (ctx) return ctx.resume(); ctx = new (window.AudioContext || window.webkitAudioContext)();
@@ -9,7 +9,7 @@ export function start() {
   rainG = ctx.createGain(); rainG.gain.value = vol.rain * .3; rainG.connect(comp); humG = ctx.createGain(); humG.gain.value = 0; humG.connect(comp);
   music = ctx.createGain(); music.gain.value = vol.music; music.connect(comp);
   // Wetter und Lüfterbrummen
-  weather(); setInterval(() => { if (sky && ctx.state === 'running' && vol.all * vol.rain) sky.tick(); }, 250);
+  weather(); setInterval(() => { if (sky && ctx.state === 'running' && vol.all * vol.rain) { sky.tick(); amb.tick(); } }, 250);
   const buf = ctx.createBuffer(1, ctx.sampleRate * 3, ctx.sampleRate), d = buf.getChannelData(0); let l = 0; for (let i = 0; i < d.length; i++) { l = l * .96 + (Math.random() * 2 - 1) * .04; d[i] = l * 3; }
   for (const [f, a] of [[55, .5], [110.4, .28], [221, .07]]) { const o = ctx.createOscillator(), q = ctx.createGain(); o.type = 'triangle'; o.frequency.value = f; q.gain.value = a; o.connect(q); q.connect(humG); o.start(); } const hn = ctx.createBufferSource(), hf = ctx.createBiquadFilter(); hn.buffer = buf; hn.loop = true; hf.type = 'bandpass'; hf.frequency.value = 420; hn.connect(hf); hf.connect(humG); hn.start(.7);
   const chords = [[-24, -12, -5, 3], [-28, -16, -9, 0], [-21, -9, -2, 7], [-26, -14, -7, 3]]; let i = 0;
@@ -22,7 +22,8 @@ export const beat = () => radio?.beat || 0;
 let humLevel = 0;
 export function setVol(k, v) { vol[k] = v; if (!ctx) return; weather(); if (k === 'hum') return hum(humLevel); ({ all: out, sfx: master, music, rain: rainG })[k].gain.value = k === 'rain' ? v * .3 : v; }
 export function hum(n) { humLevel = n; if (ctx) humG.gain.setTargetAtTime(Math.min(1, n) * vol.hum * .22, ctx.currentTime, .6); } // Technik im Raum: lauter, je mehr läuft
-let last = [0, 0]; function weather() { if (sky || !ctx || !(vol.all * vol.rain)) return; sky = new Weather(ctx, rainG); sky.near(near); sky.set(...last); } // erst bauen, wenn man es auch hört
+let last = [0, 0]; function weather() { if (sky || !ctx || !(vol.all * vol.rain)) return; sky = new Weather(ctx, rainG); sky.near(near); sky.set(...last); amb = new Ambience(ctx, rainG); amb.set(spot); } // erst bauen, wenn man es auch hört
+export function place(i) { spot = i; amb?.set(i); } // jeder Ort klingt anders
 export function windowAt(k) { if (Math.abs(k - near) < .02) return; near = k; sky?.near(k); } // 1 = direkt am Fenster, 0 = tief im Raum
 // Ferne Klänge der Stadt laufen über den Regler „Regen und Stadt“
 function rumble(len, f0, f1, g, env) { const t = ctx.currentTime, b = ctx.createBuffer(1, ctx.sampleRate * len, ctx.sampleRate), d = b.getChannelData(0); let l = 0; for (let i = 0; i < d.length; i++) { l = l * .985 + (Math.random() * 2 - 1) * .015; d[i] = l * 9 * env(i / d.length); } const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), a = ctx.createGain(); s.buffer = b; f.type = 'lowpass'; f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(f1, t + len); a.gain.value = g; s.connect(f); f.connect(a); a.connect(rainG); s.start(t); }

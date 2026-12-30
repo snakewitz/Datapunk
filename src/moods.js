@@ -26,16 +26,21 @@ function sheet() {
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
 }
 
+// Dasselbe Gesicht für Einzelgänger wie die Mitbewohner
+let SHEET = null; const sheetOf = () => SHEET ||= sheet();
+export function faceMat() { const t = sheetOf().clone(); t.repeat.set(1 / COLS, 1 / ROWS); t.needsUpdate = true; return new THREE.MeshBasicMaterial({ map: t }); }
+export function setFace(m, k, gx, gy, tint) { const i = LOOKS[k], o = m.map.offset; o.set((i % COLS - gx) / COLS, (ROWS - 1 - Math.floor(i / COLS) - gy) / ROWS); if (m.userData.k !== k + tint) { m.userData.k = k + tint; m.color.set(TINT[k] || tint).multiplyScalar(1.1); } }
+
 export class Moods {
   constructor(scene) {
-    const g = new THREE.PlaneGeometry(LCD.w, LCD.h), m = new THREE.MeshBasicMaterial({ map: sheet() }); this.fr = new THREE.InstancedBufferAttribute(new Float32Array(MAX * 3), 3); g.setAttribute('fr', this.fr);
+    const g = new THREE.PlaneGeometry(LCD.w, LCD.h), m = new THREE.MeshBasicMaterial({ map: sheetOf() }); this.fr = new THREE.InstancedBufferAttribute(new Float32Array(MAX * 3), 3); g.setAttribute('fr', this.fr);
     m.onBeforeCompile = s => { s.vertexShader = 'attribute vec3 fr;\n' + s.vertexShader.replace('#include <uv_vertex>', `#include <uv_vertex>\nvMapUv = (vec2(mod(fr.x, ${COLS}.), ${ROWS - 1}. - floor(fr.x / ${COLS}. + .001)) + uv - fr.yz) / vec2(${COLS}., ${ROWS}.);`); };
     this.m = new THREE.InstancedMesh(g, m, MAX); this.m.count = 0; this.m.frustumCulled = false; this.m.setColorAt(0, new THREE.Color()); scene.add(this.m); this.st = new Map(); this.o = new THREE.Object3D(); this.c = new THREE.Color(); this.v = new THREE.Vector3(); this.f = new THREE.Vector3(); this.look = {};
   }
   begin(cam) { this.n = 0; cam.getWorldPosition(this.eye ||= new THREE.Vector3()); cam.getWorldDirection(this.f); }
   // Welche Laune passt gerade? Störungen zuerst, dann Hitze, dann die guten Nachrichten.
   mood(s, d, e, oc, t, near) {
-    if (!d.pow) return 'aus'; if (d.hack) return 'virus'; if (d.fault || d.trip) return 'kaputt'; if (!d.on) return 'schlaf'; if (e.temp > 72) return 'heiss'; if (s.love > t) return 'liebe'; if (s.wow > t) return 'wow';
+    if (s.pt > t && !d.hack && !d.fault && !d.trip) return s.pk; if (!d.pow) return 'aus'; if (d.hack) return 'virus'; if (d.fault || d.trip) return 'kaputt'; if (!d.on) return 'schlaf'; if (e.temp > 72) return 'heiss'; if (s.love > t) return 'liebe'; if (s.wow > t) return 'wow';
     if (near > 1.1) return 'stolz'; if ((t * .9 + s.o) % 4.3 < .16) return 'blinzel'; const w = (t * .05 + s.o) % 1; if (oc >= 5 && w < .7) return 'cool'; if (e.rank === 'S' && w > .82) return 'stolz'; return oc && w < .3 ? 'eifrig' : 'froh';
   }
   // Ein Server: Ort der Front, Blick zum Spieler, Laune
@@ -46,5 +51,7 @@ export class Moods {
     o.position.set(x, y + LCD.y, z); o.rotation.y = e.rot * Math.PI / 2; o.updateMatrix(); this.m.setMatrixAt(this.n, o.matrix); this.fr.setXYZ(this.n, LOOKS[k], side * .1 * g + w, Math.max(-.6, Math.min(.6, v.y / L)) * .13 * g); this.look[d.id] = k;
     this.m.setColorAt(this.n++, this.c.set(TINT[k] || tint).multiplyScalar(k === 'aus' ? .5 : 1.15));
   }
+  // Angetippt: kurz verliebt, wach oder außer Puste
+  pat(id, k, t) { const s = this.st.get(id); if (s) { s.pk = k; s.pt = t + 1.9; } }
   end() { this.m.count = this.n; this.m.instanceMatrix.needsUpdate = this.m.instanceColor.needsUpdate = this.fr.needsUpdate = true; }
 }

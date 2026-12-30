@@ -1,4 +1,5 @@
 // Testlabor: Szenen, Ereignisse und Schalter zum Ausprobieren. Wirkt im normalen Spielstand; vor Szenen wird er gesichert.
+import { HEARTS } from './mates.js';
 import { HOMES } from './places.js';
 import { MEGA } from './mega.js';
 import { LEGS } from './legends.js';
@@ -56,9 +57,10 @@ export const LAB = [
   lab('scene', 'Szenen', '#ff2f6d', 'Fertige Spielstände laden', { Szenen: '#scenes' }),
   lab('mini', 'Minispiele', '#5dffd0', 'Jedes sofort üben', { Minispiele: '#minis' }),
   lab('orte', 'Orte', '#ff7a2f', 'Sofort umziehen, ohne zu bezahlen', {
+    'Alles ansehen': { tour: ['Rundgang durch alle Orte', g => (g.emit('tour'), true), 'Zwei Minuten Kamerafahrt, dein Stand bleibt unberührt'] },
     'In der Stadt': Object.fromEntries(ROOMS.slice(0, 5).map((r, i) => ['ort' + i, [r.name, g => jump(g, i), r.see]])),
     'Hoch hinaus': Object.fromEntries(ROOMS.slice(5).map((r, i) => ['ort' + (i + 5), [r.name, g => jump(g, i + 5), r.see]])),
-    'Im Raum': { toy: ['Großer Knopf', g => (g.emit('toy'), true), 'Dreimal drücken für den großen Auftritt'] },
+    'Im Raum': { toy: ['Großer Knopf', g => (g.emit('toy'), true), 'Dreimal drücken für den großen Auftritt'], mate: ['Mitbewohner rufen', g => (g.emit('mate'), true), 'Steht gleich vor dir'], mateh: ['Ein Herz mehr', g => { const m = g.s.mate ||= {}, i = g.s.room; if ((m[i] || 0) >= HEARTS) return 'Ihr seid schon beste Freunde.'; m[i] = (m[i] || 0) + 1; g.emit('mate'); return true; }, 'Bei fünf Herzen dauerhaft 1 % mehr Erlös'] },
     Ziele: { home: ['Nächstes Ortsziel', g => { const h = g.homeInit(), o = h.ok[g.s.room] ||= [0, 0, 0], n = o.indexOf(0); if (n < 0) return 'Hier ist schon alles geschafft.'; o[n] = 1; const all = g.homeN(g.s.room) === 3, core = 3 + (all ? 5 : 0); g.addCores(core); g.emit('home', { i: g.s.room, n, t: HOMES[g.s.room][n][0], core, all }); return true; }] } }),
   lab('city', 'Stadt', '#12dfff', 'Alles vor dem Fenster', {
     Wetter: '#wx',

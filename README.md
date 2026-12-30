@@ -29,6 +29,10 @@ Dann `http://localhost:8080` öffnen.
 | `src/citylife.js`, `src/shows.js`, `src/cityview.js` | Stadtereignisse und Tageszeiten: Regeln, Bühne, Menüseiten. Test: `tests/e2e/window.cjs` |
 | `src/toy.js` | Der große Knopf: in jedem Ort eine eigene Comic-Überraschung |
 | `src/trophy.js` | Raumschmuck für geschaffte Ortsziele: Banner, Bodenemblem, goldener Schriftzug |
+| `src/mates.js`, `src/mateview.js` | Mitbewohner: Regeln, Texte und Herzen, dazu Modell und Verhalten im Raum |
+| `src/names.js` | Namen und Sprüche der Server beim Antippen |
+| `src/ambience.js` | Eigener Klang je Ort: Bett und einzelne Geräusche, live erzeugt |
+| `src/tour.js`, `css/tour.css` | Rundgang: Kamerafahrt durch alle elf Orte, der Spielstand bleibt unberührt |
 | `src/moods.js` | Statusgesichter der Server: Laune je Zustand, Blick folgt dem Spieler |
 | `src/wallshow.js` | Große Live-Anzeige hoch an der Wand, je Ort eine eigene |
 | `src/headlines.js` | Schlagzeilen für das Laufband unter der Werbewand |
