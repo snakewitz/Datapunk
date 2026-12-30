@@ -32,7 +32,7 @@ export class Tour {
   }
   update(dt, T) {
     if (!this.on || this.i < 0 || !this.W) return; const { mate, pl } = this.h; if (this.ready) this.t += Math.min(dt, .06); this.cam(this.t); mate.update(dt, T, pl);
-    if (this.t > 6.9 && !this.met) { this.met = true; mate.come({ p: { x: pl.p.x + .5, z: pl.p.z - .9 }, yaw: .1 }); mate.cheer(); mate.wave = 3; } const u = this.el.querySelectorAll('.tp u')[this.i]; if (u) u.style.transform = `scaleX(${Math.min(1, this.t / LEN)})`; if (this.t >= LEN) this.next();
+    if (this.t > 6.9 && !this.met) { this.met = true; mate.come({ p: { x: pl.p.x + .3, z: pl.p.z - 1.7 }, yaw: .1 }); mate.cheer(); mate.wave = 3; } const u = this.el.querySelectorAll('.tp u')[this.i]; if (u) u.style.transform = `scaleX(${Math.min(1, this.t / LEN)})`; if (this.t >= LEN) this.next();
   }
   stop(all = false) { if (!this.on) return; this.on = this.busy = this.ready = false; this.i = -1; this.W = 0; removeEventListener('keydown', this.key, true); const u = this.up; setTimeout(() => removeEventListener('keyup', u, true), 400); this.h.shows.stop(true); this.h.game.showOn = null; this.el.remove(); document.body.classList.remove('tour'); this.h.end(JSON.parse(this.keep), all); }
 }

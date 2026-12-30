@@ -11,7 +11,7 @@ const { chromium } = require('playwright'), assert = require('assert');
   // Zeitraffer durch alle Wetterlagen
   await p.keyboard.press('t'); await p.evaluate(() => document.querySelector('[data-k=wx0]').click()); assert.equal(await st(() => datapunk.world.city.fest), false); await p.keyboard.press('Escape');
   const seen = await st(() => { const c = datapunk.world.city, L = new Set(), t0 = c.lt; let flash = 0, bad = 0; for (let i = 1; i < 9000; i++) { c.update(t0 + i * .1); L.add(c.wx); flash = Math.max(flash, c.flash); for (const k of ['uRain', 'uFog', 'uClear', 'uFlash']) if (!Number.isFinite(c.u[k].value)) bad++; } return [[...L].sort(), flash > .3 && flash <= 1, bad]; });
-  assert.deepEqual(seen, [['gewitter', 'klar', 'nebel', 'nieseln', 'regen'], true, 0]); await st(() => { const c = datapunk.world.city; c.lt = undefined; c.show('regen'); });
+  assert.deepEqual(seen, [['gewitter', 'klar', 'nebel', 'nieseln', 'regen', 'schnee'], true, 0]); await st(() => { const c = datapunk.world.city; c.lt = undefined; c.show('regen'); });
   // Donner, Bahn und Wal klingen, ohne Fehler zu werfen
   await st(async () => { const a = await import('./src/audio.js'); a.start(); for (const n of ['thunder', 'train', 'whale']) a.city(n, 1); a.city('rain', .5); });
   // Blendtest: Blick auf die leere Fläche der Auftragstafel, schräg vor der Kommandozentrale

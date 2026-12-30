@@ -14,6 +14,7 @@ export const SOUND = [
   { bed: [['hum', 41, 0, .12, .15, .05], ['low', 210, .6, .22, .2, .04]], one: [['ping', 7, 17], ['creak', 13, 34], ['relay', 9, 26]] },
   { bed: [['hum', 55, 0, .07, .15, .05], ['low', 240, .5, .16, .15, .03]], one: [['quindar', 11, 30], ['breath', 9, 24], ['ping', 20, 50]] },
 ];
+const BED = [.41, .385, .52, .67, .25, .42, .58, .35, .38, .2, .32]; // gemessen: jedes Bett liegt gleich leise unter dem Regen
 export class Ambience {
   constructor(ctx, out) {
     this.ctx = ctx; this.g = ctx.createGain(); this.g.gain.value = 1.6; this.g.connect(out); const n = ctx.sampleRate * 4, b = this.buf = ctx.createBuffer(1, n, ctx.sampleRate), d = b.getChannelData(0); let l = 0; for (let i = 0; i < n; i++) { l = l * .92 + (Math.random() * 2 - 1) * .08; d[i] = l * 2.6 + (Math.random() * 2 - 1) * .18; } for (let i = 0; i < 4000; i++) d[i] = d[i] * i / 4000 + d[n - 4000 + i] * (1 - i / 4000); // Schleife ohne Knacken
@@ -21,7 +22,7 @@ export class Ambience {
   }
   set(i) {
     if (i === this.i) return; this.i = i; const c = this.ctx, t = c.currentTime, old = this.bed; if (old) { old.g.gain.setTargetAtTime(0, t, .5); setTimeout(() => { old.S.forEach(s => s.stop()); old.g.disconnect(); }, 3500); }
-    const g = c.createGain(), S = []; g.gain.setValueAtTime(0, t); g.gain.setTargetAtTime(1, t + .3, .9); g.connect(this.g); this.bed = { g, S };
+    const g = c.createGain(), S = []; g.gain.setValueAtTime(0, t); g.gain.setTargetAtTime(BED[i], t + .3, .9); g.connect(this.g); this.bed = { g, S };
     for (const [k, f, q, v, sw, sp] of SOUND[i].bed) {
       const a = c.createGain(); a.gain.value = v * (1 - sw / 2); const lfo = c.createOscillator(), m = c.createGain(); lfo.type = k === 'talk' ? 'triangle' : 'sine'; lfo.frequency.value = sp * rnd(.93, 1.07); m.gain.value = v * sw / 2; lfo.connect(m); m.connect(a.gain); lfo.start(); S.push(lfo); a.connect(g);
       if (k === 'talk') { const l2 = c.createOscillator(), m2 = c.createGain(); l2.frequency.value = sp * .37; m2.gain.value = v * .3; l2.connect(m2); m2.connect(a.gain); l2.start(); S.push(l2); }
