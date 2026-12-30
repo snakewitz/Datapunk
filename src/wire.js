@@ -1,0 +1,82 @@
+// Kabel zum Anfassen: Mäntel aus Gummi, Glasfaser und klarem Schlauch, Datenverkehr der wirklich fließt, Winkelstecker und Kabelkämme
+import * as THREE from 'three';
+import { G, CABLE } from './data.js';
+import { Kit, turn, STEEL, DARK, BLACK, RUB, bev } from './gear.js';
+const V = (x, y, z) => new THREE.Vector3(x, y, z), TAU = Math.PI * 2, SEG = 10, ARC = 7;
+
+// ---------- Datenverkehr: eine Zeile je Kabel, alle Kabel teilen sich eine kleine Textur ----------
+export const SLOTS = 1024; // Platz 0 bleibt dunkel, dort liegen Kabel ohne Anschluss
+export class Traffic {
+  constructor() { this.d = new Float32Array(SLOTS * 4); this.t = new THREE.DataTexture(this.d, SLOTS, 1, THREE.RGBAFormat, THREE.FloatType); this.t.needsUpdate = true; this.free = []; this.n = 1; this.u = { value: this.t }; this.s = []; }
+  take() { const i = this.free.pop() || (this.n < SLOTS ? this.n++ : 0); this.s[i] = { f: 0, v: 0, st: 0, w: i * 1.7 }; this.d.fill(0, i * 4, i * 4 + 4); return i; }
+  drop(i) { if (!i) return; this.s[i] = null; this.d.fill(0, i * 4, i * 4 + 4); this.free.push(i); }
+  set(i, q) { const s = this.s[i]; if (!s || !i) return; s.v = q.f; s.st = q.st; }
+  update(dt, t) { const D = this.d; for (let i = 1; i < this.n; i++) { const s = this.s[i]; if (!s) continue; s.f += (s.v - s.f) * Math.min(1, dt * 2.5); const live = s.f * (.74 + .16 * Math.sin(t * .9 + s.w) + .1 * Math.sin(t * 2.3 + s.w * 3.1)), k = i * 4; // Verkehr atmet, wie im echten Netz
+    D[k] = (D[k] + dt * (s.st === 2 ? .16 : .42 + .75 * s.f)) % 400; D[k + 1] = Math.max(0, Math.min(1, live)); D[k + 2] = s.st; D[k + 3] = s.f; } this.t.needsUpdate = true; }
+}
+
+const HEAD = `uniform float uT; varying float vLen; varying vec3 vTan; varying vec2 vCu; varying vec4 vFlow;
+float kh(float n){ return fract(sin(n*12.9898)*43758.5453); }
+vec3 state(vec3 c){ return vFlow.z>2.5?mix(vec3(1.,.06,.62),vec3(.55,1.,.1),step(.86,kh(floor(uT*11.)+floor(vLen*30.)))):vFlow.z>1.5?vec3(1.,.13,.05):c; }
+`;
+// Netzwerk: zwei Fasern im Kern, hin und zurück. Jedes Paket hat eigene Länge, eigene Farbe und ein Bitmuster, das man von nah lesen kann
+const NET = `float lane(float x,float dens,float sd,out float hue){ float C=.105,q=x/C,c=floor(q),f=fract(q),h=kh(c*1.37+sd),l=.22+.66*kh(c*2.11+sd+3.),far=clamp(fwidth(q)*1.6,0.,1.); hue=kh(c*3.7+sd);
+  float on=step(1.-dens,h),b=smoothstep(0.,.05,f)*(1.-smoothstep(l-.05,l,f)),bit=.42+.58*step(.38,kh(floor(x/.0042)+sd)); bit=mix(bit,.75,clamp(fwidth(x)/.0042*.8,0.,1.)); float tip=smoothstep(l-.16,l-.05,f)*.7; return mix(on*b*(bit+tip),dens*.42,far); }
+vec3 flow(vec3 c,float sx){ if(vFlow.z<.5) return vec3(0.); float j=vFlow.z>1.5?.35*sin(uT*7.+vLen*3.)*.1:0.,h1,h2,a=lane(vLen-vFlow.x+j+40.,vFlow.y,1.,h1),b=lane(-vLen-vFlow.x*.8+90.,vFlow.y*.62,7.,h2); vec3 k=state(c),w=mix(k,vec3(1.),.62); float A=exp(-pow((sx-.3)/.24,2.)),B=exp(-pow((sx+.34)/.2,2.));
+  return (k*.05+a*mix(k,w,step(.72,h1))*1.25)*A+(k*.035+b*mix(w,k,step(.6,h2))*.8)*B; }`;
+// Strom: Wellen laufen im Streifen, je mehr Last desto heller und dichter
+const POWER = `vec3 flow(vec3 c,float sx){ if(vFlow.z<.5) return vec3(0.); float s=smoothstep(.115,.095,abs(vCu.x-.25))+smoothstep(.115,.095,abs(vCu.x-.75)),x=vLen*7.-vFlow.x*4.,w=pow(.5+.5*sin(x*6.2832),5.),h=.5+.5*sin(x*1.7); vec3 k=state(c); return k*s*(.07+vFlow.w*.16+w*(.25+.85*vFlow.w)*(.55+.45*h)); }`;
+// Kühlung: Schlieren und Blasen treiben durch den klaren Schlauch
+const COOL = `vec3 flow(vec3 c,float sx){ float m=vFlow.z<.5?.12:1.,x=vLen-vFlow.x*.55,n=sin(x*70.+sin(vCu.x*12.6+x*23.)*2.2)*.5+.5,n2=sin(x*31.-vCu.x*6.28)*.5+.5; vec3 k=state(c),o=k*(.05+.2*n*n2)*m*(1.-sx*sx*.6); for(int i=0;i<2;i++){ float C=i==0?.031:.047,q=x/C,id=floor(q)+float(i)*31.,r=.0014+.0022*kh(id*1.9),y=(kh(id*2.7)-.5)*1.1,d=length(vec2((fract(q)-.5)*C,(sx-y)*.0098)); o+=vec3(.8,.95,1.)*m*step(.42,kh(id))*(smoothstep(r,r*.72,d)*.12+smoothstep(r*.35,0.,abs(d-r*.8))*.5); } return o; }`;
+const FLOW = { net: NET, power: POWER, cool: COOL };
+
+const J = {}, make = (w, h, draw, srgb = true) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d')); const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 16; if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.repeat.set(1, .125); return t; }; // eine Kachel ist 32 cm lang
+function print(x, s, X, c) { x.save(); x.translate(X, 512); x.rotate(Math.PI / 2); x.fillStyle = c; x.font = '600 15px "Chakra Petch",sans-serif'; x.textAlign = 'center'; x.fillText(s, 0, 5); x.restore(); }
+function coat(type, c) { const k = type + c; if (J[k]) return J[k]; const lite = c === '#e8eef0', q = new THREE.Color(c), dim = m => '#' + q.clone().lerp(new THREE.Color('#06070b'), m).getHexString();
+  const map = make(128, 1024, x => { const f = (s, a, b, w, h) => { x.fillStyle = s; x.fillRect(a, b, w, h); };
+    if (type === 'power') { f(lite ? '#d9dde2' : '#1b1c22', 0, 0, 128, 1024); for (let i = 0; i < 900; i++) f(`rgba(${i % 2 ? '255,255,255' : '0,0,0'},.05)`, Math.random() * 128, Math.random() * 1024, 1, 3 + Math.random() * 14); for (const u of [32, 96]) { f(lite ? '#8a93a0' : c, u - 13, 0, 26, 1024); f('rgba(0,0,0,.25)', u - 13, 0, 2, 1024); f('rgba(0,0,0,.25)', u + 11, 0, 2, 1024); } print(x, 'KUROGANE  3G2,5  450 V  ▸▸', 64, lite ? '#4b5260' : '#9ba3b2'); print(x, '16 A  CE  ▸▸', 2, lite ? '#4b5260' : '#787f8e'); }
+    if (type === 'net') { f(lite ? '#aeb8c2' : dim(.66), 0, 0, 128, 1024); for (let i = 0; i < 128; i++) f(`rgba(255,255,255,${.05 + .05 * Math.sin(i / 128 * TAU * 2)})`, i, 0, 1, 1024); print(x, 'OS2 9/125  DUPLEX  NEURALINE  ▸▸', 30, lite ? '#39424e' : '#dfe9f2'); print(x, '|  |  |  |  |  |  |  |', 94, lite ? '#39424e' : dim(.1)); }
+    if (type === 'cool') { f(lite ? '#c9d6e2' : dim(.42), 0, 0, 128, 1024); for (let i = 0; i < 32; i++) f('rgba(255,255,255,.07)', 0, i * 32, 128, 5); print(x, 'KÜHLMITTEL  12 BAR  ▸▸', 40, 'rgba(240,250,255,.75)'); } });
+  const bump = make(64, 1024, x => { x.fillStyle = '#808080'; x.fillRect(0, 0, 64, 1024); if (type === 'power') for (let i = 0; i < 1024; i += 8) { x.fillStyle = i % 16 ? '#777' : '#898989'; x.fillRect(0, i, 64, 4); } if (type === 'cool') for (let i = 0; i < 1024; i += 32) { x.fillStyle = '#b8b8b8'; x.fillRect(0, i, 64, 7); } }, false);
+  return J[k] = { map, bump }; }
+export function cableMaterial(type, c, sk, time, traffic) { // sk: Mantel aus der Werkstatt, der Verkehr leuchtet dann hindurch
+  const C = coat(type, c), m = new THREE.MeshPhysicalMaterial(sk ? { ...sk.p } : { map: C.map, bumpMap: C.bump, bumpScale: type === 'net' ? 0 : .7, roughness: { power: .62, net: .2, cool: .1 }[type], metalness: 0, clearcoat: { power: 0, net: .7, cool: 1 }[type], clearcoatRoughness: .14 }), col = new THREE.Color(c); if (sk) m.clearcoat = 0;
+  m.onBeforeCompile = s => { s.uniforms.uT = time; s.uniforms.uFlow = traffic.u; s.uniforms.uCol = { value: col }; s.vertexShader = 'uniform sampler2D uFlow; attribute float aLen,aSlot; attribute vec3 aTan; varying float vLen; varying vec3 vTan; varying vec2 vCu; varying vec4 vFlow;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvLen=aLen; vCu=uv; vTan=normalMatrix*aTan; vFlow=texelFetch(uFlow,ivec2(int(aSlot+.5),0),0);');
+    const glass = sk || type === 'power' ? '' : `{ float e=1.-abs(dot(normalize(vNormal),normalize(vViewPosition))); diffuseColor.rgb*=${type === 'net' ? 'mix(.34,1.5,e*e)' : 'mix(.55,1.35,e)'}; }`; // klarer Mantel: innen dunkel, am Rand sammelt sich das Licht
+    s.fragmentShader = HEAD + 'uniform vec3 uCol;\n' + FLOW[type] + '\n' + s.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n' + glass).replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n{ vec3 X=cross(normalize(vTan+1e-5),normalize(vViewPosition)); float l=length(X); totalEmissiveRadiance+=flow(uCol,l>.05?dot(normalize(vNormal),X/l):0.)*${sk && type !== 'power' ? '.8' : '1.'}; }`); };
+  m.customProgramCacheKey = () => 'wire' + type + (sk ? 1 : 0); return m;
+}
+
+// ---------- Form ----------
+// way: Rasterpunkte, R: Bogenradius je Ecke. Gruppe 0 ist der Mantel, Gruppe 1 sind Stecker, Winkel, Knickschutz und Schild
+export function cableGeo(way, R, type, r, nA, nB, color, id = 1, slot = 0) {
+  const raw = way.map(p => V(...p).multiplyScalar(G)), w = raw.map(p => p.clone()), Q = raw.map((_, i) => (R?.[i] || 1.4) * G), P = [], L = []; if (nA) { w.unshift(w[0].clone().addScaledVector(V(...nA), -.025)); Q.unshift(0); Q[1] = .02; } if (nB) { w.push(w.at(-1).clone().addScaledVector(V(...nB), -.025)); Q.push(0); Q[Q.length - 2] = .02; }
+  w.forEach((p, i) => { if (!i || i === w.length - 1) return P.push(p); const a = w[i - 1].clone().sub(p), b = w[i + 1].clone().sub(p), la = a.length(), lb = b.length(); a.divideScalar(la); b.divideScalar(lb); if (a.dot(b) < -.9999) return P.push(p); const ea = i === 1 ? .8 : .495, eb = i === w.length - 2 ? .8 : .495, q = Math.min(Q[i], la * ea, lb * eb); for (let k = 0; k <= ARC; k++) { const t = k / ARC * Math.PI / 2; P.push(p.clone().addScaledVector(a, q * (1 - Math.sin(t))).addScaledVector(b, q * (1 - Math.cos(t)))); } });
+  const pos = [], nor = [], uv = [], len = [], tan = [], idx = []; let l = 0, n = null, tP = null;
+  P.forEach((p, i) => { const t = (P[i + 1] || p).clone().sub(P[i - 1] || p); if (t.lengthSq() < 1e-12) t.copy(tP || V(0, 1, 0)); t.normalize(); if (i) l += p.distanceTo(P[i - 1]); if (!n) n = Math.abs(t.y) < .9 ? V(0, 1, 0) : V(1, 0, 0); else if (tP) n.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(tP, t)); n.addScaledVector(t, -n.dot(t)).normalize(); tP = t; const b = t.clone().cross(n);
+    for (let k = 0; k <= SEG; k++) { const a = k / SEG * TAU, d = n.clone().multiplyScalar(Math.cos(a)).addScaledVector(b, Math.sin(a)); pos.push(p.x + d.x * r, p.y + d.y * r, p.z + d.z * r); nor.push(d.x, d.y, d.z); uv.push(k / SEG, l * 25); len.push(l); tan.push(t.x, t.y, t.z); if (i && k < SEG) { const q = SEG + 1, A = (i - 1) * q + k, B = A + 1; idx.push(A, B, A + q, B, B + q, A + q); } } });
+  const g = new THREE.BufferGeometry(), nv = pos.length / 3, F = (k, a, s) => g.setAttribute(k, new THREE.Float32BufferAttribute(a, s)); g.userData = { nv, tube: idx.length }; let K = null;
+  if (color) { K = new Kit(); const face = (at, dir, fn) => { const m = new THREE.Matrix4().compose(at, new THREE.Quaternion().setFromUnitVectors(V(0, 0, 1), dir), V(1, 1, 1)); K.at(m, fn); };
+    const tail = (p0, p1) => { const d = p1.clone().sub(p0), L0 = d.length(); if (L0 < .004) return; d.normalize(); const S = type === 'net' ? ['#' + new THREE.Color(color).multiplyScalar(.5).getHexString(), { m: 0, r: .45 }] : type === 'cool' ? STEEL : ['#23252e', { m: .1, r: .5 }]; face(p0, d, k => { k.add(turn([[0, -r * 1.62], [r * .95, -r * 1.42], [r * 1.52, -r * .75], [r * 1.62, 0], [r * 1.56, .011], [r * 1.24, .016]], 0, 0, 0, 14), ...S); k.add(turn([[r * 1.58, .003], [r * 1.7, .0037], [r * 1.7, .0068], [r * 1.58, .0075]], 0, 0, 0, 14), color, { m: 0, r: .4, e: .3 }); if (L0 > .045) for (let i = 0; i < 4; i++) k.add(turn([[r, 0], [r * (1.42 - i * .09), .0007], [r * (1.42 - i * .09), .003], [r, .0037]], 0, 0, .016 + i * .0052, 10), ...S); // Winkel und Knickschutz
+        if (L0 > .16) { k.add(turn([[r, 0], [r * 1.12, .0006], [r * 1.12, .0214], [r, .022]], 0, 0, .078, 10), '#e9e4d2', { m: 0, r: .7 }); k.add(turn([[r * 1.14, 0], [r * 1.14, .003]], 0, 0, .081, 10), color, { m: 0, r: .5 }); for (let i = 0; i < 3; i++) k.add(turn([[r * 1.14, 0], [r * 1.14, .0012 + (id * 7 + i * 3) % 3 * .0006]], 0, 0, .088 + i * .0036, 10), '#1a1a22', { m: 0, r: .7 }); } }); };
+    const plug = (p, nn) => face(p, V(...nn), k => { if (type === 'power') { k.add(turn([[.0152, -.0255], [.0152, -.017], [.0138, -.015], [.0138, -.0085], [.0118, -.006], [.0118, 0], [r * 1.02, .003]], 0, 0, 0, 12), '#1b1d25', { m: .1, r: .5 }); k.add(turn([[.0154, -.0215], [.0162, -.0205], [.0162, -.0185], [.0154, -.0175]], 0, 0, 0, 12), ...STEEL); k.add(turn([[.0139, -.0125], [.0146, -.012], [.0146, -.0105], [.0139, -.01]], 0, 0, 0, 12), color, { m: 0, r: .4, e: .5 }); for (let i = 0; i < 8; i++) { const a = i * TAU / 8; k.box(.0024, .0024, .0065, Math.cos(a) * .0143, Math.sin(a) * .0143, -.004 - .01, RUB); } }
+      if (type === 'net') { k.box(.0255, .0225, .02, 0, 0, -.0145, ['#23262f', { m: .1, r: .4 }]); k.box(.0215, .019, .006, 0, 0, -.003, ['#101218', { m: 0, r: .6 }]); k.box(.0085, .003, .017, 0, .0125, -.013, ['#cfe9f2', { m: 0, r: .2 }]); k.add(bev(.0262, .0026, .0085, 0, -.0065, -.0135), color, { m: 0, r: .4, e: .75 }); k.box(.0025, .0135, .013, -.0131, 0, -.0145, STEEL); k.box(.0025, .0135, .013, .0131, 0, -.0145, STEEL); }
+      if (type === 'cool') { k.add(turn([[.017, -.0255], [.0182, -.0245], [.0182, -.0165], [.0165, -.0155], [.0165, -.0125], [.0178, -.0115], [.0178, -.0055], [.014, -.003], [.014, .001], [r, .003]], 0, 0, 0, 12), ...STEEL); k.add(turn([[.0166, -.0152], [.0172, -.0145], [.0172, -.0133], [.0166, -.0128]], 0, 0, 0, 12), color, { m: 0, r: .3, e: .9 }); } });
+    if (nA) { plug(raw[0], nA); tail(raw[0], raw[1]); } if (nB) { plug(raw.at(-1), nB); tail(raw.at(-1), raw.at(-2)); }
+    const add = (a, b) => { for (const v of b) a.push(v); }, kn = K.p.length / 3; add(pos, K.p); add(nor, K.n); add(uv, K.t); for (let i = 0; i < kn; i++) { len.push(0); tan.push(0, 1, 0); } F('color', [...new Array(nv * 3).fill(1), ...K.c], 3); F('srf', [...new Array(nv * 3).fill(0), ...K.s], 3); F('fx', [...new Array(nv * 4).fill(0), ...K.f], 4); g.addGroup(0, idx.length, 0); g.addGroup(idx.length, K.i.length, 1); for (const i of K.i) idx.push(i + nv); }
+  F('position', pos, 3); F('normal', nor, 3); F('uv', uv, 2); F('aLen', len, 1); F('aTan', tan, 3); F('aSlot', new Array(len.length).fill(slot), 1); g.setIndex(idx); return g;
+}
+
+// Kabelkamm: ein Halter mit einer Kerbe je Kabel, so breit wie der Strang. o kommt aus combs() in lay.js
+const TINT = [['#ff8a1f', { m: 0, r: .42 }], ['#e9ecf2', { m: 0, r: .4 }], ['#1a1c24', { m: .1, r: .5 }]];
+export function combKit(k, o) {
+  const a = o[0], e = i => V(...[0, 1, 2].map(q => q === i ? 1 : 0)), Y = e(a.ax), N = e(a.nx).multiplyScalar(a.sg), X = Y.clone().cross(N), u = X.getComponent(a.L) * G, l0 = (o[0].l + o.at(-1).l) / 2, O = V(); O.setComponent(a.ax, a.q); O.setComponent(a.L, l0); O.setComponent(a.nx, a.base); const m = new THREE.Matrix4().makeBasis(X, Y, N).setPosition(O.multiplyScalar(G));
+  const T = a.k === 'rack' ? TINT[2] : a.k === 'floor' || a.k === 'chan' ? TINT[1] : TINT[0], E = o.map(p => ({ x: (p.l - l0) * u, h: (p.z - p.base) * p.sg * G, r: p.r * G, c: p.c })).sort((p, q) => p.x - q.x), h = Math.min(...E.map(p => p.h - p.r)), H = Math.max(...E.map(p => p.h)), x0 = E[0].x - E[0].r - .0035, x1 = E.at(-1).x + E.at(-1).r + .0035, D = .014, bar = Math.max(.002, h - .0008);
+  k.at(m, k => { k.box(x1 - x0 + .005, D, Math.min(.005, bar), (x0 + x1) / 2, 0, bar - Math.min(.005, bar) / 2, T); for (const [x, s] of [[x0, -1], [x1, 1]]) { k.box(.014, D * 1.25, .0035, x + s * .0075, 0, .0018, T); k.box(.005, D, bar, x, 0, bar / 2, T); k.screw(x + s * .0095, 0, .0035, .003); }
+    const tooth = (x, w) => { k.box(w, D, H + .004 - bar, x, 0, (H + .004 + bar) / 2, T); k.add(new THREE.CylinderGeometry(w * .5 + .0011, w * .5 + .0011, D, 8).translate(x, 0, H + .0045), ...T); }; tooth(x0, .0038); tooth(x1, .0038); for (let i = 1; i < E.length; i++) { const p = E[i - 1], q = E[i], g0 = p.x + p.r, g1 = q.x - q.r; if (g1 - g0 > .012) { tooth(g0 + .003, .003); tooth(g1 - .003, .003); } else tooth((g0 + g1) / 2, Math.max(.0018, Math.min(.0038, g1 - g0 - .0006))); }
+    for (const p of E) k.add(new THREE.BoxGeometry(p.r * 1.3, .0006, .0026).translate(p.x, D / 2 + .0002, bar - .0024), CABLE[p.c.type].colors[p.c.color] || '#fff', { m: 0, r: .5, e: .3 }); });
+}
+// Borsten, die ein Kabel zur Seite drückt: ein Kranz aus steifen Haaren, der sich in Laufrichtung neigt
+export function collar(k, o) {
+  const R = o.r * G, m = new THREE.Matrix4().compose(V(...o.p).multiplyScalar(G), new THREE.Quaternion().setFromUnitVectors(V(0, 0, 1), V(...o.d)), V(1, 1, 1)); k.at(m, k => { k.add(new THREE.CircleGeometry(R + .011, 20), '#030406', { m: 0, r: 1 }); for (let i = 0; i < 30; i++) { const a = i * TAU / 30 + (i * 7 % 5) * .03, l = .013 + (i * 5 % 7) * .0011; k.add(new THREE.BoxGeometry(l, .0021, .0014).translate(l / 2, 0, 0).rotateY(-.75 - (i % 3) * .16).translate(R - .0006, 0, .001).rotateZ(a), i % 3 ? '#20222c' : '#343846', { m: 0, r: .75 }); } });
+}

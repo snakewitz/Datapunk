@@ -50,7 +50,7 @@ export class Game {
     if (s.boxes) { for (const b of s.boxes) s.inv[b.item] = (s.inv[b.item] || 0) + b.n; delete s.boxes; }
     if (s.breaker !== undefined) { s.cables = s.cables.filter(c => !c.a.startsWith('BRK') || (s.credits += c.cost, false)); for (const k of [['g_fuel'], ['g_fuel', 'g_fuel', 'g_rain'], ['g_burn', 'g_burn', 'g_rain'], ['g_h2', 'g_geo'], ['g_fus', 'g_h2']][s.breaker]) s.inv[k] = (s.inv[k] || 0) + 1; delete s.breaker; delete s.mainTrip; this.migrated = true; }
     questFrom(s); if (s.xp < LEVEL_XP[s.level - 1]) s.xp = LEVEL_XP[s.level - 1]; this.grow(); this.netInit(); s.share ||= newShare(); s.light ||= newLight(); s.firm ||= ''; // neue Quest eingeschoben: Fortschritt mitziehen
-    this.rebuild();
+    this.rebuild(); this.settle();
     if (s.quest < 0) { s.quest = GOAL; while (s.quest < QUESTS.length - 1 && this.questP()[0] >= this.questP()[1]) s.quest++; } // alter Spielstand: gleich zum passenden großen Ziel, Erledigtes überspringen
     if (!this.s.offers.length) this.rollOffers(); }
   on(t, f) { (this.listeners[t] ||= []).push(f); }
@@ -160,7 +160,7 @@ export class Game {
     const da = aKey ? +aKey.split(':')[0] : 0, db = bKey ? +bKey.split(':')[0] : 0, overWith = new Set(), own = new Set(), C = v.map(p => this.classify(p)), joint = q => q.f & 24, mates = new Set(), at = [], br = self?.br;
     e.forEach((k, i) => {
       if (own.has(k)) over++; own.add(k); const free = joint(C[i]) && joint(C[i + 1]);
-      const o = this.emap.get(k); if (o) for (const c of o) if (c !== self) { if (free) { join++; mates.add(c); } else { over++; overWith.add(c); } }
+      const o = this.emap.get(k); if (o) for (const c of o) if (c !== self) { join++; mates.add(c); if (!free) overWith.add(c); }
       const ax = k % 3, base = (k - ax) / 3; let near = false;
       for (const [q, st] of [[0, 1], [1, 1024], [2, 131072]]) if (q !== ax) for (const s of [st, -st]) { const n = this.emap.get((base + s) * 3 + ax); if (n) for (const c of n) if (c !== self && c.type === type) near = true; }
       if (near) par++;
@@ -192,10 +192,10 @@ export class Game {
     for (const p of [a, b]) for (const o of full ? [0, 1, -1, 2, -2, 3, -3] : [0]) { if (p === b && o) { if (o % 2) { X.add(p[0] + o); Z.add(p[2] + o); } continue; } X.add(p[0] + o); Z.add(p[2] + o); if (Math.abs(o) < 3) Y.add(p[1] + o); }
     for (const e of this.s.ents) { const flat = e.kind === 'tray' || e.kind === 'gully', c = flat ? [e.cx * CELL + 12, e.cz * CELL + 12] : centerOf(e); if (!near(...c)) continue; if (flat) { X.add(c[0]); Z.add(c[1]); if (e.kind === 'tray') Y.add(TRAY_Y + 1); continue; } const q = boundsOf(e); X.add(q.x0 - 1); X.add(q.x1 + 1); Z.add(q.z0 - 1); Z.add(q.z1 + 1); if (e.kind === 'rack') { Y.add(RACK_H + 1); if (!e.devs.some(d => d.id === da || d.id === db)) continue; for (const s of [-PORT, PORT]) for (const o of [10, 4, -10]) { const v = pointOn(e, s, 0, o); X.add(v[0]); Z.add(v[2]); } for (const y of PORTY) Y.add(y); for (const d of e.devs) if (info(d.item).kind === 'duct') for (const r of ROWS) Y.add(RACK_BASE + d.slot * U + r); } }
     const S = (s, m) => [...s].filter(v => v >= 1 && v <= m).sort((p, q) => p - q), L = [S(X, W - 1), S(Y, 118), S(Z, D - 1)], n = L.map(l => l.length), ix = p => p.map((v, i) => L[i].indexOf(v)), A = ix(a), B = ix(b); if (A.concat(B).some(i => i < 0)) return null; const id = (i, ax) => ((i[2] * n[1] + i[1]) * n[0] + i[0]) * 3 + ax, best = new Map(), from = new Map(), heap = [[0, 0, A, 3]], h = i => (Math.abs(L[0][i[0]] - b[0]) + Math.abs(L[1][i[1]] - b[1]) + Math.abs(L[2][i[2]] - b[2])) * .045;
-    const end = vkey(...b), seg = new Map(), step = (p, ax, s) => { const k = vkey(...p), q = this.classify(p); let c = q.f & 1 ? 30 : q.f & 24 ? .045 : q.f & 2 ? .09 : q.f & 4 ? .5 : 4; if (k !== end && this.portAt.has(k)) c += 40; if (q.dev && q.dev !== da && q.dev !== db) c += full ? 8 : 1; if (!(q.f & 24)) { const e = this.emap.get((s > 0 ? k - [1, 1024, 131072][ax] : k) * 3 + ax); if (e?.size) c += 40; else if (full && k !== end && this.vmap.get(k)?.size) c += 25; } return c; };
+    const end = vkey(...b), seg = new Map(), DK = [1, 1024, 131072], cls = this.cls, q0 = [0, 0, 0], span = (p, ax, s, to) => { let w = 0, k = vkey(p[0], p[1], p[2]); q0[0] = p[0]; q0[1] = p[1]; q0[2] = p[2]; while (q0[ax] !== to) { q0[ax] += s; const k0 = k; k += s * DK[ax]; const q = cls.get(k) || this.classify(q0.slice()), f = q.f; let c = f & 1 ? 30 : f & 24 ? .045 : f & 2 ? .09 : f & 4 ? .5 : 4; if (k !== end) { if (this.portAt.has(k)) c += 40; if (full && !(f & 24) && this.vmap.get(k)?.size && !this.emap.get((s > 0 ? k0 : k) * 3 + ax)?.size) c += 25; } if (q.dev && q.dev !== da && q.dev !== db) c += full ? 8 : 1; w += c; } return w; };
     const push = v => { heap.push(v); let i = heap.length - 1; while (i) { const p = i - 1 >> 1; if (heap[p][0] <= heap[i][0]) break; [heap[p], heap[i]] = [heap[i], heap[p]]; i = p; } }, pop = () => { const t = heap[0], l = heap.pop(); if (heap.length) { heap[0] = l; let i = 0; for (;;) { let m = i; for (const c of [i * 2 + 1, i * 2 + 2]) if (c < heap.length && heap[c][0] < heap[m][0]) m = c; if (m === i) break; [heap[m], heap[i]] = [heap[i], heap[m]]; i = m; } } return t; };
     let hit = null; const bx = prev && [0, 1, 2].find(i => prev[i] !== a[i]); while (heap.length) { const [, g, i, ax] = pop(), me = ax > 2 ? -1 : id(i, ax); if (me >= 0 && best.get(me) < g) continue; if (i[0] === B[0] && i[1] === B[1] && i[2] === B[2]) { hit = me; break; }
-      for (let k = 0; k < 3; k++) for (const s of [-1, 1]) { const j = i.slice(); j[k] += s; if (j[k] < 0 || j[k] >= n[k]) continue; if (me < 0 && k === bx && Math.sign(prev[k] - a[k]) === s) continue; const sk = id(i, k) * 2 + (s > 0 ? 1 : 0); let w = seg.get(sk); if (w === undefined) { w = 0; const p = [L[0][i[0]], L[1][i[1]], L[2][i[2]]], to = L[k][j[k]]; while (p[k] !== to) { p[k] += s; w += step(p, k, s); } seg.set(sk, w); } const c = g + (k === ax || me < 0 ? 0 : 1.2) + w, q = id(j, k); if (c < (best.get(q) ?? 1e9)) { best.set(q, c); from.set(q, me); push([c + h(j), c, j, k]); } } }
+      for (let k = 0; k < 3; k++) for (const s of [-1, 1]) { const j = i.slice(); j[k] += s; if (j[k] < 0 || j[k] >= n[k]) continue; if (me < 0 && k === bx && Math.sign(prev[k] - a[k]) === s) continue; const sk = id(i, k) * 2 + (s > 0 ? 1 : 0); let w = seg.get(sk); if (w === undefined) { seg.set(sk, w = span([L[0][i[0]], L[1][i[1]], L[2][i[2]]], k, s, L[k][j[k]])); } const c = g + (k === ax || me < 0 ? 0 : 1.2) + w, q = id(j, k); if (c < (best.get(q) ?? 1e9)) { best.set(q, c); from.set(q, me); push([c + h(j), c, j, k]); } } }
     if (hit === null) return null; const out = [b]; for (let q = from.get(hit); q !== undefined; q = from.get(q)) { if (q < 0) { out.push(a); break; } const v = Math.floor(q / 3); out.push([L[0][v % n[0]], L[1][Math.floor(v / n[0]) % n[1]], L[2][Math.floor(v / n[0] / n[1])]]); } const R = Game.simplify(out.reverse()); return R.length > 1 ? R : null;
   }
   static simplify(pts) {
@@ -221,6 +221,8 @@ export class Game {
     if (g[1] <= 4 && this.gullies.has(Math.floor(g[0] / CELL) + ',' + Math.floor(g[2] / CELL))) { const x = Math.floor(g[0] / CELL) * CELL + 12, z = Math.floor(g[2] / CELL) * CELL + 12, m = v => Math.max(-3, Math.min(3, v)); return Math.abs(g[0] - x) < Math.abs(g[2] - z) ? [x + m(g[0] - x), 1, g[2]] : [g[0], 1, z + m(g[2] - z)]; }
     const W = this.room.w * CELL, D = this.room.d * CELL; return g[1] <= 6 && (g[0] <= 1 || g[2] <= 1 || g[0] >= W - 1 || g[2] >= D - 1) ? [g[0], 1, g[2]] : g;
   }
+  // Gerät, an dem dieser Punkt anliegt
+  near(p) { for (const [x, z] of [[13, 0], [-13, 0], [0, 13], [0, -13], [2, 0], [-2, 0], [0, 2], [0, -2]]) { const e = this.cells.get(Math.floor((p[0] + x) / CELL) + ',' + Math.floor((p[2] + z) / CELL)); if (e) { const b = boundsOf(e); if (p[0] >= b.x0 - 1 && p[0] <= b.x1 + 1 && p[2] >= b.z0 - 1 && p[2] <= b.z1 + 1) return e; } } return null; }
   // Kanalpunkte eines Kabels: für jeden Eck- und Randpunkt, ob er im Kanal oder auf der Trasse liegt, wohin weitere Kabel ausweichen (n) und wie tief er liegt (d)
   lanePts(pts) {
     const { v } = this.expand(pts), Z = v.map(p => this.classify(p).z), id = z => z ? z.n.join() + z.d + (z.low || 0) : '', K = Z.map(id), out = [], keep = new Set(pts.map(p => p.join()));
@@ -231,7 +233,7 @@ export class Game {
   // Räumt alte Kabel auf, die noch durch die Luft hängen, höchstens ms lang. Der Rest ist beim nächsten Laden dran
   tidy(ms = 1200) {
     const s = this.s, t = performance.now(), L = s.cables; let n = 0;
-    for (const c of L.filter(c => !c.q.ok[1] && !c.tid).sort((a, b) => b.q.air - a.q.air)) { if (performance.now() - t > ms) return n; c.tid = 1; const A = this.port.get(c.a), B = this.port.get(c.b); if (!A || !B) continue; s.cables = L.filter(q => q !== c); this.indexCables(); const p = this.hug(A.g, B.g, { aKey: c.a, bKey: c.b }), q = p && this.evalPath(p, c.type, c.a, c.b); if (q && !q.block && !q.over && (q.stars > c.q.stars || q.stars === c.q.stars && (q.ok[1] || q.air < c.q.air - 8))) { if (c.br) this.give('bridge', c.br.length); delete c.br; c.pts = p; c.q = q; n++; } s.cables = L; this.indexCables(); } return n;
+    for (const c of L.filter(c => !c.q.ok[1] && c.tid !== 2).sort((a, b) => b.q.air - a.q.air)) { if (performance.now() - t > ms) return n; c.tid = 2; const A = this.port.get(c.a), B = this.port.get(c.b); if (!A || !B) continue; s.cables = L.filter(q => q !== c); this.indexCables(); const w = this.bestWay(c.a, c.b), p = w && Game.simplify(w.pts.map(v => v.slice())), q = w?.q; if (q && !q.block && !q.over && (q.stars > c.q.stars || q.stars === c.q.stars && (q.ok[1] || q.air < c.q.air - 8))) { if (c.br) this.give('bridge', c.br.length); delete c.br; c.pts = p; c.q = q; n++; } s.cables = L; this.indexCables(); } return n;
   }
   // Halterungen: jedes gerade Stück bekommt, was ein Profi dort anbringen würde. floor/wall: Lochschiene mit Schellen, body: Schellen am Gerät, hang: Seil zur Decke, stand: Stütze vom Boden, pole: Steigsäule bis zur Decke
   holds(c) {
@@ -241,6 +243,16 @@ export class Game {
       const id = k ? k + ax + n : ''; if (!k || !run || run.id !== id) { end(); if (k) run = { id, k, out: n, ax, a: q }; } if (run) { run.b = p; run.n = (Math.abs(p[ax] - run.a[ax])); } }); end(); return out;
   }
   matesOf(c) { const { v, e } = this.expand(c.pts), out = new Set(); e.forEach((k, i) => { const o = this.emap.get(k); if (o && o.size > 1 && this.classify(v[i]).f & 24) for (const x of o) if (x !== c) out.add(x); }); return out; }
+  // Alle Kabel, die neben diesem Weg liegen: sie rücken beim Verlegen zusammen
+  beside(pts, reach = 4) { const { v, e } = this.expand(pts), out = new Set(), ST = [1, 1024, 131072]; for (const p of v) for (const c of this.vmap.get(vkey(...p)) || []) out.add(c); for (const k of e) { const ax = k % 3, b = (k - ax) / 3, [p, q] = [0, 1, 2].filter(a => a !== ax); for (let i = -reach; i <= reach; i++) for (const s of [ST[p], ST[q]]) { const o = this.emap.get((b + i * s) * 3 + ax); if (o) for (const c of o) out.add(c); } } return out; }
+  // Was gerade durch ein Kabel fließt. st: 0 tot, 1 läuft, 2 überlastet, 3 infiziert. f: wie dicht der Verkehr aussieht
+  traffic(c) {
+    const id = +c.b.split(':')[0], d = this.dev.get(id)?.d, e = d ? this.dev.get(id).e : this.ent.get(id), it = d ? info(d.item) : e && info(e.item || e.kind), srv = d && isServer(d); let v = 0, cap = 0, on = !!(d || e)?.on, bad = 0; if (!it) return { v, cap, st: 0, f: 0, u: '' };
+    if (c.type === 'net') { if (srv) { v = d.rate || 0; cap = Math.max(v, this.serverRate(d)); bad = d.hack ? 3 : 0; on ||= !!d.hack && d.net; } else { v = d.load || 0; cap = it.cap; if (this.dev.get(id).e.devs.some(q => q.hack && q.nd === d.id)) bad = 3; } }
+    else if (c.type === 'power') { if (srv) { v = d.pow && d.parts.cpu ? this.serverWatt(d) : 0; cap = v; on = !!d.pow; } else if (it.kind === 'pdu') { v = d.load || 0; cap = it.cap; } else { v = on ? it.watt : 0; cap = v; } }
+    else { cap = it.cap; v = on ? Math.min(cap, e.heat || 0) : 0; }
+    if (on && !bad && cap && v > cap * 1.001) bad = 2; return { v, cap, u: c.type === 'net' ? 'TB/s' : 'W', st: on ? bad || 1 : 0, f: on ? Math.min(.95, (bad === 3 ? .35 : 0) + (v > 0 ? .14 + .07 * Math.log10(1 + v) + .3 * Math.min(1, v / (cap || 1)) : .06)) : 0 };
+  }
   // Kabel je Rack, die durch eine Bürste oder ein Rangierfeld laufen: man sieht weniger Kabel, die Luft strömt besser
   hidden(e) { if (!this.hidC) { this.hidC = new Map(); for (const c of this.s.cables) if (c.q?.hid) for (const id of new Set([c.a, c.b].map(k => this.dev.get(+k.split(':')[0])?.e.id).filter(Boolean))) this.hidC.set(id, (this.hidC.get(id) || 0) + 1); } return this.hidC.get(e.id) || 0; }
   hidBonus(e) { return Math.min(.06, this.hidden(e) * .01); }
@@ -282,6 +294,29 @@ export class Game {
     if (B.e && best.q?.stars !== 3) { let n = 0; for (const la of lanes(A)) for (const lb of lanes(B)) { if (n > 5 || best.q?.stars === 3) break; n++; const h = this.hug(la[1], lb[1], { prev: la[0], aKey: A.p.key, bKey: B.p.key, full: 1 }); if (h) tryPts([A.p.g, ...la, ...h.slice(1), lb[0], B.p.g]); } }
     if (!best.pts) return null; return { pts: A.p === p ? best.pts : best.pts.slice().reverse(), q: best.q };
   }
+  // Der klügste Weg zwischen zwei Buchsen: Sterne zuerst, dann kurz. Mehrere Sucher, bis einer drei Sterne hat
+  bestWay(kA, kB) {
+    const A = this.port.get(kA), B = this.port.get(kB); if (!A || !B) return null; const L = [], put = pts => { if (pts?.length > 1) { const q = this.evalPath(pts, A.type, kA, kB); L.push({ pts, q, c: (3 - q.stars) * 100 + q.inside * 40 + q.block * 12 + q.cross * 6 + q.cover * 2 + q.air + q.len + q.bends * .4 }); } return L.at(-1)?.q.stars === 3; };
+    const inside = this.dev.has(+A.uid) && this.dev.has(+B.uid), far = () => put(this.hug(A.g, B.g, { aKey: kA, bKey: kB, full: 1 })), near = () => put(this.smart(kA, kB)?.pts); (inside ? near() || far() : far() || near()) || put(this.hug(A.g, B.g, { aKey: kA, bKey: kB })) || this.routes(null, A.g, B.g, A.type, kA, kB).slice(0, 2).forEach(r => put(r.pts)); L.sort((a, b) => a.c - b.c); return L[0]?.q.inside < 9 ? L[0] : null;
+  }
+  // Verlegt Kabel neu, die gerade abgesteckt sind. keep: Wege, die schon passen könnten. Liefert, was nirgends mehr hinpasst
+  relink(list, keep) { const s = this.s, lost = [];
+    for (const c of list) { if (c.br) { this.give('bridge', c.br.length); delete c.br; } let w = this.bestWay(c.a, c.b); const k = keep?.get(c); if (k) { const q = this.evalPath(k, c.type, c.a, c.b); if (!w || q.stars > w.q.stars || q.stars === w.q.stars && q.len <= w.q.len + .4) w = { pts: k, q }; } if (!w) { s.credits += c.cost; lost.push(c); continue; } c.pts = Game.simplify(w.pts.map(p => p.slice())); s.cables.push(c); this.indexCable(c); this.smartC = null; } return lost; }
+  // Steht etwas Neues im Weg, weichen die Kabel dort aus. was: Wertung vorher
+  dodge(was) { const s = this.s, L = s.cables.filter(c => { const q = was.get(c.id); return q && (c.q.inside > Math.max(2, q.inside) || c.q.block > q.block || c.q.cover > Math.max(2, q.cover)); }); if (!L.length) return 0; const ord = new Map(s.cables.map((c, i) => [c, i])), old = new Map(L.map(c => [c, c.pts])); s.cables = s.cables.filter(c => !L.includes(c)); this.indexCables(); for (const c of this.relink(L, old)) { s.credits -= c.cost; c.pts = old.get(c); s.cables.push(c); } s.cables.sort((a, b) => ord.get(a) - ord.get(b)); this.indexCables(); return L.length; }
+  // Ein wartendes Kabel einstecken. pts: sein neuer Weg, null heißt es passt nirgends und wird erstattet
+  plugIn(id, pts) { const s = this.s, i = (s.pend || []).findIndex(x => x.c.id === id); if (i < 0) return null; const [{ c, at }] = s.pend.splice(i, 1), A = this.port.get(c.a), B = this.port.get(c.b); if (!s.pend.length) delete s.pend; const same = (p, q) => p.every((v, k) => v === q[k]);
+    if (!pts || !A || !B || this.used.has(c.a) || this.used.has(c.b) || !same(pts[0], A.g) || !same(pts.at(-1), B.g)) { s.credits += c.cost; this.emit('cables'); return { lost: c }; } c.pts = pts; s.cables.splice(Math.min(at, s.cables.length), 0, c); this.indexCables(); if (this.bridgeable(c.q)) { c.br = c.q.at; for (const _ of c.br) this.take('bridge'); this.indexCables(); } this.update(0); this.emit('cables'); return { c }; }
+  // Alles, was noch wartet, sofort verlegen: nach dem Laden oder wenn schon das Nächste umzieht
+  settle() { const s = this.s, L = s.pend; if (!L) return 0; let n = 0; for (const { c } of [...L]) { const free = this.port.has(c.a) && this.port.has(c.b) && !this.used.has(c.a) && !this.used.has(c.b), w = free && this.bestWay(c.a, c.b); if (this.plugIn(c.id, w ? Game.simplify(w.pts.map(p => p.slice())) : null)?.c) n++; } delete s.pend; return n; }
+  marks() { return new Map(this.s.cables.map(c => [c.id, c.q])); }
+  // Hinaus aus dem Rack: von a im Seitenkanal durch die nächste Bürste und den besten Ausgang bis nach b. gate: diese Bürste und keine andere
+  through(a, b, type, kA, kB, gate) {
+    let g = gate, head = [a]; if (!g) { const e = this.near(a); if (e?.kind !== 'rack') return []; const [cx, cz] = centerOf(e), d = DIRS[e.rot], loc = p => [(p[0] - cx) * d.u[0] + (p[2] - cz) * d.u[1], (p[0] - cx) * d.n[0] + (p[2] - cz) * d.n[1]], [u, o] = loc(a), [v, m] = loc(b); if (o !== 13 || Math.abs(u) < 13 || Math.abs(u) > 23 || Math.abs(v) < 24 && m === 13 && b[1] < RACK_H) return []; const w = PORTY.slice().sort((p, q) => Math.abs(p - a[1]) - Math.abs(q - a[1]))[0]; g = pointOn(e, PORT * Math.sign(u), w, 13); head = [a, [a[0], w, a[2]], g]; }
+    const L = []; for (const h of this.passes(g)) { const z = h.pts.at(-1), y = h.pts.at(-2), same = z.every((v, i) => v === b[i]), r = same ? null : this.routes(y, z, b, type, kA, kB)[0]; if (same || r) L.push({ hole: h, y, z, pts: Game.simplify([...head, ...h.pts, ...(r ? r.pts.slice(1) : [])]) }); }
+    const rate = x => { x.q = this.evalPath(x.pts, type, kA, kB); x.c = (3 - x.q.stars) * 100 + x.q.inside * 30 + x.q.cross * 8 + x.q.block * 8 + x.q.air * .6 + x.q.floor * .05 + x.q.len + x.q.bends * .3; return x; }; L.forEach(rate); L.sort((p, q) => p.c - q.c);
+    if (L[0] && L[0].q.stars < 3) { for (const x of L.slice(0, 3)) { const h = this.hug(x.z, b, { prev: x.y, aKey: kA, bKey: kB, full: 1 }); if (!h) continue; const q = rate({ ...x, pts: Game.simplify([...head, ...x.hole.pts, ...h.slice(1)]) }); if (q.c < x.c) Object.assign(x, q); } L.sort((p, q) => p.c - q.c); } return L;
+  }
   // Reißverschluss: nächster freier Server im Rack für diese Stromleiste oder diesen Switch
   zipNext(d) {
     const x = this.dev.get(d.id), k = info(d.item).kind; if (!x || (k !== 'pdu' && k !== 'switch')) return null; const t = k === 'pdu' ? ':p' : ':n', outs = this.ports.filter(p => p.uid === d.id && p.io === 'out' && !this.used.has(p.key));
@@ -305,18 +340,19 @@ export class Game {
   place(k, cx, cz, rot) {
     if (!this.s.inv[k] || !this.canPlace(k, cx, cz, rot)) return null; this.take(k);
     const kind = info(k).kind || k, e = { id: this.id(), kind, cx, cz, rot, item: k }; if (kind === 'rack') { e.devs = []; e.temp = 22; if (this.s.arts?.length) e.art = this.s.arts.pop(); } if (kind === 'gen') { e.charge = 0; if (!this.s.genSeen[k]) { this.s.genSeen[k] = 1; this.s.stats.gens = Object.keys(this.s.genSeen).length; } }
-    this.s.ents.push(e); this.rebuild(); this.emit('ent', e); this.emit('cables'); return e;
+    const was = this.marks(); this.s.ents.push(e); this.rebuild(); this.dodge(was); this.emit('ent', e); this.emit('cables'); return e;
   }
   // Aufgestelltes umstellen: Inhalt, Rang, Mieter und Ladung bleiben. Kabel im Rack wandern mit, Leitungen nach außen suchen sich einen neuen Weg.
-  moveEnt(e, cx, cz, rot) {
+  // later: die äußeren Kabel warten in s.pend, bis der Arbeiter (router.js) ihren neuen Weg kennt
+  moveEnt(e, cx, cz, rot, later) {
     if (!this.s.ents.includes(e) || !this.canPlace(e.item || e.kind, cx, cz, rot, e)) return null; if (e.cx === cx && e.cz === cz && e.rot === rot) return { lost: 0, same: true };
-    const s = this.s, own = new Set([e.id, ...(e.devs || []).map(d => d.id)].map(String)), mine = k => own.has(k.split(':')[0]), [ox, oz] = centerOf(e), D = DIRS[e.rot]; Object.assign(e, { cx, cz, rot }); const [nx, nz] = centerOf(e), N = DIRS[rot];
+    this.settle(); const s = this.s, own = new Set([e.id, ...(e.devs || []).map(d => d.id)].map(String)), mine = k => own.has(k.split(':')[0]), [ox, oz] = centerOf(e), D = DIRS[e.rot]; Object.assign(e, { cx, cz, rot }); const [nx, nz] = centerOf(e), N = DIRS[rot];
     const turn = p => { const a = p[0] - ox, b = p[2] - oz, u = a * D.u[0] + b * D.u[1], n = a * D.n[0] + b * D.n[1]; return [nx + u * N.u[0] + n * N.n[0], p[1], nz + u * N.u[1] + n * N.n[1]]; };
     const move = s.cables.filter(c => mine(c.a) || mine(c.b)), out = move.filter(c => !(mine(c.a) && mine(c.b))), order = new Map(s.cables.map((c, i) => [c, i])); let lost = 0;
-    for (const c of move) { if (c.br) { this.give('bridge', c.br.length); delete c.br; } if (!out.includes(c)) c.pts = c.pts.map(turn); } s.cables = s.cables.filter(c => !out.includes(c)); this.rebuild();
-    for (const c of out) { const A = this.port.get(c.a), B = this.port.get(c.b), pts = this.smart(c.a, c.b)?.pts || this.routes(null, A.g, B.g, c.type, c.a, c.b)[0]?.pts; if (!pts) { s.credits += c.cost; lost++; continue; } c.pts = Game.simplify(pts.map(p => p.slice())); s.cables.push(c); this.indexCable(c); this.smartC = null; }
-    s.cables.sort((a, b) => order.get(a) - order.get(b)); this.indexCables(); this.update(0); for (const c of move) if (s.cables.includes(c) && this.bridgeable(c.q)) { c.br = c.q.at; for (const _ of c.br) this.take('bridge'); this.indexCables(); }
-    this.update(0); this.emit('ent', e); this.emit('cables'); return { lost, n: out.length - lost };
+    const was = this.marks(); for (const c of move) { was.delete(c.id); if (c.br) { this.give('bridge', c.br.length); delete c.br; } if (!out.includes(c)) c.pts = c.pts.map(turn); } s.cables = s.cables.filter(c => !out.includes(c)); this.rebuild(); if (later && out.length) { s.pend = out.map(c => ({ c, at: order.get(c) })); this.update(0); this.emit('ent', e); this.emit('cables'); return { wait: out.length, out, was: [...was].map(([id, q]) => [id, { inside: q.inside, block: q.block, cover: q.cover }]) }; }
+    lost = this.relink(out).length;
+    s.cables.sort((a, b) => order.get(a) - order.get(b)); this.indexCables(); const away = this.dodge(was); this.update(0); for (const c of move) if (s.cables.includes(c) && this.bridgeable(c.q)) { c.br = c.q.at; for (const _ of c.br) this.take('bridge'); this.indexCables(); }
+    this.update(0); this.emit('ent', e); this.emit('cables'); return { lost, n: out.length - lost, away };
   }
   slotFree(e, slot, u) { return slot >= 0 && slot + u <= RACK_U && e.devs.every(d => slot + u <= d.slot || slot >= d.slot + info(d.item).u); }
   mount(e, k, slot) {
@@ -348,19 +384,19 @@ export class Game {
     const { e } = this.dev.get(d.id); this.removeCables(this.cablesOf(d.id), true); this.give(this.packed(d));
     e.devs = e.devs.filter(x => x !== d); if (!quiet) { this.rebuild(); this.emit('ent', e); this.emit('cables'); }
   }
-  // Gerät im Rack verschieben oder mit dem am Ziel tauschen. Gleichartige Geräte: Kabel bleiben am Platz. Sonst ziehen sie im selben Rack mit.
+  // Gerät im Rack verschieben oder mit dem am Ziel tauschen. Gleichartige Geräte: Kabel bleiben am Platz. Sonst suchen sie sich den klügsten neuen Weg, auch ins andere Rack.
   moveDev(d, to, slot) {
     const from = this.dev.get(d.id)?.e, u = info(d.item).u; if (!from || !to?.devs) return null; const o = to.devs.find(q => slot < q.slot + info(q.item).u && q.slot < slot + u); if (o === d) return null;
     if (o ? info(o.item).u !== u : !this.slotFree(to, slot, u)) return null; const kind = q => isServer(q) ? 'srv' : info(q.item).kind, old = d.slot, same = o && kind(o) === kind(d), uid = k => +k.split(':')[0];
     const dy = new Map([[d.id, ((o ? o.slot : slot) - old) * U]]); if (o) dy.set(o.id, (old - o.slot) * U);
     if (same) { const sw = k => uid(k) === d.id ? k.replace(d.id, o.id) : uid(k) === o.id ? k.replace(o.id, d.id) : k; for (const c of this.s.cables) { c.a = sw(c.a); c.b = sw(c.b); } }
-    else if (from !== to) this.removeCables(this.s.cables.filter(c => dy.has(uid(c.a)) || dy.has(uid(c.b))), true);
-    else this.s.cables = this.s.cables.map(c => { const A = dy.get(uid(c.a)) || 0, B = dy.get(uid(c.b)) || 0; if (!A && !B) return c; let pts = c.pts.map(p => p.slice());
+    const ord = new Map(this.s.cables.map((c, i) => [c, i])), L = same ? [] : this.s.cables.filter(c => dy.has(uid(c.a)) || dy.has(uid(c.b))), keep = new Map(), was = this.marks(); this.s.cables = this.s.cables.filter(c => !L.includes(c));
+    if (from === to) for (const c of L) { const A = dy.get(uid(c.a)) || 0, B = dy.get(uid(c.b)) || 0; let pts = c.pts.map(p => p.slice());
       for (const [end, v] of [[0, A], [1, B]]) { if (!v) continue; if (end) pts.reverse(); const y = pts[0][1], n = pts.findIndex(p => p[1] !== y);
         if (n < 0) { const p = pts[0].slice(); p[1] += v; pts = this.routes(null, p, pts.at(-1), c.type, c.a, c.b)[0].pts.map(p => p.slice()); } else for (let i = 0; i < n; i++) pts[i][1] += v; if (end) pts.reverse(); }
-      if (c.br) this.give('bridge', c.br.length); const { br, ...rest } = c; return { ...rest, id: this.id(), pts: Game.simplify(pts) }; });
+      keep.set(c, Game.simplify(pts)); }
     from.devs = from.devs.filter(x => x !== d); if (o) { to.devs = to.devs.filter(x => x !== o); d.slot = o.slot; o.slot = old; from.devs.push(o); } else d.slot = slot; to.devs.push(d);
-    this.rebuild(); this.emit('ent', from); if (to !== from) this.emit('ent', to); this.emit('cables'); return { swapped: o || null };
+    this.rebuild(); const lost = this.relink(L, keep).length; this.s.cables.sort((a, b) => ord.get(a) - ord.get(b)); this.indexCables(); this.dodge(was); this.update(0); this.emit('ent', from); if (to !== from) this.emit('ent', to); this.emit('cables'); return { swapped: o || null, lost, n: L.length - lost };
   }
   removeEnt(e) { if (e.ten) this.rentOut(e);
     if (e.kind === 'rack') { for (const d of [...e.devs]) this.unmount(d, true); if (e.art) (this.s.arts ||= []).push(e.art); }

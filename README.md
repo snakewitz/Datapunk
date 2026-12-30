@@ -39,7 +39,10 @@ Dann `http://localhost:8080` öffnen.
 | `src/headlines.js` | Schlagzeilen für das Laufband unter der Werbewand |
 | `src/news.js` | Karte auf dem Startbild nach großen Updates |
 | `src/holo.js` | Riesige Hologramme: Drache, Koi, Tänzerin |
-| `src/gear.js` | Alles zum Anfassen: Racks, Geräte, Buchsen, Stecker, Kabel, Bauteile, Werkbank |
+| `src/lay.js` | Bahnen: legt alle Kabel mit gleichem Abstand nebeneinander, Bögen ineinander, setzt Kabelkämme und weicht Buchsen aus |
+| `src/wire.js` | Kabel zum Anfassen: Mäntel, sichtbarer Datenverkehr, Winkelstecker, Kabelkämme, Borsten |
+| `src/router.js` | Sucht nach einem Umzug im Hintergrund die neuen Wege der Kabel |
+| `src/gear.js` | Alles zum Anfassen: Racks, Geräte, Buchsen, Bauteile, Werkbank |
 | `src/city.js` | Stadt vor dem Fenster: Hochhäuser, Werbung, Verkehr, Kanal, Regen, Schnee |
 | `src/weather.js` | Wetter als Klang: Regen, Tropfen, Dachrinne, Wind, nasse Straße, Donner |
 | `src/neon.js` | Leuchtschilder: gebogene Glasröhren, Buchstabenkästen, Halter und Wandschein |
