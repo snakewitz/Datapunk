@@ -26,7 +26,7 @@ const PITY = 7; // spätestens die achte Kiste hat etwas Legendäres
 export const HUNT = { // Methoden für die Simulation
   huntOpen() { return (this.s.stats.jobs || 0) > 0 || this.s.level >= 2; },
   huntHave(b) { return Math.max(0, Math.min(b.n, Math.floor((this.s.stats[b.k] || 0) - b.from))); },
-  huntPay() { return Math.round(Math.max(16 * 1.5 ** (this.s.level - 1), (this.gross || 0) * 20)); },
+  huntPay() { return Math.round(Math.max(16 * 1.5 ** (this.s.level - 1), (this.gross || 0) * 20) * (1 + this.leg('hunt'))); },
   newBounty(not = []) { const L = Object.keys(BOUNTY).filter(k => !not.includes(k) && (!BOUNTY[k].on || BOUNTY[k].on(this))), k = L[Math.floor(this.rnd() * L.length)], N = BOUNTY[k].n; return { k, n: N[Math.floor(this.rnd() * N.length)], from: this.s.stats[k] || 0 }; },
   checkBounties() {
     const s = this.s; if (!this.huntOpen()) return []; const done = []; s.hunt.forEach((b, i) => { if (this.huntHave(b) < b.n) return; const v = this.huntPay(); this.earn(v); this.give('crate'); s.stats.bounties = (s.stats.bounties || 0) + 1; done.push({ t: BOUNTY[b.k].t(b.n), v, k: b.k }); s.hunt[i] = this.newBounty(s.hunt.map(x => x.k)); });

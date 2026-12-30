@@ -21,7 +21,7 @@ export class Life {
 
   makeTrain() {
     const P = [bx(1.3, .8, 620, RX, RY, 5, '#4a4668'), bx(.1, .1, 620, RX + .68, RY - .3, 5, '#8a4bff', 1.5)]; for (let z = -290; z < 300; z += 26) P.push(cy(.6, .8, RY - WY, RX, (RY + WY) / 2 - .4, z, '#4a4668', 0, 10), bx(2.2, .5, 1.6, RX, RY - .6, z, '#5a5478'));
-    this.g.add(this.mesh(mergeGeometries(P), this.sm(PV, PF, this.kT, { side: THREE.DoubleSide })));
+    { const m = this.sm(PV, PF, this.kT, { side: THREE.DoubleSide }); m.userData.cut = 1; this.g.add(this.mesh(mergeGeometries(P), m)); }
     const T = []; for (let c = 0; c < 6; c++) { const z = c * 17.6 - 44; T.push(bx(2.9, .9, 17, 0, 1.05, z, '#8a86b0'), bx(2.9, .55, 17, 0, 3.25, z, '#6a6690'), bx(2.4, .25, 16.4, 0, 3.62, z, '#4a4668'), bx(2.5, 1.4, 1.2, 0, 2.2, z + 8.8, '#2a2844'), bx(2.96, .09, 17, 0, .72, z, '#ff2f8d', 2.2), bx(2.5, 1.5, 16.6, 0, 2.25, z, '#ff9a52', .7));
       for (let i = 0; i < 11; i++) T.push(bx(2.94, 1.7, .22, 0, 2.2, z - 8.2 + i * 1.64, '#3a3658')); for (let i = 0; i < 7; i++) if (R() < .62) { const pz = z - 7.4 + i * 2.3 + R(), h = R() < .5 ? .35 : 0; T.push(bx(.06, .95 - h, .52, 1.3, 1.95 - h / 2, pz, '#1c1026'), paint(new THREE.SphereGeometry(.17, 10, 8).translate(1.3, 2.6 - h, pz), '#1c1026')); } T.push(bx(.04, .3, 3, 1.47, 3.25, z, '#19d8ff', 1.6)); }
     for (const s of [-1, 1]) T.push(paint(new THREE.SphereGeometry(1.45, 18, 12).scale(1, .95, 1.9).translate(0, 2.1, s * 52.6), '#6a6690'), bx(1.9, .12, .2, 0, 1.35, s * 55.1, s > 0 ? '#f0f4ff' : '#ff2030', 4));

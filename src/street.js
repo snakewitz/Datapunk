@@ -17,13 +17,18 @@ vec3 glanz(vec3 w,vec3 r,float g){ vec3 s=vec3(0.); for(int i=0;i<NL;i++){ vec3 
 const PV = `attribute vec3 color; attribute float aE; varying vec3 vC,vW,vN; varying float vE; void main(){ vC=color; vE=aE; vN=normalize(mat3(modelMatrix)*normal); vec4 w=modelMatrix*vec4(position,1.); vW=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }`;
 const PF = `varying vec3 vC,vW,vN; varying float vE; ${HAZE}${NEAR}
 void main(){ vec3 n=normalize(vN),v=normalize(cameraPosition-vW); if(!gl_FrontFacing) n=-n; vec3 c=vC*lampen(vW,n)*.95+glanz(vW,reflect(-v,n),.22)*(.05+.35*pow(1.-abs(dot(n,v)),3.)); gl_FragColor=vec4(haze(vE>0.?vC*vE:c,vW),1.); }`;
+const CROWD_V = `attribute vec3 color,aC,aD; attribute float aE,aQ; attribute vec4 aA,aB; uniform float uT; varying vec3 vC,vW,vN; varying float vE; void main(){ vec2 d=aA.zw-aA.xy; float L=length(d),s=mod(uT*aB.y+aB.z,L),st=uT*aB.y*4.6+aB.z,k=smoothstep(0.,.6,s)*smoothstep(L,L-.6,s); d/=L; vec3 p=position,n=normal; bool um=aQ>1.5&&(aQ<2.5||position.y>2.); if(um&&aB.w<.5) p=vec3(0.,1.,0.);
+  if(aQ>3.5) p.z+=sin(st+(aQ>4.5?3.14:0.))*(.82-p.y)*.42; p.y+=abs(sin(st))*.045; p*=k*(.92+.16*fract(aB.z*7.)); mat2 r=mat2(d.y,-d.x,d.x,d.y); p.xz=r*p.xz; n.xz=r*n.xz; vC=aQ<.5||aQ>3.5?color:aQ<1.5?aC:aQ<2.5?mix(color*.3,aD,.75):aD; vE=aE; vec4 w=modelMatrix*vec4(p+vec3(aA.x+d.x*s,aB.x,aA.y+d.y*s),1.); vN=normalize(mat3(modelMatrix)*n); vW=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }`;
+const FLEET_V = `attribute vec3 color; attribute float aE,aC; attribute vec4 aA,aB; uniform float uT; varying vec3 vC,vW,vN; varying float vE; void main(){ vec3 q=aB.xyz-aA.xyz; float L=length(q),s=mod(aA.w+uT*aB.w,L); vec3 f=q/L,r=normalize(cross(vec3(0.,1.,0.),f)),u=cross(f,r); mat3 m=mat3(r,u,f); float k=smoothstep(0.,6.,s)*smoothstep(L,L-6.,s); vec3 p=m*(position*aC*k)+aA.xyz+f*s; p.y+=sin(uT*.8+aA.w)*.25; vC=color; vE=aE; vec4 w=modelMatrix*vec4(p,1.); vN=normalize(mat3(modelMatrix)*(m*normal)); vW=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }`;
+const STEAM_V = `attribute vec4 aM,aC; varying vec2 vU; varying vec4 vC; varying float vS; uniform float uT; void main(){ vU=position.xy; float k=fract(uT*aC.w+aM.x*.37+aM.z*.71); vS=aM.x+aM.z+floor(uT*aC.w+aM.x*.37+aM.z*.71); vec4 p=viewMatrix*modelMatrix*vec4(aM.xyz+vec3(sin(uT*.4+vS)*.3*k,k*aM.w*2.4,0.),1.); p.xy+=position.xy*aM.w*(.45+k); vC=aC; vC.rgb*=sin(k*3.14); gl_Position=projectionMatrix*p; }`;
+const STEAM_F = `varying vec2 vU; varying vec4 vC; varying float vS; ${HAZE} void main(){ float d=1.-length(vU); if(d<=0.) discard; float n=vn(vU*2.2+vec2(vS,uT*.12))*.6+vn(vU*5.-vec2(0.,uT*.2))*.4; gl_FragColor=vec4(vC.rgb*smoothstep(0.,.9,d)*smoothstep(.25,.85,n),1.); }`;
 // Hauswand: Betonplatten, dahinter je Fenster ein Zimmer, in das man wirklich hineinschaut
 const WALL_V = `uniform vec3 uS; varying vec2 vP; varying vec3 vL,vE,vW,vN; void main(){ vL=position; vP=position.xy+uS.xy*.5; vE=(inverse(modelMatrix)*vec4(cameraPosition,1.)).xyz; vN=normalize(mat3(modelMatrix)*vec3(0.,0.,1.)); vec4 w=modelMatrix*vec4(position,1.); vW=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }`;
 const WALL_F = `uniform vec3 uS; varying vec2 vP; varying vec3 vL,vE,vW,vN; ${HAZE}${NEAR}
 float cap(vec2 p,vec2 a,vec2 b,float r){ vec2 q=p-a,d=b-a; return length(q-d*clamp(dot(q,d)/dot(d,d),0.,1.))-r; }
 vec3 licht(float k){ return k<.42?vec3(1.,.56,.24):k<.56?vec3(1.,.74,.48):k<.74?vec3(1.,.14,.55):k<.88?vec3(.50,.20,1.):vec3(.12,.70,1.); }
 vec3 zimmer(vec2 id,vec2 f,vec2 cs,vec3 d){
-  float k=h1(id*3.1+uS.z),k2=h1(id+uS.z*5.+9.),k3=h1(id*7.3+uS.z),D=4.2; if(k<.36) return vec3(.006,.006,.018);
+  float k=h1(id*3.1+uS.z),k2=h1(id+uS.z*5.+9.),k3=h1(id*7.3+uS.z),D=4.2; if(k<1.-.64*uLit) return vec3(.006,.006,.018);
   vec3 l=licht(k2); float tv=step(.86,k3); if(tv>.5) l=mix(vec3(.16,.34,1.),vec3(.7,.3,.9),vn(vec2(uT*.7,k*90.)))*(.55+.7*vn(vec2(uT*3.1,k*50.)));
   vec3 o=vec3(f,0.),t=vec3(((d.x>0.?cs.x:0.)-o.x)/d.x,((d.y>0.?cs.y:0.)-o.y)/d.y,-D/d.z); float m=min(t.x,min(t.y,t.z)); vec3 h=o+d*m,lp=vec3(cs.x*(.3+.4*k3),cs.y-.7,-D*.55); float q=distance(h,lp);
   vec3 c=l*(.02+.70/(1.+q*q*q*.55));
@@ -39,7 +44,7 @@ void main(){ vec3 n=normalize(vN),v=normalize(vL-vE); vec2 cs=uS.xy/floor(uS.xy/
   float wd=h1(id.yy+uS.z)<.25?cs.x*.94:mix(1.7,2.5,h1(vec2(id.x,uS.z))); vec2 a=abs(f-vec2(cs.x*.5,1.82))-vec2(wd*.5,.92); float e=max(a.x,a.y),aa=max(fw.x,fw.y);
   vec3 L=lampen(vW,n),alb=vec3(.40,.35,.50)*(.55+.45*vn(vP*1.7+uS.z))*(.62+.38*vn(vec2(vP.x*5.,vP.y*.35))); alb*=1.-.5*smoothstep(.05,.0,abs(f.y-.12))-.4*smoothstep(.04,.0,min(f.x,cs.x-f.x)); alb*=.86+.14*vn(vP*14.);
   vec3 vw=normalize(vW-cameraPosition),c=alb*L*.62+glanz(vW,reflect(vw,normalize(n+vec3(vn(vP*9.)-.5,vn(vP*3.+5.)-.5,0.)*.25)),.10)*.05;
-  float lit=step(.36,h1(id*3.1+uS.z)); c+=alb*licht(h1(id+uS.z*5.+9.))*lit*exp(-max(0.,e)*3.2)*.22; // Schein der Fenster auf die Wand
+  float lit=step(1.-.64*uLit,h1(id*3.1+uS.z)); c+=alb*licht(h1(id+uS.z*5.+9.))*lit*exp(-max(0.,e)*3.2)*.22; // Schein der Fenster auf die Wand
   vec3 fr=vec3(.022,.018,.035)+L*.10; c=mix(c,fr,smoothstep(.12+aa,.12,e)); c=mix(c,L*.32+fr,smoothstep(.05,.02,abs(f.y-.84))*step(a.x,.16));
   if(e<aa){ vec3 r=zimmer(id,f,cs,v); float mu=smoothstep(.035+aa,.035,abs(f.x-cs.x*.5+wd*.17)); r=mix(r,fr*.6,mu); vec3 w=reflect(vw,n); r+=glanz(vW,w,.25)*.07+hazeCol(vW+w*60.)*.10; r+=vec3(.3,.35,.6)*uFlash*.4; c=mix(r,c,smoothstep(-aa,aa,e)); }
   gl_FragColor=vec4(haze(c,vW),1.); }`;
@@ -50,7 +55,7 @@ void main(){ vec2 p=vW.xz; float pf=smoothstep(.40,.62,vn(p*.55+3.)*.7+vn(p*1.7)
   vec3 n=normalize(vec3((vn(p*2.6+uT*.35)-.5)*.10,1.,(vn(p*2.6-uT*.3+9.)-.5)*.10)+rg*.16*(.3+pf)+vec3(vn(p*11.)-.5,0.,vn(p*11.+4.)-.5)*.35*(1.-pf)),v=normalize(vW-cameraPosition),r=reflect(v,n);
   float fr=.12+.88*pow(1.-max(0.,-dot(n,v)),3.); vec3 alb=vec3(.23,.20,.30)*(.6+.4*vn(p*3.))*(1.-.5*fu)*(1.-.55*pf); vec3 c=alb*lampen(vW,vec3(0.,1.,0.))*.8+(glanz(vW,r,1.1)*1.5+glanz(vW,r,.14)*.35+hazeCol(vW+r*90.)*.8)*fr*mix(.22,1.,pf);
   gl_FragColor=vec4(haze(c,vW),1.); }`;
-const SIGN_V = `attribute vec4 aR,aP; varying vec2 vU; varying vec4 vR,vP; varying vec3 vW; varying vec2 vZ; void main(){ vU=uv; vR=aR; vP=aP; vZ=vec2(length(instanceMatrix[0].xyz),length(instanceMatrix[1].xyz)); vec4 w=instanceMatrix*vec4(position,1.); vW=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }`;
+const SIGN_V = `attribute vec4 aR,aP; varying vec2 vU; varying vec4 vR,vP; varying vec3 vW; varying vec2 vZ; void main(){ vU=uv; vR=aR; vP=aP; vZ=vec2(length(instanceMatrix[0].xyz),length(instanceMatrix[1].xyz)); vec4 w=modelMatrix*instanceMatrix*vec4(position,1.); vW=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }`;
 // aP: Zufall, Art (0 Neon, 1 Bildwand, 2 defektes Neon), Helligkeit, Bilder in der Folge
 const SIGN_F = `uniform sampler2D uB; varying vec2 vU; varying vec4 vR,vP; varying vec3 vW; varying vec2 vZ; ${HAZE}
 void main(){ float s=vP.x,k=vP.z,n=mod(floor(uT*.09+s*7.),vP.w),ph=fract(uT*.09+s*7.); vec2 u=vU; vec2 dx=dFdx(vU)*vR.zw,dy=dFdy(vU)*vR.zw;
@@ -61,7 +66,7 @@ void main(){ float s=vP.x,k=vP.z,n=mod(floor(uT*.09+s*7.),vP.w),ph=fract(uT*.09+
   vec3 c=textureGrad(uB,vR.xy+u*vR.zw,dx,dy).rgb; float a=1.-.10*step(.93,vn(vec2(uT*9.,s*40.))); if(vP.y>1.5) a=vn(vec2(uT*1.3,s*9.))>.72?step(.45,h1(vec2(floor(uT*17.),s)))*.8+.1:1.; gl_FragColor=vec4((c*c*.9+c*.5)*k*a,1.);
 #endif
 }`;
-const HALO_V = `attribute vec4 aM; attribute vec3 aC; varying vec2 vU; varying vec3 vC; void main(){ vU=position.xy; vC=aC; vec4 p=viewMatrix*vec4(aM.xyz,1.); p.xy+=position.xy*aM.w; p.z+=.8; gl_Position=projectionMatrix*p; }`;
+const HALO_V = `attribute vec4 aM; attribute vec3 aC; varying vec2 vU; varying vec3 vC; void main(){ vU=position.xy; vC=aC; vec4 p=viewMatrix*modelMatrix*vec4(aM.xyz,1.); p.xy+=position.xy*aM.w; p.z+=.8; gl_Position=projectionMatrix*p; }`;
 const HALO_F = `varying vec2 vU; varying vec3 vC; uniform float uFog,uRain; void main(){ float d=max(0.,1.-length(vU)); gl_FragColor=vec4(vC*(pow(d,2.6)*.13+pow(d,9.)*.16)*(.75+uFog*1.5+uRain*.2),1.); }`;
 
 // ---------- Schilder und Bildwände ----------
@@ -96,24 +101,70 @@ function signs() {
     (w, h) => { bg(['#12031e', '#3a0a4a'], w, h); [['MISO', 'tief wie die Nacht', '9'], ['SHOYU', 'mit Ei', '8'], ['GLUT', 'sehr scharf', '11'], ['TEE', 'geht aufs Haus', '0']].forEach(([a, b, c], i) => { const Y = 118 + i * 100; txt(['味噌', '醤油', '辛', '茶'][i], 84, Y + 14, 62, ['#ffb056', C, '#ff4f5a', T][i], 130, 'brush'); txt(a, 256, Y, 46, ['#ffb056', C, '#ff4f5a', T][i], 190); txt(b, 256, Y + 30, 25, '#d8c8f0', 200, 'ui'); txt('₵ ' + c, 430, Y + 10, 60, W, 130, 'dot'); }); txt('熱 Heute heiß', 256, 48, 34, '#ffe08a', 440); }, (w, h) => { bg(['#0a0a2a', '#2a0a5a', '#ff2f8d'], w, h, 1); for (let i = 14; i > 0; i--) disc(256, 256, i * 17, ['#ff2f8d', '#2a0a5a', '#19d8ff', '#0a0a2a'][i % 4]); disc(256, 256, 26, W); disc(256, 256, 8, K); txt('Spiel noch einmal', 256, 64, 56, W, 480, 'fat'); txt('遊', 256, 300, 130, K, 200); txt('ゲーム', 256, 486, 66, '#ffe08a', 400); }, (w, h) => { bg(['#1a0a3a', '#7a1a8a', '#ff5aa0'], w, h); disc(140, 130, 60, '#ffe8d0'); fill('M120 512C110 420 150 380 170 330 160 300 168 262 190 250L200 214 226 244H276L304 212 312 252C334 270 336 306 322 330 352 380 372 430 360 512z', '#0a0616'); disc(222, 290, 9, '#ffe08a'); disc(276, 290, 9, '#ffe08a'); x.strokeStyle = '#0a0616'; x.lineWidth = 22; x.stroke(new Path2D('M350 480C440 470 450 400 420 350')); txt('猫', 416, 160, 150, '#ffe8d0', 200, 'brush'); txt('Zu Hause wartet wer', 256, 486, 70, W, 480, 'script'); }, (w, h) => { bg(['#04040c', '#0a1440'], w, h); for (let i = 0; i < 80; i++) disc(R() * w, R() * h, R() * 2.5, W); disc(256, 560, 210, '#2a6aff'); disc(256, 580, 205, '#04061a'); fill('M256 110C290 150 300 220 296 290H216C212 220 222 150 256 110zM216 250L180 310 218 296zM296 250L332 310 294 296z', '#e8ecff'); fill('M232 296H280L256 390z', '#ffb056'); txt('Weit weg', 256, 90, 100, W, 460, 'script'); txt('軌道', 90, 470, 66, C, 180); txt('Orbital', 330, 472, 62, C, 290, 'lines'); }].forEach((f, i) => cell(i % 4 * 512, 1024 + Math.floor(i / 4) * 512, 512, 512, (w, h) => { f(w, h); led(w, h); }));
   const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 16; return t;
 }
-const L = i => [i % 4 / 4, 1 - (Math.floor(i / 4) + 1) / 8, 1 / 4, 1 / 8], H = i => [i / 8, .5, 1 / 8, 1 / 4], S = i => [i % 4 / 4, .25 - Math.floor(i / 4) / 4, 1 / 4, 1 / 4];
+export const L = i => [i % 4 / 4, 1 - (Math.floor(i / 4) + 1) / 8, 1 / 4, 1 / 8], H = i => [i / 8, .5, 1 / 8, 1 / 4], S = i => [i % 4 / 4, .25 - Math.floor(i / 4) / 4, 1 / 4, 1 / 4];
 
-const at = (L2, x, y, z, ry = 0, s = 1) => L2.map(g => g.scale(s, s, s).rotateY(ry).translate(x, y, z)), ball = (r, x, y, z, c, e = 0, sy = 1) => paint(new THREE.SphereGeometry(r, 14, 10).scale(1, sy, 1).translate(x, y, z), c, e), tor = (r, w, a, c, e, f) => paint(f(new THREE.TorusGeometry(r, w, 8, 40, a)), c, e);
+export { P as PK, C as CY, A as AM, VI, T as TQ }; export const at = (L2, x, y, z, ry = 0, s = 1) => L2.map(g => g.scale(s, s, s).rotateY(ry).translate(x, y, z)), ball = (r, x, y, z, c, e = 0, sy = 1) => paint(new THREE.SphereGeometry(r, 14, 10).scale(1, sy, 1).translate(x, y, z), c, e), tor = (r, w, a, c, e, f) => paint(f(new THREE.TorusGeometry(r, w, 8, 40, a)), c, e);
 // Figur mit Blick nach +z, das Neonzeichen sitzt auf dem Rücken
-function person(x, y, z, ry, { sit, umb, mark = C, coat = '#2a2438', hair = '#2a1030' } = {}) {
+export function person(x, y, z, ry, { sit, umb, mark = C, coat = '#2a2438', hair = '#2a1030' } = {}) {
   const o = sit ? -.38 : 0, G = [cy(.17, .27, .8, 0, 1.08 + o, 0, coat, 0, 14), ball(.185, 0, 1.44 + o, 0, coat, 0, .7), ball(.115, 0, 1.68 + o, .03, '#b8808a'), ball(.135, 0, 1.71 + o, -.02, hair), ball(.07, 0, 1.86 + o, -.05, hair), rod(V(-.2, 1.42 + o, 0), V(-.27, 1.02 + o, .1), .06, coat), rod(V(.2, 1.42 + o, 0), V(.25, 1.08 + o, .2), .06, coat)];
   for (const s of [-.1, .1]) G.push(...(sit ? [rod(V(s, .4, 0), V(s, .38, .42), .085, '#17142a'), rod(V(s, .38, .42), V(s, 0, .4), .07, '#17142a')] : [rod(V(s, .8, 0), V(s, .04, 0), .08, '#17142a')])); for (const [a, b] of [[-.05, 0], [.05, 0], [0, .06], [-.05, .12], [.05, .12]]) G.push(bx(.045, .05, .02, a, 1.2 + o + b, -.235, mark, 1.7));
   if (umb) G.push(paint(new THREE.ConeGeometry(.78, .3, 10, 1, true).translate(.2, 2.24 + o, .1), umb), tor(.77, .012, 6.3, mark, 1.5, g => g.rotateX(Math.PI / 2).translate(.2, 2.1 + o, .1)), rod(V(.25, 1.08 + o, .2), V(.2, 2.36 + o, .1), .014, '#8a80a8')); return at(G, x, y, z, ry);
 }
 // Laterne mit Leuchtbogen
-const ringLamp = (x, y, z, ry, c) => at([cy(.16, .22, .9, 0, .45, 0, '#3a3a78', 0, 8), paint(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([V(0, .8, 0), V(-.16, 1.8, 0), V(-.05, 2.8, 0), V(.12, 3.3, 0)]), 20, .06, 8), '#3a3458'), tor(.42, .035, 4.4, c, 2.6, g => g.rotateX(1.35).translate(.3, 3.36, 0))], x, y, z, ry);
-function glowTree(x, y, z) { const G = [cy(.34, .26, .5, 0, .25, 0, '#3a2a58', 0, 12), tor(.35, .02, 6.3, VI, 2, g => g.rotateX(Math.PI / 2).translate(0, .46, 0))], go = (a, d, l, r, n) => { const b = a.clone().addScaledVector(d, l); G.push(rod(a, b, r, '#ffc79a', n > 3 ? .16 : .8)); if (n) for (let i = 0; i < (n > 2 ? 3 : 2); i++) go(b, d.clone().add(V(R() - .5, .12 + R() * .3, R() - .5).multiplyScalar(1.25)).normalize(), l * (.68 + R() * .16), r * .68, n - 1); }; go(V(0, .45, 0), V(.02, 1, 0), .62, .045, 5); return at(G, x, y, z); }
-const swag = (a, b, h, n = 24) => { const c = a.clone().add(b).multiplyScalar(.5); c.y -= h * 2; return new THREE.QuadraticBezierCurve3(a, c, b).getPoints(n); };
+export const ringLamp = (x, y, z, ry, c) => at([cy(.16, .22, .9, 0, .45, 0, '#3a3a78', 0, 8), paint(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([V(0, .8, 0), V(-.16, 1.8, 0), V(-.05, 2.8, 0), V(.12, 3.3, 0)]), 20, .06, 8), '#3a3458'), tor(.42, .035, 4.4, c, 2.6, g => g.rotateX(1.35).translate(.3, 3.36, 0))], x, y, z, ry);
+export function glowTree(x, y, z) { const G = [cy(.34, .26, .5, 0, .25, 0, '#3a2a58', 0, 12), tor(.35, .02, 6.3, VI, 2, g => g.rotateX(Math.PI / 2).translate(0, .46, 0))], go = (a, d, l, r, n) => { const b = a.clone().addScaledVector(d, l); G.push(rod(a, b, r, '#ffc79a', n > 3 ? .16 : .8)); if (n) for (let i = 0; i < (n > 2 ? 3 : 2); i++) go(b, d.clone().add(V(R() - .5, .12 + R() * .3, R() - .5).multiplyScalar(1.25)).normalize(), l * (.68 + R() * .16), r * .68, n - 1); }; go(V(0, .45, 0), V(.02, 1, 0), .62, .045, 5); return at(G, x, y, z); }
+export const swag = (a, b, h, n = 24) => { const c = a.clone().add(b).multiplyScalar(.5); c.y -= h * 2; return new THREE.QuadraticBezierCurve3(a, c, b).getPoints(n); };
 
-export class Street {
+let SHEET = null; // ein Schilderbogen für alle Orte
+// Nahe Umgebung eines Ortes: Häuser, Schilder, Figuren und Lampen. M rechnet von Raum- in Stadtkoordinaten um.
+export class Near {
+  constructor(city, lamps, M) {
+    this.c = city; this.N = []; this.g = new THREE.Group(); city.g.add(this.g); this.M = M || new THREE.Matrix4(); this.g.matrixAutoUpdate = false; this.g.matrix.copy(this.M); this.ticks = []; const n = LAMPS.length, L = [...lamps, ...Array(n).fill([0, -999, 0, 1, '#000', 0])].slice(0, n);
+    this.u = { ...city.u, uLp: { value: L.map(l => { const p = new THREE.Vector3(l[0], l[1], l[2]).applyMatrix4(this.M); return new THREE.Vector4(p.x, p.y, p.z, l[3]); }) }, uLc: { value: L.map(l => new THREE.Color(l[4]).multiplyScalar(l[5])) }, uB: { value: SHEET ||= signs() } }; this.neon = []; this.pics = []; this.halo = lamps.map(l => [l[0], l[1], l[2], l[3] * .55, new THREE.Color(l[4]).multiplyScalar(l[5] * .4)]);
+  }
+  inst(...a) { const m = this.c.inst(...a); this.g.add(m); return m; }
+  mat(v, f, o = {}) { return new THREE.ShaderMaterial({ uniforms: this.u, vertexShader: v, fragmentShader: f, ...o }); }
+  // Bewegliches Einzelstück aus Bauteilen
+  part(L, x = 0, y = 0, z = 0) { const m = new THREE.Mesh(mergeGeometries(L), this.propM ||= this.mat(PV, PF, { side: THREE.DoubleSide })); m.frustumCulled = false; m.position.set(x, y, z); this.g.add(m); return m; }
+  // Schilder aus dem Bildbogen der Stadt
+  logo(x, y, z, w, h, ry, r, k) { this.neon.push([x, y, z, w, h, ry, r, [R(), 0, k, 1], 1]); }
+  // Dampf: [x, y, z, Größe, Farbe, Stärke, Tempo]
+  steam(list) { const m = this.inst(new THREE.PlaneGeometry(2, 2), this.mat(STEAM_V, STEAM_F, { blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, side: THREE.DoubleSide }), list, () => {}, { aM: q => q.slice(0, 4), aC: q => [...new THREE.Color(q[4]).multiplyScalar(q[5]).toArray(), q[6]] }); m.renderOrder = 3; return m; }
+  // Spiegelbild im Wasser: dieselben Teile, an der Wasserlinie gekippt
+  mirror(m, y) { const q = m.clone(); q.scale.y *= -1; q.position.y = 2 * y - m.position.y; q.renderOrder = -1; this.g.add(q); return q; }
+  tick(f) { this.ticks.push(f); }
+  update(t, dt) { if (this.g.visible) for (const f of this.ticks) f(t, dt); }
+  dispose() { this.g.removeFromParent(); this.g.traverse(o => { o.geometry?.dispose(); if (o.material) o.material.dispose(); }); }
+  // Fußgänger mit Schirm: [x0, z0, x1, z1, y, Tempo]
+  crowd(list, seed = 1) {
+    let s = seed * 7919; const r = () => { s = (s * 16807) % 2147483647; return s / 2147483647; }, pick = a => a[Math.floor(r() * a.length)], G = [], part = (g, k, c, e = 0) => { g = paint(g, c, e); g.setAttribute('aQ', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count).fill(k), 1)); G.push(g); }, cyl = (a, b, h, y, n = 10) => new THREE.CylinderGeometry(a, b, h, n).translate(0, y, 0);
+    part(cyl(.17, .27, .8, 1.08), 1, '#fff'); part(new THREE.SphereGeometry(.185, 10, 6).scale(1, .7, 1).translate(0, 1.44, 0), 1, '#fff'); part(new THREE.SphereGeometry(.115, 10, 8).translate(0, 1.68, .03), 0, '#b8808a'); part(new THREE.SphereGeometry(.135, 10, 8).translate(0, 1.71, -.02), 0, '#1c1026'); for (const q of [-1, 1]) { part(new THREE.CylinderGeometry(.07, .06, .78, 6).translate(q * .1, .4, 0), q > 0 ? 4 : 5, '#17142a'); part(new THREE.CylinderGeometry(.05, .05, .5, 6).translate(q * .24, 1.18, .03), 1, '#fff'); }
+    part(new THREE.BoxGeometry(.2, .05, .02).translate(0, 1.26, -.235), 3, '#fff', 1.6); part(new THREE.ConeGeometry(.74, .3, 10, 1, true).translate(.14, 2.2, .08), 2, '#fff', .16); part(new THREE.TorusGeometry(.73, .014, 5, 20).rotateX(Math.PI / 2).translate(.14, 2.06, .08), 3, '#fff', 1.7); part(cyl(.013, .013, 1.2, 1.72, 5).translate(.16, 0, .1), 2, '#8a80a8');
+    const m = this.inst(mergeGeometries(G), this.mat(CROWD_V, PF, { side: THREE.DoubleSide }), list, () => {}, { aA: q => q.slice(0, 4), aB: q => [q[4], q[5] ?? .8 + r() * .7, r() * 300, r() < (q[6] ?? .8) ? 1 : 0], aC: () => new THREE.Color(pick(['#2a2438', '#4a2a48', '#243a4a', '#5a4a3a', '#d8c8d0', '#3a1a2a'])).toArray(), aD: () => new THREE.Color(pick([P, C, A, VI, T, '#ff7ab0'])).toArray() }); return m;
+  }
+  // Gleiter auf festen Bahnen: [x0, y0, z0, x1, y1, z1, Tempo, Größe]
+  fleet(list, geo) {
+    const g = geo || mergeGeometries([bx(1.8, .5, 4.2, 0, .1, 0, '#4a3a6a'), bx(1.5, .42, 2, 0, .5, -.3, '#181630'), bx(1.3, .3, 1, 0, .2, 2.3, '#5a4a7a'), bx(.12, .5, .9, .85, .4, -1.8, '#3a3458'), bx(.12, .5, .9, -.85, .4, -1.8, '#3a3458'), bx(1.84, .05, 4, 0, -.04, 0, P, 1.9), bx(1.3, .04, 3.4, 0, -.18, 0, C, 2), ...[-1, 1].flatMap(s => [bx(.4, .1, .06, s * .55, .24, 2.82, '#eef4ff', 6), bx(.5, .08, .06, s * .55, .24, -2.12, '#ff2038', 4.5)])]);
+    return this.inst(g, this.mat(FLEET_V, PF, { side: THREE.DoubleSide }), list, () => {}, { aA: q => [q[0], q[1], q[2], Math.random() * 400], aB: q => [q[3], q[4], q[5], q[6]], aC: q => [q[7] || 1] });
+  }
+  // Mitte [x, z], Maße [x, z], Höhe; Wände nur dort, wo wir sie sehen
+  house([x, z], [w, d], h, seed, s) { for (const q of s ? [s] : [-1, 1]) this.wall(x, GY + h / 2, z + q * d / 2, q > 0 ? 0 : Math.PI, w, h, seed + q * .4); this.wall(x + w / 2, GY + h / 2, z, Math.PI / 2, d, h, seed + 1.3); this.wall(x - w / 2, GY + h / 2, z, -Math.PI / 2, d, h, seed + 2.6); }
+  wall(x, y, z, ry, w, h, seed) { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.ShaderMaterial({ uniforms: { ...this.u, uS: { value: new THREE.Vector3(w, h, seed) } }, vertexShader: WALL_V, fragmentShader: WALL_F })); m.position.set(x, y, z); m.rotation.y = ry; this.g.add(m); }
+  sign(x, y, z, w, h, ry, r, k, mode = 0) { // Kasten mit Blechrand, Tragrohren, Vorschaltgerät und Zuleitung
+    if (r) { const W2 = w / 2, H2 = h / 2, b = '#4a4560', q = Math.min(w, h); this.N.push(...at([bx(w * .985, h * .985, .07, 0, 0, -.1, '#15111f'), ...[-1, 1].flatMap(e => [bx(w + .06, .07, .17, 0, e * H2, -.08, b), bx(.07, h + .06, .17, e * W2, 0, -.08, b), bx(.09, .09, .34, e * W2 * .62, H2 * .5, -.26, '#2c2840'), bx(.09, .09, .34, e * W2 * .62, -H2 * .5, -.26, '#2c2840'), bx(.12, .12, .19, e * W2, H2, -.08, '#7a7494'), bx(.12, .12, .19, e * W2, -H2, -.08, '#7a7494')]), bx(q * .2, q * .1, .13, W2 * .55, -H2 - q * .08, -.12, '#5a5474'), rod(V(W2 * .55, -H2 - q * .12, -.12), V(W2 * .55, -H2 - q * .45, -.22), .022, '#1c1828'), rod(V(-W2 * .7, H2, -.1), V(-W2 * .7, H2 + q * .35, -.22), .022, '#1c1828')], x, y, z, ry)); }
+    this.neon.push([x, y, z, w, h, ry, r, [R(), mode, k, 1]]); } pic(x, y, z, w, h, ry, r, k, n) { this.pics.push([x, y, z, w, h, ry, r, [R(), 1, k, n]]); const s = ry ? -1 : 1; this.N.push(bx(w + .3, h + .3, .2, x, y, z - s * .14, '#2a2440'), bx(w + .36, .05, .1, x, y - h / 2 - .2, z, P, 1.8)); }
+  floor(x, y, z, w, d) { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d).rotateX(-Math.PI / 2).translate(x, y, z), new THREE.ShaderMaterial({ uniforms: this.u, vertexShader: 'varying vec3 vW; void main(){ vec4 w=modelMatrix*vec4(position,1.); vW=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }', fragmentShader: ROOF_F })); this.g.add(m); }
+  build() {
+    const c = this, M = (v, f, o) => this.mat(v, f, o), ADD = { blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, side: THREE.DoubleSide }, m = new THREE.Mesh(mergeGeometries(this.N), this.propM ||= M(PV, PF, { side: THREE.DoubleSide })); m.frustumCulled = false; this.g.add(m); this.stat = m; this.N = null;
+    const pl = new THREE.PlaneGeometry(1, 1), put = (o, q) => { o.position.set(q[0], q[1], q[2]); o.rotation.y = q[5]; o.scale.set(q[3], q[4], 1); }, a = { aR: q => q[6], aP: q => q[7] };
+    // LOTUS kommt aus dem Bildatlas der Stadt
+    const lotus = this.neon.filter(q => !q[6] || q[8]), rest = this.neon.filter(q => q[6] && !q[8]); for (const q of lotus) q[6] ||= [0, .375, .25, .125]; const lm = M(SIGN_V, SIGN_F, ADD); lm.uniforms = { ...this.u, uB: this.u.uA }; if (lotus.length) c.inst(pl, lm, lotus, put, a).renderOrder = 2; if (rest.length) c.inst(pl, M(SIGN_V, SIGN_F, ADD), rest, put, a).renderOrder = 2; if (this.pics.length) c.inst(pl, M(SIGN_V, SIGN_F, { defines: { BILD: 1 } }), this.pics, put, a);
+    c.inst(new THREE.PlaneGeometry(2, 2), M(HALO_V, HALO_F, ADD), this.halo, () => {}, { aM: q => q.slice(0, 4), aC: q => q[4].toArray() }).renderOrder = 4;
+  }
+}
+export class Street extends Near {
   constructor(city) {
-    this.c = city; const N = city.near, col = l => new THREE.Color(l[4]).multiplyScalar(l[5]);
-    this.u = { ...city.u, uLp: { value: LAMPS.map(l => new THREE.Vector4(l[0], l[1], l[2], l[3])) }, uLc: { value: LAMPS.map(col) }, uB: { value: signs() } }; this.neon = []; this.pics = []; this.halo = LAMPS.map(l => [l[0], l[1], l[2], l[3] * .55, new THREE.Color(l[4]).multiplyScalar(l[5] * .4)]);
+    super(city, LAMPS); this.N = city.near; const N = this.N;
     // Haus rechts mit Waschsalon, Haus links mit Traumkino
     this.house([-15, -21.2], [12, 15.4], 40, 3.7, 1); this.house([-15, 33.3], [12, 16.4], 33, 8.2, -1); this.house([-12, 18.5], [11, 14], 14.72, 5.1, 0); this.house([-13.5, -9], [13, 17], 13.02, 2.4, 0); this.house([-13, 6], [9, 10], 7, 9.6, 0);
     const zA = -13.5, zB = 25.1; this.sign(-17.6, .9, zA + .35, 5.4, 2.7, 0, L(0), 1.5); this.pic(-12.9, 6.6, zA + .28, 4.6, 4.6, 0, S(0), .95, 4); this.sign(-20, 7.4, zA + .9, 1.5, 3, 0, H(1), 1.3); this.sign(-16.6, 5.4, zA + .4, 2.8, 1.4, 0, L(6), 1.2, 2); this.sign(-9.9, .6, zA + .4, 1.9, 3.8, 0, H(5), 1.3); this.sign(-18, -4.4, zA + .4, 5, 2.5, 0, L(1), 1.4); this.sign(-12.2, 11.6, zA + .4, 5, 2.5, 0, L(5), 1.2);
@@ -129,12 +180,6 @@ export class Street {
     for (const [a, b, h] of [[V(-9.4, 9.5, zA), V(-10.5, 8.6, zB), 1.7], [V(-12, 13.4, zA), V(-13, 11.6, zB), 1.5], [V(-20.8, 11.5, zA), V(-20.6, 10.6, zB), 2.2]]) { const p = swag(a, b, h); for (let i = 1; i < p.length; i++) N.push(rod(p[i - 1], p[i], .022, '#2a2440')); } { const p = swag(V(-10.4, 8.4, zA), V(-10.4, 7.8, zB), 1.5, 54); for (let i = 1; i < p.length; i++) { N.push(rod(p[i - 1], p[i], .014, '#2a2440')); if (i % 2) N.push(ball(.062, p[i].x, p[i].y - .09, p[i].z, ['#ffb870', '#ff7ab0', '#ffd9a0'][i % 3], 2)); } }
     this.terrace(N); this.roof(N); this.alley(N); this.build();
   }
-  // Mitte [x, z], Maße [x, z], Höhe; Wände nur dort, wo wir sie sehen
-  house([x, z], [w, d], h, seed, s) { for (const q of s ? [s] : [-1, 1]) this.wall(x, GY + h / 2, z + q * d / 2, q > 0 ? 0 : Math.PI, w, h, seed + q * .4); this.wall(x + w / 2, GY + h / 2, z, Math.PI / 2, d, h, seed + 1.3); this.wall(x - w / 2, GY + h / 2, z, -Math.PI / 2, d, h, seed + 2.6); }
-  wall(x, y, z, ry, w, h, seed) { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.ShaderMaterial({ uniforms: { ...this.u, uS: { value: new THREE.Vector3(w, h, seed) } }, vertexShader: WALL_V, fragmentShader: WALL_F })); m.position.set(x, y, z); m.rotation.y = ry; this.c.g.add(m); }
-  sign(x, y, z, w, h, ry, r, k, mode = 0) { // Kasten mit Blechrand, Tragrohren, Vorschaltgerät und Zuleitung
-    if (r) { const W2 = w / 2, H2 = h / 2, b = '#4a4560', q = Math.min(w, h); this.c.near.push(...at([bx(w * .985, h * .985, .07, 0, 0, -.1, '#15111f'), ...[-1, 1].flatMap(e => [bx(w + .06, .07, .17, 0, e * H2, -.08, b), bx(.07, h + .06, .17, e * W2, 0, -.08, b), bx(.09, .09, .34, e * W2 * .62, H2 * .5, -.26, '#2c2840'), bx(.09, .09, .34, e * W2 * .62, -H2 * .5, -.26, '#2c2840'), bx(.12, .12, .19, e * W2, H2, -.08, '#7a7494'), bx(.12, .12, .19, e * W2, -H2, -.08, '#7a7494')]), bx(q * .2, q * .1, .13, W2 * .55, -H2 - q * .08, -.12, '#5a5474'), rod(V(W2 * .55, -H2 - q * .12, -.12), V(W2 * .55, -H2 - q * .45, -.22), .022, '#1c1828'), rod(V(-W2 * .7, H2, -.1), V(-W2 * .7, H2 + q * .35, -.22), .022, '#1c1828')], x, y, z, ry)); }
-    this.neon.push([x, y, z, w, h, ry, r, [R(), mode, k, 1]]); } pic(x, y, z, w, h, ry, r, k, n) { this.pics.push([x, y, z, w, h, ry, r, [R(), 1, k, n]]); const s = ry ? -1 : 1; this.c.near.push(bx(w + .3, h + .3, .2, x, y, z - s * .14, '#2a2440'), bx(w + .36, .05, .1, x, y - h / 2 - .2, z, P, 1.8)); }
   // Terrasse links: Nudelbar mit Gästen, Leuchtbaum, Laternen
   terrace(N) {
     const y = -5.24, sx = -13.4, sz = 22.4; N.push(bx(4.2, 1, .5, sx, y + .5, sz - 1.3, '#5a2a3a'), bx(4.3, .07, .75, sx, y + 1.03, sz - 1.35, '#c08a5a'), bx(4.2, 2.7, .1, sx, y + 1.35, sz + 1.2, '#6a3040'), bx(.1, 2.7, 2.6, sx - 2.1, y + 1.35, sz, '#5a2a3a'), bx(.1, 2.7, 2.6, sx + 2.1, y + 1.35, sz, '#5a2a3a'), bx(4.6, .12, 3.2, sx, y + 2.76, sz - .15, '#3a2038'), bx(3.7, .05, .06, sx, y + 2.6, sz - 1.1, '#ffc890', 2.6), bx(4, .05, .05, sx, y + .1, sz - 1.58, P, 2));
@@ -155,13 +200,5 @@ export class Street {
     for (const [x, z, ry, umb, mark] of [[-4.8, 2.4, 0, '#6a2a9a', P], [-5.4, 8.1, Math.PI, '#1a5a7a', C], [-2.6, 8.7, Math.PI, '#8a2a4a', A], [-4.3, -7.4, .1, '#3a3a8a', T], [-2.4, 14.6, 3.3, '#7a2a6a', P], [-5.7, 14.9, 1.6, null, C], [-5.1, 15.3, 2.4, '#2a2a5a', VI], [-5.6, -.4, -1.5, null, T], [-3.1, -10.6, .2, '#8a3a2a', A]]) N.push(...person(x, y, z, ry, { umb, mark }));
     // Geparkter Gleiter mit Unterlicht
     N.push(...at([bx(1.9, .5, 4.4, 0, .62, 0, '#6a2a5a'), bx(1.6, .45, 2, 0, 1.05, -.3, '#1a1830'), bx(1.94, .05, 4.3, 0, .55, 0, P, 1.6), bx(1.5, .04, 3.8, 0, .3, 0, C, 1.8), bx(1.6, .1, .06, 0, .68, 2.22, '#e8f0ff', 3), bx(1.6, .09, .06, 0, .7, -2.22, '#ff2038', 2.6)], -1.7, y, 1.2, .06)); this.halo.push([-1.7, y + .5, 3.7, 1.6, new THREE.Color('#dfe8ff').multiplyScalar(.6)]);
-  }
-  floor(x, y, z, w, d) { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d).rotateX(-Math.PI / 2).translate(x, y, z), new THREE.ShaderMaterial({ uniforms: this.u, vertexShader: 'varying vec3 vW; void main(){ vW=position; gl_Position=projectionMatrix*viewMatrix*vec4(position,1.); }', fragmentShader: ROOF_F })); this.c.g.add(m); }
-  build() {
-    const c = this.c, M = (v, f, o = {}) => new THREE.ShaderMaterial({ uniforms: this.u, vertexShader: v, fragmentShader: f, ...o }), ADD = { blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, side: THREE.DoubleSide }, m = new THREE.Mesh(mergeGeometries(c.near), M(PV, PF, { side: THREE.DoubleSide })); m.frustumCulled = false; c.g.add(m); c.near = null;
-    const pl = new THREE.PlaneGeometry(1, 1), put = (o, q) => { o.position.set(q[0], q[1], q[2]); o.rotation.y = q[5]; o.scale.set(q[3], q[4], 1); }, a = { aR: q => q[6], aP: q => q[7] };
-    // LOTUS kommt aus dem Bildatlas der Stadt
-    const lotus = this.neon.filter(q => !q[6]); for (const q of lotus) q[6] = [0, .375, .25, .125]; const lm = M(SIGN_V, SIGN_F, ADD); lm.uniforms = { ...this.u, uB: this.u.uA }; c.inst(pl, lm, lotus, put, a).renderOrder = 2; c.inst(pl, M(SIGN_V, SIGN_F, ADD), this.neon.filter(q => !lotus.includes(q)), put, a).renderOrder = 2; c.inst(pl, M(SIGN_V, SIGN_F, { defines: { BILD: 1 } }), this.pics, put, a);
-    c.inst(new THREE.PlaneGeometry(2, 2), M(HALO_V, HALO_F, ADD), this.halo, () => {}, { aM: q => q.slice(0, 4), aC: q => q[4].toArray() }).renderOrder = 4;
   }
 }

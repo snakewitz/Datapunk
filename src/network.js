@@ -64,7 +64,7 @@ export const NETWORK = { // Methoden für die Simulation. s.net = { d: { Viertel
   netPay() { const m = this.netMult; this.flow = {}; this.income = this.deal(this.rate * this.free, this.flow) * m; this.gross = this.free === 1 ? this.income : this.deal(this.rate) * m; if (this.storm > 0) this.extra = this.income - this.deal(this.rate * this.free, null, true) * m; },
   netTick(dt) {
     if (!(this.rate > 0)) return; if (this.income > 0) this.earn(this.income * dt); if (this.storm > 0) this.stormV += Math.max(0, this.extra || 0) * dt;
-    for (const k in this.s.net.d) { const f = this.flow?.[k], q = this.s.net.d[k]; if (!f || f.q < f.n * .97 || this.storm > 0 && this.wave === k) continue; q.x += dt / this.distTime(k); if (q.x >= 1) this.distUp(k); }
+    for (const k in this.s.net.d) { const f = this.flow?.[k], q = this.s.net.d[k]; if (!f || f.q < f.n * .97 || this.storm > 0 && this.wave === k) continue; q.x += dt / this.distTime(k) * (1 + this.leg('grow')); if (q.x >= 1) this.distUp(k); }
   },
   distUp(k) { const q = this.distOn(k); q.l++; q.x = 0; const v = Math.round(Math.max(25 * 1.5 ** (this.s.level - 1), (this.gross || 0) * 20)); this.earn(v); this.s.stats.distups = (this.s.stats.distups || 0) + 1; this.s.net.pick.push({ d: k, o: this.drawCards() }); this.update(0); this.emit('distup', { k, l: q.l, v }); },
   drawCards() {

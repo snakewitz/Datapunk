@@ -1,8 +1,8 @@
 # DATAPUNK
 
-First-Person-Aufbauspiel im Browser: Racks bauen, Kabel ordnen, die Viertel der Stadt mit Rechenleistung versorgen, Schrott sortieren. In einer Garage über der Neonstadt.
+First-Person-Aufbauspiel im Browser: Racks bauen, Kabel ordnen, die Viertel der Stadt mit Rechenleistung versorgen, Schrott sortieren. Los geht es in einer Garage über der Neonstadt, am Ende steht eine Station auf dem Mond.
 
-Das Geld kommt aus dem Stadtnetz: Zehn Viertel mieten Rechenleistung und zahlen laufend dafür. Wer voll versorgt wird, wächst und bringt eine Karte mit dauerhaftem Bonus. Nach einer kurzen Einführung gibt es immer nur ein großes Ziel, der Weg dorthin ist frei.
+Das Geld kommt aus dem Stadtnetz: Die Viertel mieten Rechenleistung und zahlen laufend dafür. Wer voll versorgt wird, wächst und bringt eine Karte mit dauerhaftem Bonus. Nach einer kurzen Einführung gibt es immer nur ein großes Ziel, der Weg dorthin ist frei.
 
 Läuft ohne Build-Schritt als statische Seite. Lokal starten:
 
@@ -21,6 +21,13 @@ Dann `http://localhost:8080` öffnen.
 | `src/quests.js` | Die Questreihe mit Zielen und Belohnungen |
 | `src/lab.js` | Testlabor: Szenen, Ereignisse und Schalter, Taste T im Spiel |
 | `src/world.js` | 3D-Welt (Three.js) |
+| `src/rooms.js`, `src/near.js`, `src/space.js` | Die elf Orte: Räume, Fenster und was direkt davor passiert |
+| `src/places.js`, `src/placemap.js` | Umziehen, drei Ziele je Ort, Karte und Umzugsszene |
+| `src/mega.js`, `src/skyshow.js` | Megaprojekte: Regeln und wie sie über der Stadt aussehen |
+| `src/legends.js`, `src/legendview.js` | Neunzehn legendäre Einzelstücke mit Vorteil und Modell |
+| `src/outside.js`, `src/bino.js`, `src/finds.js`, `src/findart.js` | Fensterbrett, Nachbarn, Werbetafel, Nudeldrohne, Fernglas und die 55 Gestalten der Stadt |
+| `src/citylife.js`, `src/shows.js`, `src/cityview.js` | Stadtereignisse und Tageszeiten: Regeln, Bühne, Menüseiten. Test: `tests/e2e/window.cjs` |
+| `src/holo.js` | Riesige Hologramme: Drache, Koi, Tänzerin |
 | `src/gear.js` | Alles zum Anfassen: Racks, Geräte, Buchsen, Stecker, Kabel, Bauteile, Werkbank |
 | `src/city.js` | Stadt vor dem Fenster: Hochhäuser, Werbung, Verkehr, Kanal, Regen |
 | `src/weather.js` | Wetter als Klang: Regen, Tropfen, Dachrinne, Wind, nasse Straße, Donner |

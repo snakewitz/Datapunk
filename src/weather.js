@@ -34,11 +34,11 @@ export class Weather {
     layer('tin', await rain(15.9, 6, (l, r, at) => { const f = rr(420, 900), a = .12 + .5 * R() ** 3, p = rr(.55, .9); drop(l, r, at, f, rr(.018, .04), a, p, .08); drop(l, r, at, f * 2.76, .012, a * .5, p, .2); })); this.mix(1.5);
   }
   // r: Regen 0 bis 1,5; w: Wind 0 bis 1
-  set(r, w = 0) { this.r = r; this.w = w; if (r > .1) this.wet = Math.max(this.wet, Math.min(1, r)); this.mix(1.5); }
+  set(r, w = 0) { this.quiet = r < 0; if (r < 0) r = w = this.wet = 0; this.r = r; this.w = w; /* unter null: Weltraum, da ist es still */ if (r > .1) this.wet = Math.max(this.wet, Math.min(1, r)); this.mix(1.5); }
   mix(tc) {
     const t = this.c.currentTime, r = this.r, h = Math.max(0, r - .6), g = this.gust, to = (p, v, k = tc) => p.setTargetAtTime(v, t, k), b = 1 + (g - .35) * .55 * this.w, L = this.L, vol = (n, v) => L[n] && to(L[n].gain, v);
-    vol('far', .95 * r ** 1.3 * b); vol('hiss', .55 * r ** 1.5 * b); vol('fine', 1.25 * Math.min(1, r * 1.5) ** .8 * (.85 + g * .3)); vol('fat', .75 * Math.min(1, r) + .9 * h * b); vol('tin', .6 * clamp(r * 1.4)); vol('city', .34);
-    vol('wind', (.08 + this.w * 1.5) * (.25 + g * g * 1.3)); vol('howl', this.w * 1.7 * Math.max(0, g - .45)); if (this.wf) { to(this.wf.frequency, 190 + g * 330); to(this.wh.frequency, 460 + g * 330); }
+    vol('far', .95 * r ** 1.3 * b); vol('hiss', .55 * r ** 1.5 * b); vol('fine', 1.25 * Math.min(1, r * 1.5) ** .8 * (.85 + g * .3)); vol('fat', .75 * Math.min(1, r) + .9 * h * b); vol('tin', .6 * clamp(r * 1.4)); vol('city', this.quiet ? 0 : .34);
+    vol('wind', (this.quiet ? 0 : .08 + this.w * 1.5) * (.25 + g * g * 1.3)); vol('howl', this.w * 1.7 * Math.max(0, g - .45)); if (this.wf) { to(this.wf.frequency, 190 + g * 330); to(this.wh.frequency, 460 + g * 330); }
   }
   near(k) { const t = this.c.currentTime; this.glass.frequency.setTargetAtTime(3000 * 4.2 ** k, t, .25); this.lvl.gain.setTargetAtTime(.78 + k * .4, t, .25); }
   // Alle Viertelsekunde: Böen, Tropfen aus der Dachrinne und Autos auf nasser Straße

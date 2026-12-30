@@ -116,8 +116,11 @@ export function patchGfx() {
   rep('basic', 'vec3 outgoingLight = reflectedLight.indirectDiffuse;', 'vec3 outgoingLight = reflectedLight.indirectDiffuse; { float gb=max(outgoingLight.r,max(outgoingLight.g,outgoingLight.b)); outgoingLight*=mix(1.,uGf1.x,smoothstep(.5,1.2,gb)); }');
 }
 export const uCity = { value: new THREE.Vector2(1, 1) }, uGlass = { value: 1 };
-export function patchCity(city) { // Helligkeit und Farbkraft für alles vor dem Fenster
+export function patchCity(city, g = city.g, all = true) { // Helligkeit und Farbkraft für alles vor dem Fenster
+  const pl = m => { // Jeder Ort steht woanders in der Stadt: uPl rechnet von Stadt- in Raumkoordinaten um
+    const f = s => s.replace(/modelViewMatrix/g, '(viewMatrix*uPl*modelMatrix)').replace(/\bnormalMatrix\b/g, 'mat3(viewMatrix*uPl*modelMatrix)').replace(/\bviewMatrix\b(?!\*uPl)/g, '(viewMatrix*uPl)').replace(/\bcameraPosition\b/g, '(uPli*vec4(cameraPosition,1.)).xyz'), d = 'uniform mat4 uPl,uPli;\n'; m.uniforms.uPl = city.u.uPl; m.uniforms.uPli = city.u.uPli; m.vertexShader = d + f(m.vertexShader); m.fragmentShader = d + f(m.fragmentShader);
+  };
   const wrap = (m, decl, end) => { if (m.userData.gfx) return; m.userData.gfx = 1; m.fragmentShader = m.fragmentShader.replace(/void\s+main\s*\(\s*(void)?\s*\)/, 'void gfxMain()') + `\n${decl} void main(){ gfxMain(); ${end} }`; };
-  city.g.traverse(o => { for (const m of [o.material].flat()) if (m?.isShaderMaterial && m !== city.glassM) { m.uniforms.uCity = uCity; wrap(m, 'uniform vec2 uCity;', 'vec3 gc=gl_FragColor.rgb; gl_FragColor.rgb=clamp(mix(vec3(dot(gc,vec3(.3,.6,.1))),gc,uCity.y),0.,40.)*uCity.x;'); } });
-  city.glassM.uniforms = { ...city.glassM.uniforms, uGlass }; wrap(city.glassM, 'uniform float uGlass;', 'gl_FragColor.a*=uGlass;');
+  g.traverse(o => { for (const m of [o.material].flat()) if (m?.isShaderMaterial && m !== city.glassM && !m.userData.gfx) { const cut = m.userData.cut; m.uniforms.uCity = uCity; if (m !== city.rain.material) pl(m); wrap(m, 'uniform vec2 uCity;' + (cut ? ' uniform vec3 uCut;' : ''), (cut ? 'if(uCut.x>0.){ vec3 q=(uPl*vec4(vW,1.)).xyz; if(q.x>-.02&&q.x<uCut.x&&q.y>-.5&&q.y<uCut.y&&q.z>-.3&&q.z<uCut.z) discard; } ' : '') + 'vec3 gc=gl_FragColor.rgb; gl_FragColor.rgb=clamp(mix(vec3(dot(gc,vec3(.3,.6,.1))),gc,uCity.y),0.,40.)*uCity.x;'); } });
+  if (!all) return; city.glassM.uniforms = { ...city.glassM.uniforms, uGlass }; wrap(city.glassM, 'uniform float uGlass;', 'gl_FragColor.a*=uGlass;');
 }

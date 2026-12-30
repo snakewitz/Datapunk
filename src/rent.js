@@ -28,7 +28,7 @@ export const RENT = { // Methoden für die Simulation. e.ten = { c: Kunde, w: [[
   rentOut(e) { if (!e?.ten) return 0; const v = this.rentTake(e); delete e.ten; return v; },
   rentCheck(e) { e.ten.ok = e.ten.w.map(w => this.wishOk(e, w)); },
   rentShare(e) { return e.ten.ok.filter(Boolean).length / e.ten.w.length; },
-  rentRate(e) { const r = srv(e).reduce((a, d) => a + (d.rate || 0), 0) / Math.max(1e-9, this.rate) * (this.gross || 0); return r * (.06 + .16 * this.rentShare(e)) * (1 + .05 * Math.min(20, this.tenLv(e.ten.c) - 1)) * (1 + .04 * this.loyal(e.ten.c)); },
+  rentRate(e) { const r = srv(e).reduce((a, d) => a + (d.rate || 0), 0) / Math.max(1e-9, this.rate) * (this.gross || 0); return r * (.06 + .16 * this.rentShare(e)) * (1 + .05 * Math.min(20, this.tenLv(e.ten.c) - 1)) * (1 + .04 * this.loyal(e.ten.c)) * (1 + this.leg('rent')); },
   rentCap(e) { return this.rentRate(e) * HOLD; },
   rentTake(e) { const v = Math.floor(e.ten?.buf || 0); if (!v) return 0; e.ten.buf -= v; this.earn(v); this.s.stats.rents = (this.s.stats.rents || 0) + 1; return v; },
   rentAll() { return this.rentRacks().reduce((a, e) => a + this.rentTake(e), 0); },

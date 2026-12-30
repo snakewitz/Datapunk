@@ -1,3 +1,5 @@
+import { boardPage } from '../src/cityview.js';
+import { HOMES } from '../src/places.js'; import { LEGS } from '../src/legends.js'; import { MEGA } from '../src/mega.js'; import { FINDS, FINDN, findsAt, PLK } from '../src/finds.js'; import { EVENTS, DAYS, GUEST, GUESTN, PARADE } from '../src/citylife.js'; import { ROOMS } from '../src/data.js';
 import { QUESTS } from '../src/quests.js';
 import test from 'node:test'; import assert from 'node:assert/strict';
 import { Game, newState, isServer, pointOn, PORT, PORTY } from '../src/sim.js';
@@ -54,7 +56,7 @@ test('Alter Spielstand ohne Quests startet beim ersten offenen Ziel', () => { co
 test('Kabelsterne: Ecken sind gratis, jede Regel kostet genau einen Stern', () => { const g = fresh(), p = g.port.get('UPL:o11').g, at = (dx, dy, dz = 0) => [p[0] + dx, p[1] + dy, p[2] + dz], E = (...pts) => g.evalPath(pts, 'net', 'UPL:o11');
   assert.equal(E(p, at(12, 0), at(12, -9)).stars, 3); assert.equal(E(p, at(12, 0), at(12, -9), at(16, -9), at(16, -20), at(20, -20), at(20, -30), at(24, -30), at(24, -40), at(28, -40), at(28, -50)).stars, 3, 'viele Ecken');
   const air = E(p, at(0, 0, 40)); assert.deepEqual(air.ok, [true, false, true]); const left = E(p, at(-20, 0)); assert.deepEqual(left.ok, [true, true, false]); assert.equal(left.score, 70); });
-for (const [k, [name, , make]] of Object.entries(SCENES)) test('Testszene ' + name, () => { const g = new Game(make()), sv = [...g.dev.values()].filter(x => isServer(x.d)); assert.equal(sv.length, { start: 0, klein: 4, mittel: 15, gross: 60, spaet: 60 }[k]); for (let i = 0; i < 480; i++) { g.s.nextEvent = 999; g.tick(.25); }
+for (const [k, [name, , make]] of Object.entries(SCENES)) test('Testszene ' + name, () => { const g = new Game(make()), sv = [...g.dev.values()].filter(x => isServer(x.d)); assert.equal(sv.length, { start: 0, klein: 4, mittel: 15, gross: 60, spaet: 60, ende: 60 }[k]); for (let i = 0; i < 480; i++) { g.s.nextEvent = 999; g.tick(.25); }
   assert.ok(sv.every(x => x.d.on), 'alle Server laufen'); assert.ok(!g.s.ents.some(e => e.trip)); if (sv.length) assert.ok(g.order >= 70, 'Ordnung ' + g.order); if (k === 'gross' || k === 'spaet') assert.equal(g.hot, 0);
   for (const [n, f] of Object.values(DO)) { const r = f(g); assert.ok(r === true || typeof r === 'string', n); g.tick(.25); } });
 test('Geräte im Rack verschieben und tauschen: Kabel bleiben dran', () => { const g = new Game(SCENES.klein[2]()), e = g.s.ents.find(e => e.kind === 'rack'), sv = e.devs.filter(isServer), pdu = e.devs.find(d => d.item === 'pdu1'), n = g.s.cables.length, inv = JSON.stringify(g.s.inv), cr = g.s.credits; g.s.net.d = {}; g.netTick = () => {};
@@ -69,7 +71,7 @@ test('Kommandozentrale: Rechenleistung verteilen', () => { const g = new Game(SC
 test('Alte Spielstände: Einführung geht weiter, danach passt das große Ziel, Viertel sind schon am Netz', () => {
   const J = o => { const s = JSON.parse(JSON.stringify({ ...fresh().s, qv: 2, ...o })); if (!('net' in o)) delete s.net; return new Game(s); };
   for (const [old, id] of [['clean', 'clean'], ['mount', 'rack'], ['net', 'cable'], ['harvest', 'dist'], ['feed', 'infra'], ['two', 'two'], ['gpu', 'garage'], ['deko', 'garage'], ['e2', 'garage']]) { const g = J({ qid: old, quest: 3 }); assert.equal(g.quest.id, id, old); assert.equal(new Game(JSON.parse(JSON.stringify(g.s))).quest.id, id, 'nur einmal'); }
-  const h = J({ qid: 'mk2', room: 1, level: 6, xp: 31000, stats: { ...fresh().s.stats, harvests: 400 } }), c = h.s.credits; assert.equal(h.quest.id, 'halb', 'Garage schon verlassen'); assert.equal(h.s.credits, c, 'keine Nachzahlung'); assert.equal(distCount(h), 5); assert.ok(h.s.xp >= LEVEL_XP[5]); assert.equal(distCount(J({ level: 1 })), 0);
+  const h = J({ qid: 'mk2', room: 1, level: 6, xp: 31000, stats: { ...fresh().s.stats, harvests: 400 } }), c = h.s.credits; assert.equal(h.quest.id, 'augen', 'Garage schon verlassen'); assert.equal(h.s.credits, c, 'keine Nachzahlung'); assert.equal(distCount(h), 5); assert.ok(h.s.xp >= LEVEL_XP[5]); assert.equal(distCount(J({ level: 1 })), 0);
 });
 
 import { puzzle, flow } from '../src/puzzle.js';
@@ -110,7 +112,7 @@ test('Drohnen: Biene übertaktet, Schrauber repariert, Kralle sortiert und holt 
   g.give('scrap'); g.startSort('scrap'); const n = g.s.sort.items.length; for (let i = 0; i < 45; i++) g.tick(1); assert.ok(g.s.sort.box === 0 && g.s.sort.items.length < n); while (g.s.sort) g.tick(1); g.give('scrap'); for (let i = 0; i < 30; i++) g.tick(1); assert.equal(g.s.sort, null); g.s.drone.claw = 3; for (let i = 0; i < 12; i++) g.tick(1); assert.ok(g.s.sort, 'ab Stufe 3 holt sie Kisten'); g.s.drone.boost = 0; const m = g.mult; g.s.cores = 100; g.buyDrone('boost'); assert.ok(Math.abs(g.mult / m - 1.03) < 1e-9); assert.equal(g.droneCost('boost'), 12);
 });
 test('Schmelze: drei werden eins, nie billiger als der Wiederverkauf, Rang lohnt sich', () => {
-  const g = fresh(1e12, 20); for (const p of ['cpu', 'ram', 'gpu', 'npu']) for (let t = 1; t < (p === 'npu' ? 5 : 9); t++) { const k = p + t, m = g.meltInfo(k); assert.ok(3 * g.cost(k) + m.fee >= g.sellValue(m.to), k + ' ist keine Gelddruckmaschine'); assert.ok(3 * g.cost(k) + m.fee < g.cost(m.to), k + ' spart gegenüber dem Kauf'); } assert.equal(g.meltInfo('cpu9'), null); assert.equal(g.meltInfo('npu5'), null);
+  const g = fresh(1e12, 20); for (const p of ['cpu', 'ram', 'gpu', 'npu']) for (let t = 1; t < (p === 'npu' ? 7 : 11); t++) { const k = p + t, m = g.meltInfo(k); assert.ok(3 * g.cost(k) + m.fee >= g.sellValue(m.to), k + ' ist keine Gelddruckmaschine'); assert.ok(3 * g.cost(k) + m.fee < g.cost(m.to), k + ' spart gegenüber dem Kauf'); } assert.equal(g.meltInfo('cpu11'), null); assert.equal(g.meltInfo('npu7'), null);
   g.give('cpu1', 2); assert.equal(g.melt('cpu1', 'S'), null); g.s.stats.srank = 2; g.give('cpu1', 1); const c = g.s.credits, r = g.melt('cpu1', 'S'); assert.equal(r.to, 'cpu2'); assert.equal(g.s.inv.cpu2, 1); assert.ok(!g.s.inv.cpu1); assert.equal(g.s.cores, 1); assert.ok(g.s.credits < c); const l = fresh(1e6, 1); l.give('cpu2', 3); assert.equal(l.canMelt('cpu2'), false, 'Level fehlt');
 });
 test('Datengeist: kommt, zahlt nur beim Fangen, danach Pause; Stammkunden zahlen besser', () => {
@@ -305,7 +307,7 @@ test('Viertel wachsen nur voll versorgt, jede Stufe bringt drei Karten, alle Kar
 });
 test('Große Ziele verraten nichts: kein Wegpunkt, kein Tipp, Ergebnis zählt', () => {
   const Z = QUESTS.filter(q => q.big); assert.ok(QUESTS.length - Z.length <= 10, 'kurze Einführung'); assert.ok(Z.length >= 5); for (const q of Z) { assert.equal(q.m, undefined); assert.ok(!/Tab|Level|klick|Klick|kauf|Ausbau|Tablet|Zentrale/.test(q.h + q.t), q.h); }
-  const g = fresh(1e7); g.s.quest = QUESTS.findIndex(q => q.id === 'garage'); const c = g.s.cores; assert.equal(g.checkQuest(), false); g.buyInfra('room'); assert.ok(g.checkQuest()); assert.equal(g.quest.id, 'halb'); assert.equal(g.s.inv.crate, 2); assert.equal(g.s.cores, c + 2);
+  const g = fresh(1e7); g.s.quest = QUESTS.findIndex(q => q.id === 'garage'); const c = g.s.cores; assert.equal(g.checkQuest(), false); g.buyInfra('room'); assert.ok(g.checkQuest()); assert.equal(g.quest.id, 'augen'); assert.equal(g.s.inv.crate, 2); assert.equal(g.s.cores, c + 2);
 });
 test('Verkaufen aus dem Gepäck: Teil weg, Geld da', () => { const g = fresh(1000); g.give('srv1', 2); const v = g.sellValue('srv1'); assert.ok(v > 0); assert.equal(g.sell('srv1'), v); assert.equal(g.s.inv.srv1, 1); assert.equal(g.s.credits, 1000 + v); });
 test('Rack-Kanal: Kabel liegen tief unter den Brücken, die Vorschau rastet dort ein', () => {
@@ -318,4 +320,30 @@ test('Kabel suchen Kamm, Rinne und Kanal statt Luft, jedes freie Stück bekommt 
 test('Alte Spielstände: hängende Kabel werden neu geführt, Schub wird zu Takt, Upgrades erstattet', () => {
   const g = new Game(SCENES.mittel[2]()), bad = g.s.cables.filter(c => !c.q.ok[1]).length, st = g.s.cables.reduce((a, c) => a + c.q.stars, 0), n = g.tidy(20000); assert.ok(n > 0 && g.s.cables.filter(c => !c.q.ok[1]).length < bad); assert.ok(g.s.cables.reduce((a, c) => a + c.q.stars, 0) > st); assert.equal(g.tidy(), 0, 'nur einmal');
   const s = JSON.parse(JSON.stringify(g.s)), c = s.credits; s.up.buf = 2; s.up.grab = 1; s.net = { d: {}, c: { push: 20, hold: 40 }, pick: [{ d: 'nudel', o: [['push', 1], ['hold', 0]] }] }; s.stats.harvests = 50; s.stats.ocs = 0; const h = new Game(s); assert.equal(h.s.credits, c + 200 + 720 + 1500); assert.equal(h.s.up.buf, undefined); assert.deepEqual(h.s.net.c, { takt: 20, watt: 10 }); assert.deepEqual(h.s.net.pick[0].o, [['takt', 1], ['watt', 0]]); assert.ok(h.deeds >= 50); assert.ok(Number.isFinite(h.income));
+});
+test('Umziehen: elf Orte der Reihe nach, alles bleibt stehen, Ortsziele geben ein Einzelstück', () => {
+  const g = new Game(SCENES.klein[2]()), n0 = g.s.ents.length; let homes = 0, room = 0; g.on('home', () => homes++); g.on('room', () => room++); assert.equal(ROOMS.length, 11); assert.equal(HOMES.length, 11); assert.equal(g.moveTo(1), false, 'zu wenig Geld'); g.s.level = 30; g.s.credits = 1e13;
+  assert.equal(g.moveTo(3), false, 'nur der nächste Ort'); for (let i = 1; i < 11; i++) { const c = g.s.credits; assert.ok(g.moveTo(i), 'nach ' + i); assert.equal(c - g.s.credits, ROOMS[i].cost); assert.equal(g.s.ents.length, n0); assert.ok(ROOMS[i].w * ROOMS[i].d > ROOMS[i - 1].w * ROOMS[i - 1].d, 'größer'); g.tick(1); }
+  const c = g.s.credits; assert.ok(g.moveTo(0), 'zurück ist umsonst'); assert.ok(g.s.credits >= c); assert.equal(room, 11); for (const [, k, need] of HOMES[0]) if (typeof k === 'string') g.s.stats[k] = (g.s.stats[k] || 0) + need; g.homeCheck(); assert.ok(homes > 0); g.s.home.ok[0] = [1, 1, 0]; g.legGive(LEGS[0]); assert.ok(g.legHas(LEGS[0])); assert.equal(g.legGive(LEGS[0]), false, 'nur einmal');
+});
+test('Megaprojekte: fünf Stufen, jede bringt mehr Erlös, am Ende ein Einzelstück, bleibt beim Neuanfang', () => {
+  const g = fresh(0, 9), k = Object.keys(MEGA)[0]; assert.equal(g.megaPay('stern'), 0, 'Level zu klein'); g.s.credits = 100; const m = g.mult; assert.equal(g.megaPay(k), 1); assert.equal(g.s.credits, 0); g.s.credits = 1e15; for (let i = 0; i < 5; i++) assert.equal(g.megaPay(k), 2); assert.equal(g.megaPay(k), 0); assert.ok(g.mult > m * 1.25); assert.ok(g.legHas(MEGA[k].leg)); assert.equal(g.megaN(), 5);
+});
+test('Fernglas: jede Gestalt zählt einmal, fünf Orte voll bringen Beute, alle 55 das Glas', () => {
+  const g = fresh(0, 9); assert.deepEqual(PLK.length, ROOMS.length); for (const p of PLK) { const L = findsAt(p); assert.equal(L.length, 5); assert.equal(L.filter(k => FINDS[k].rare).length, 1); } assert.equal(FINDN, 55); assert.equal(new Set(Object.values(FINDS).map(f => f.n)).size, 55, 'keine doppelten Namen');
+  const a = g.s.cores, r = g.spot('garage0'); assert.ok(r.v > 0 && g.s.cores === a + r.core); assert.ok(g.spot('garage0').again); assert.equal(g.foundN('garage'), 1); for (const p of PLK) for (const k of findsAt(p)) if (!g.found(k)) g.spot(k); assert.equal(g.foundN(), 55); assert.ok(g.legHas('l_eye') && g.legHas('l_disc')); assert.equal(g.s.inv.crate, 22);
+});
+test('Stadtereignisse: kommen von selbst, nie doppelt, beim Stromausfall hilft nur echte Reserve', () => {
+  const g = new Game(SCENES.klein[2]()), seen = []; g.s.lab = { calm: 1 }; g.s.stats.harvests = 50; g.s.stats.cables = 50; g.on('show', k => seen.push(k)); g.s.level = 9; g.s.ghostT = g.s.courT = g.s.stormT = 1e9; assert.ok(g.deeds >= 14); for (let i = 0; i < 4000; i++) { g.s.nextEvent = 999; g.cityTick(1); } assert.ok(seen.length > 8, seen.length + ' Ereignisse'); for (let i = 1; i < seen.length; i++) assert.notEqual(seen[i], seen[i - 1]);
+  if (g.showOn) g.showEnd(g.showOn); assert.equal(g.helpOut(), null); assert.ok(g.callShow('dunkel')); assert.equal(g.callShow('feuer'), false); g.wattCap = g.watt = 500; assert.ok(g.helpOut().need > 0); g.wattCap = 1000; const c = g.s.credits; assert.ok(g.helpOut().v > 0); assert.ok(g.s.credits > c); assert.equal(g.outage, false); assert.equal(g.s.stats.lights, 1); for (const k in EVENTS) assert.ok(DO['sh_' + k], 'im Testmenü: ' + k); for (const k in DAYS) assert.ok(DO['dy_' + k]);
+});
+test('Werbetafel: einmal mieten, danach frei gestalten, bringt dauerhaft Erlös', () => { const g = fresh(0, 3); assert.equal(g.buyBoard(), false); assert.equal(boardPage(g, x => x), ''); g.s.level = 5; assert.ok(boardPage(g, x => x).includes('Tafel mieten')); g.s.credits = g.boardCost(); const m = g.mult; assert.ok(g.buyBoard()); assert.equal(g.buyBoard(), false); assert.ok(g.mult > m * 1.04); for (let i = 0; i < 5; i++) { assert.ok(g.setBoard(i)); assert.ok(boardPage(g, x => x).includes('Deine Werbetafel')); } });
+test('Großer Gast: achtmal kitzeln bringt Kiste, Kerne und Fans; Feuerwerk zur Feier', () => {
+  const g = fresh(0, 12), n = GUESTN; g.s.inv = {}; let r; for (let i = 1; i <= n; i++) { r = g.guestHit(i); assert.ok(r.v > 0); assert.equal(r.all, i === n); } assert.equal(g.s.inv.crate, 1); assert.equal(g.s.stats.guests, 1); assert.equal(GUEST.length, ROOMS.length); assert.equal(PARADE.length, ROOMS.length); g.party = 1; if (g.showOn) g.showEnd(g.showOn); g.cityTick(2); assert.equal(g.showOn, 'feuer');
+});
+test('Endspiel: Mondszene läuft komplett, Stufe 11 überall, Quest dafür ist erfüllt', () => {
+  const g = new Game(SCENES.ende[2]()); for (let i = 0; i < 20; i++) g.update(.5); const S = [...g.dev.values()].filter(x => x.d.parts); assert.equal(S.length, 60); assert.ok(S.every(x => x.d.on)); assert.ok(g.wattCap > g.watt); assert.ok(g.income > 1e7); const q = QUESTS.find(q => q.id === 'gott').p(g); assert.deepEqual(q, [3, 3]);
+});
+test('Front an der Wand: nicht erlaubt, und die Wegsuche bleibt auch bei alten Ständen nicht hängen', () => {
+  const g = new Game(SCENES.klein[2]()), e = g.s.ents.find(q => q.kind === 'rack'); for (const [x, z, r] of [[3, g.room.d - 1, 0], [g.room.w - 1, 5, 1], [3, 5, 0]]) assert.equal(g.canPlace('rack', x, z, r, e), r === 0 && z === 5); e.cx = 3; e.cz = g.room.d - 1; e.rot = 0; g.rebuild(); const d = e.devs.at(-1), p = g.port.get(d.id + ':p').g, t = performance.now(); assert.equal(g.hug([p[0], p[1], p[2] + 20], g.port.get('UPL:o0').g), null); assert.ok(performance.now() - t < 500);
 });

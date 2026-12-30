@@ -1,12 +1,12 @@
 // Chromhirn: Chrom vom Umzug schaltet dauerhafte Fähigkeiten frei. Der Bonus von 5 % je Chrom bleibt beim Ausgeben erhalten.
 // p: Lage im Hirn in Prozent, r: eine davon muss vorher drin sein, c: Kosten in Chrom
 export const NODES = {
-  start: { n: 'Startkapital', d: 'Du bekommst sofort ₵ 3.000, und nach jedem Umzug noch einmal.', c: 1, p: [50, 90], r: [], z: 'coin' },
+  start: { n: 'Startkapital', d: 'Du bekommst sofort ₵ 3.000, und nach jedem Neuanfang noch einmal.', c: 1, p: [50, 90], r: [], z: 'coin' },
   hand: { n: 'Ruhige Hand', d: 'Alle Minispiele sind eine Stufe leichter.', c: 1, p: [23, 71], r: ['start'], z: 'hand' },
   grip: { n: 'Großer Griff', d: 'Jeder Takt bringt 10 statt 8 % Leistung.', c: 2, p: [11, 47], r: ['hand'], z: 'grab' },
   heart: { n: 'Zweites Herz', d: 'In der Datenmine hast du ein Herz mehr.', c: 2, p: [31, 48], r: ['hand'], z: 'heart' },
   gold: { n: 'Goldfinger', d: 'Jeder Rang S bringt einen Kern ◈ mehr.', c: 4, p: [19, 25], r: ['grip', 'heart'], z: 'star' },
-  kit: { n: 'Reisegepäck', d: 'Zwei fertige Server, Stromleiste und Switch liegen im Gepäck. Jetzt und nach jedem Umzug.', c: 1, p: [50, 68], r: ['start'], z: 'case' },
+  kit: { n: 'Reisegepäck', d: 'Zwei fertige Server, Stromleiste und Switch liegen im Gepäck. Jetzt und nach jedem Neuanfang.', c: 1, p: [50, 68], r: ['start'], z: 'case' },
   jobs: { n: 'Vierter Auftrag', d: 'Vier Aufträge laufen gleichzeitig statt drei.', c: 2, p: [50, 45], r: ['kit'], z: 'job' },
   lung: { n: 'Tiefe Lunge', d: 'Fünf Tauchgänge auf Vorrat statt drei.', c: 3, p: [40, 23], r: ['jobs'], z: 'dive' },
   night: { n: 'Nachtarbeit', d: 'Wenn das Spiel zu ist, verdienen deine Server doppelt so viel, bis zu zwölf Stunden lang.', c: 3, p: [61, 23], r: ['jobs'], z: 'moon' },

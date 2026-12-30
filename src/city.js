@@ -9,8 +9,8 @@ let seed = 7; export const R = () => { seed = (seed * 16807) % 2147483647; retur
 export const HASH = `float h1(vec2 p){ vec3 q=fract(vec3(p.xyx)*.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }
 float vn(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h1(i),h1(i+vec2(1,0)),f.x),mix(h1(i+vec2(0,1)),h1(i+vec2(1,1)),f.x),f.y); }`;
 export const HAZE = `${HASH}
-uniform float uT,uFog,uFlash,uRain,uClear,uW; uniform vec3 uWc; // uW: Radius der Lichtwelle, wenn ein Viertel ans Netz geht
-vec3 hazeCol(vec3 w){ float low=exp(-max(0.,w.y+${-GY}.)*.021); vec3 a=mix(vec3(.013,.012,.058),vec3(.040,.030,.118),low); a+=vec3(.17,.012,.125)*low*low*exp(-pow((w.z+18.)/70.,2.))+vec3(.0,.075,.095)*low*exp(-pow((w.z-62.)/38.,2.))+vec3(.11,.040,.016)*low*exp(-pow((w.z-120.)/45.,2.)); return a*(1.+uFog*.45)+vec3(.16,.17,.34)*uFlash*(.35+.65*low); }
+uniform float uT,uFog,uFlash,uRain,uClear,uW; uniform vec3 uWc,uHz,uHh; uniform float uHk,uLit; // uHz, uHh: Tageszeit oben und am Horizont, uHk: Grunddunst, uLit: beleuchtete Zimmer. uW: Radius der Lichtwelle, wenn ein Viertel ans Netz geht
+vec3 hazeCol(vec3 w){ float low=exp(-max(0.,w.y+${-GY}.)*.021); vec3 a=mix(vec3(.013,.012,.058),vec3(.040,.030,.118),low); a+=vec3(.17,.012,.125)*low*low*exp(-pow((w.z+18.)/70.,2.))+vec3(.0,.075,.095)*low*exp(-pow((w.z-62.)/38.,2.))+vec3(.11,.040,.016)*low*exp(-pow((w.z-120.)/45.,2.)); a=a*uHk+uHz+uHh*low; return a*(1.+uFog*.45)+vec3(.16,.17,.34)*uFlash*(.35+.65*low); }
 vec3 haze(vec3 c,vec3 w){ float d=distance(w.xz,cameraPosition.xz),low=exp(-max(0.,w.y+${-GY}.)*.03),f=1.-exp(-pow(d*.0064*(1.+uFog*1.5),1.55-uFog*.35)); vec3 o=mix(c,hazeCol(w),clamp(f*(.60+.55*low),0.,.96)); return o+uWc*exp(-pow((d-uW)/(5.+uW*.12),2.))*(.05+.9*dot(o,vec3(.4,.4,.3))); }`;
 // Kanal: gespiegelte Kopien der Stadt unter der Wasserlinie, vom Wellengang verzerrt
 const RIPPLE = `vec2 ripple(vec3 w){ vec3 r=w-cameraPosition; vec2 h=cameraPosition.xz+r.xz*((${WY.toFixed(1)}-cameraPosition.y)/min(-.01,r.y)); return vec2(vn(h*vec2(1.6,.5)+vec2(uT*.7,uT*.2))-.5,vn(h*vec2(2.7,.8)-vec2(uT*.9,0.))-.5); }`;
@@ -35,13 +35,13 @@ void main(){
   vec2 rp=ripple(vW); p+=rp*vec2(3.2,5.); dim=.42+rp.y*.5;
 #endif
   vec3 glow=mix(vec3(1.,.10,.45),vec3(.05,.75,1.),vS.w), c=vec3(.0075,.011,.021)*(.7+.6*h1(floor(p*vec2(.35,.09))+s));
-  c+=glow*.16*exp(-vL.y*.075)+glow*.010;
+  c+=glow*.16*exp(-vL.y*.075)+glow*.010+(uHz*1.6+uHh*max(0.,-vN.x)*.9)*(.5+.5*h1(floor(p*vec2(.35,.09))+s));
   if(abs(vN.y)<.5){
     vec2 cell=vec2(.95+fract(s*7.3)*1.1,st>2.5&&st<3.5?3.2:1.9+fract(s*3.1)*.6),q=p/cell,id=floor(q),f=fract(q),fw=fwidth(p/cell);
     float det=1.-smoothstep(.3,1.05,max(fw.x,fw.y)), row=step(.87,h1(vec2(id.y,s*91.))), blk=h1(floor(id/vec2(5.,4.))+s*13.), ra=vS.z*(.15+1.5*blk*blk)+row*.45, r=h1(id+s*57.);
     vec2 m=smoothstep(vec2(.1,.16)-fw,vec2(.1,.16)+fw,f)*(1.-smoothstep(vec2(.9,.84)-fw,vec2(.9,.84)+fw,f));
     if(st>2.5&&st<3.5) m.x=1.;
-    float win=m.x*m.y, k=h1(id*1.7+s*31.), b=.10+1.7*pow(h1(id+s*9.),4.);
+    ra*=uLit; float win=m.x*m.y, k=h1(id*1.7+s*31.), b=.10+1.7*pow(h1(id+s*9.),4.);
     float mull=1.-.55*smoothstep(.07,.03,abs(f.x-.5)); // Fensterkreuz und Deckenlicht im Zimmer
     vec3 w=pal(mix(k,fract(s*3.7),.45))*b*(.45+.9*f.y)*mull, lit=w*step(r,ra)+vec3(.006,.012,.026)*(1.+f.y);
     c+=mix(vec3(.42,.56,.80)*ra*.15,lit*win,det);
@@ -90,10 +90,11 @@ void main(){ vec2 p=vW.xz; vec2 g=vec2(24.,21.),q=p/g,id=floor(q),f=abs(fract(q)
   gl_FragColor=vec4(haze(c,vW),1.); }`;
 const WATER_F = `varying vec3 vW; ${HAZE}
 void main(){ vec2 p=vW.xz; float a=vn(p*vec2(1.3,.42)+vec2(uT*.6,uT*.2)),b=vn(p*vec2(3.3,1.1)-vec2(uT*.8,uT*.1)),r=a*.65+b*.35; vec3 c=vec3(.004,.010,.024)+vec3(.05,.13,.26)*pow(r,5.)*2.2+vec3(.4,.08,.3)*pow(r,9.)*3.; gl_FragColor=vec4(haze(c,vW),.42+.2*a); }`;
-const SKY_F = `varying vec3 vD; ${HAZE}
+const SKY_F = `varying vec3 vD; uniform vec4 uSun; uniform vec3 uSunC; ${HAZE}
 void main(){ vec3 d=normalize(vD); float y=max(0.,d.y); vec2 p=d.xz/(y+.16); float n=0.,a=.55; vec2 q=p*1.1+vec2(uT*.006,uT*.012); for(int i=0;i<4;i++){ n+=a*vn(q); q=q*2.13+3.7; a*=.5; }
-  vec3 w=vec3(d.x,${GY}.+y*230.,d.z*300.+${ZC.toFixed(1)}),c=mix(hazeCol(w),vec3(.010,.008,.046),smoothstep(0.,.62,y)); float cl=smoothstep(.42,.95,n);
-  c=mix(c,vec3(.040,.026,.085)+vec3(.13,.018,.095)*exp(-y*3.5),cl*.75*(1.-.7*uClear)*smoothstep(.02,.2,y)); c+=vec3(.42,.44,.85)*uFlash*(.25+cl);
+  vec3 w=vec3(d.x,${GY}.+y*230.,d.z*300.+${ZC.toFixed(1)}),c=mix(hazeCol(w),vec3(.010,.008,.046)+uHz,smoothstep(0.,.62,y)); float cl=smoothstep(.42,.95,n);
+  c=mix(c,vec3(.040,.026,.085)+uHz*1.2+uHh*(.25+.9*exp(-y*4.))+vec3(.13,.018,.095)*exp(-y*3.5),cl*.75*(1.-.7*uClear)*smoothstep(.02,.2,y)); c+=vec3(.42,.44,.85)*uFlash*(.25+cl);
+  if(uSun.w>0.){ float q=max(0.,dot(d,uSun.xyz)); c+=uSunC*(pow(q,5.)*.10+pow(q,60.)*.30+smoothstep(.9975,.9985,q)*2.4*smoothstep(-.02,.03,d.y))*uSun.w*(1.-cl*.7); }
   if(uClear>.01){ vec2 g=vec2(atan(d.z,-d.x),d.y)*90.,i=floor(g); float k=h1(i); vec2 o=fract(g)-.5-(vec2(h1(i+3.),h1(i+9.))-.5)*.6; c+=mix(vec3(.6,.75,1.),vec3(1.,.8,.9),h1(i+5.))*step(.86,k)*smoothstep(.16,.02,length(o))*(.5+.5*sin(uT*(1.+k*3.)+k*50.))*uClear*smoothstep(.12,.5,y)*(1.-cl);
     float m=distance(d,normalize(vec3(-.80,.40,-.17))); c+=(vec3(1.,.86,.92)*smoothstep(.075,.071,m)*(.55+.45*vn(d.zy*34.))*1.3+vec3(.20,.07,.22)*exp(-m*7.))*uClear; }
   gl_FragColor=vec4(c,1.); }`;
@@ -155,16 +156,21 @@ export function palm(x, y, z, h, s = 1) {
 }
 
 const WETTER = { regen: { regen: 1, wind: .35, nebel: .08, klar: 0, dauer: 210 }, gewitter: { regen: 1.5, wind: 1, nebel: .3, klar: 0, blitz: 1, dauer: 110 }, nieseln: { regen: .45, wind: .2, nebel: .2, klar: 0, dauer: 80 }, nebel: { regen: .12, wind: .12, nebel: 1, klar: 0, dauer: 150 }, klar: { regen: 0, wind: .22, nebel: -.2, klar: 1, dauer: 170 } };
+const Z3 = [0, 0, 0], DAY = { // Zuschlag auf Himmel oben und unten, Anteil heller Zimmer, Dunst, Nebel
+  nacht: { hz: [0, 0, 0], hh: [0, 0, 0], lit: 1, hk: 1, fog: 0, sun: 0 }, tief: { hz: [-.002, -.002, .004], hh: [0, 0, .012], lit: .42, hk: .82, fog: 0, sun: 0 },
+  morgen: { hz: [.018, .024, .058], hh: [.085, .075, .13], lit: .62, hk: 1.35, fog: .32, sun: 0 }, abend: { hz: [.034, .010, .046], hh: [.26, .085, .085], lit: 1.12, hk: 1.05, fog: 0, sun: 1 },
+};
 export class City {
   constructor() {
-    this.g = new THREE.Group(); this.u = { uT: { value: 0 }, uA: { value: atlas() }, uFlash: { value: 0 }, uFog: { value: 0 }, uRain: { value: 1 }, uClear: { value: 0 }, uW: { value: -99 }, uWc: { value: new THREE.Vector3() }, uC: { value: null } }; seed = 7; this.boxes = []; this.cyls = []; this.scr = []; this.add = []; this.ring = []; this.holo = []; this.blink = [];
-    this.layout(); this.build();
+    this.g = new THREE.Group(); this.u = { uT: { value: 0 }, uA: { value: atlas() }, uFlash: { value: 0 }, uFog: { value: 0 }, uRain: { value: 1 }, uClear: { value: 0 }, uW: { value: -99 }, uWc: { value: new THREE.Vector3() }, uC: { value: null }, uPl: { value: new THREE.Matrix4() }, uPli: { value: new THREE.Matrix4() }, uCut: { value: new THREE.Vector3() }, uHz: { value: new THREE.Vector3() }, uHh: { value: new THREE.Vector3() }, uHk: { value: 1 }, uLit: { value: 1 }, uSun: { value: new THREE.Vector4(-1, .1, 0, 0) }, uSunC: { value: new THREE.Vector3(1, .5, .3) } }; seed = 7; this.boxes = []; this.cyls = []; this.scr = []; this.add = []; this.ring = []; this.holo = []; this.blink = [];
+    this.layout(); this.umland(); this.build();
   }
   sm(v, f, o = {}) { return new THREE.ShaderMaterial({ uniforms: this.u, vertexShader: v, fragmentShader: f, ...o }); }
   // Fassadenkörper: Mitte x/z, Unterkante, Maße; Art 0 Fenster, 1 Lichtstreifen, 2 Neonkanten, 3 Fensterbänder
   bld(x, z, y, w, h, d, o = {}) { (o.cyl ? this.cyls : this.boxes).push([x, y + h / 2, z, w, h, d, o.s ?? R(), o.st ?? 0, o.lit ?? rr(.12, .42), o.hue ?? R()]); }
   panel(x, y, z, w, h, r, k = 1.5, mode = 1, add = false) { (add ? this.add : this.scr).push([x, y, z, w, h, r, R(), mode, k]); }
   tower(x, z, w, d, h, near) {
+    if (x < -130 && x > -215 && Math.abs(z + 8) < 34) h = Math.min(h, 62); // freie Sicht aus dem Hotel in der Brücke
     const o = { s: R(), st: pick([0, 0, 0, 1, 2, 3]), lit: rr(.1, .45), hue: R() }, k = R(), F = (yb, ww, hh, dx) => { // Werbung an der Fensterseite
       if (R() > (near ? .72 : .3)) return; const n = R(); if (n < .55) { const sw = Math.min(ww * .8, hh * .42) * rr(.75, 1); this.panel(x + dx + .5, yb + hh * rr(.5, .72), z + rr(-.1, .1) * ww, sw, sw * 2, PR(pick([0, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14])), rr(1.1, 1.9), n < .4 ? 1 : 2); } else if (n < .85) { const sw = ww * .86; this.panel(x + dx + .5, yb + hh * rr(.55, .85), z, sw, sw / 2, LR(pick(LAND)), rr(1.1, 1.8), 0); } else this.panel(x + dx + .5, yb + hh * .5, z + ww * .3, ww * .14, hh * .8, PR(12), 1.5, 2); };
     if (k < .24) { this.bld(x, z, GY, d, h, w, o); F(GY, w, h, d / 2); this.bld(x, z, GY, d + 4, rr(7, 12), w + 3, { ...o, st: 3, lit: .6 }); this.bld(x, z, GY + h, d * .6, 4, w * .6, { ...o, lit: .1 }); }
@@ -204,6 +210,8 @@ export class City {
     for (let z = -130; z < 150; z += rr(11, 16)) { if (z > -37 && z < 49) continue; const h = rr(4, 11); this.bld(-rr(9, 15), z, GY, rr(9, 12), h, rr(9, 12), { lit: .45 }); if (R() < .6) this.panel(-3.4, GY + h * .8, z, 6, 3, LR(pick(NEON)), 1.2, 4, true); }
     for (let i = 0; i < 26; i++) { const z = rr(-120, 140); this.panel(-rr(80.6, 81.6), GY + rr(3, 9), z, rr(5, 9), rr(2.6, 4.2), LR(pick(NEON)), rr(1.3, 1.9), 4, true); } for (const [x, y, z, n] of [[-109, 26, 104, 11], [-88, 8, -88, 15]]) { this.bld(x - 8, z, GY, 15, y + 42, 17, { lit: .16, st: 0 }); this.panel(x, y, z, 9, 4.5, LR(n), 1.7, 4, true); }
   }
+  // Viertel hinter und neben dem eigenen Haus: vom ersten Fenster aus unsichtbar, von den anderen Orten aus der Horizont
+  umland() { const s0 = seed; for (let i = 0; i < 230; i++) { const a = R(), z = rr(-330, 330), x = a < .3 ? rr(-34, 36) : rr(44, 330); if (a < .3 && Math.abs(z) < 150) { i--; continue; } const h = rr(16, 48) + 60 * Math.exp(-(((x - 120) / 70) ** 2) - (((z + 60) / 90) ** 2)) * R(); this.tower(x, z, rr(13, 20), rr(12, 18), h, false); } seed = s0; }
   inst(geo, mat, list, mats, at) { const m = new THREE.InstancedMesh(geo.clone(), mat, list.length), o = new THREE.Object3D(); list.forEach((q, i) => { o.position.set(0, 0, 0); o.rotation.set(0, 0, 0); o.scale.set(1, 1, 1); mats(o, q); o.updateMatrix(); m.setMatrixAt(i, o.matrix); }); for (const k in at) { const a = list.map(at[k]); m.geometry.setAttribute(k, new THREE.InstancedBufferAttribute(new Float32Array(a.flat()), a[0].length)); } m.frustumCulled = false; this.g.add(m); return m; }
   mir(m, mat) { const q = new THREE.InstancedMesh(m.geometry, mat, m.count); q.instanceMatrix = m.instanceMatrix; q.frustumCulled = false; this.g.add(q); (this.water ||= []).push(q); }
   build() {
@@ -211,14 +219,14 @@ export class City {
     const put = (o, q) => { o.position.set(q[0], q[1], q[2]); o.scale.set(q[3], q[4], q[5]); }, aS = { aS: q => q.slice(6, 10) }; this.mir(this.inst(box, FV({}, {}), this.boxes, put, aS), FV(MIR, {})); this.mir(this.inst(cyl, FV({}, { CYL: 1 }), this.cyls, put, aS), FV(MIR, { CYL: 1 }));
     const flat = (o, q) => { o.position.set(q[0], q[1], q[2]); o.rotation.y = Math.PI / 2; o.scale.set(q[3], q[4], 1); }, sa = { aR: q => q[5], aP: q => [q[6], q[7], q[8], 1] }, ra = { aR: q => q[6], aP: q => q.slice(7, 11) };
     this.mir(this.inst(pl, SV({}, {}), this.scr, flat, sa), SV(MIR, {})); this.inst(tube, SV({}, {}), this.ring, put, ra); const sg = this.inst(pl, SV(ADD, { ADD: 1 }), this.add, flat, sa); this.mir(sg, SV({ ...ADD, side: THREE.BackSide }, { ADD: 1, MIR: 1 })); this.inst(tube, SV({ ...ADD, side: THREE.DoubleSide }, { ADD: 1 }), this.holo, put, ra);
-    const PM = this.sm(PROP_V, PROP_F, { side: THREE.DoubleSide }), mesh = (g, m, o = 0) => { const q = new THREE.Mesh(g, m); q.frustumCulled = false; q.renderOrder = o; this.g.add(q); return q; }; mesh(mergeGeometries(this.props), PM); this.wh = mesh(mergeGeometries(this.wheel), PM); this.wh.position.set(-86, -3.5, -42); this.wh.rotation.y = Math.PI / 2; this.props = this.wheel = null;
+    const PM = this.sm(PROP_V, PROP_F, { side: THREE.DoubleSide }), CM = this.sm(CAR_V, CAR_F, { side: THREE.DoubleSide }); PM.userData.cut = CM.userData.cut = 1; const mesh = (g, m, o = 0) => { const q = new THREE.Mesh(g, m); q.frustumCulled = false; q.renderOrder = o; this.g.add(q); return q; }; mesh(mergeGeometries(this.props), PM); this.wh = mesh(mergeGeometries(this.wheel), PM); this.wh.position.set(-86, -3.5, -42); this.wh.rotation.y = Math.PI / 2; this.props = this.wheel = null;
     const WV = 'varying vec3 vW; void main(){ vec4 w=modelMatrix*vec4(position,1.); vW=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }', gr = (x0, x1, y, m, o) => mesh(new THREE.PlaneGeometry(x1 - x0, 900).rotateX(-Math.PI / 2).translate((x0 + x1) / 2, y, ZC), m, o), GM = this.sm(WV, GROUND_F); gr(-38, 0, GY, GM); gr(-520, -79, GY, GM); gr(-80, -37, WY, this.sm(WV, WATER_F, { transparent: true, depthWrite: false }), 1);
     this.sky = mesh(new THREE.SphereGeometry(540, 32, 20), this.sm('varying vec3 vD; void main(){ vD=position; gl_Position=projectionMatrix*viewMatrix*vec4(position+cameraPosition,1.); }', SKY_F, { side: THREE.BackSide, depthWrite: false }), 0); this.sky.renderOrder = -5;
     // Autos: dunkler Rumpf, Scheinwerfer, Rücklichter, Lichtspur auf nassem Asphalt
     const car = mergeGeometries([bx(1.7, .5, 4, 0, .45, 0, '#8a9ac8'), bx(1.45, .45, 2, 0, .9, -.2, '#3a4a78'), ...[-.6, .6].flatMap(x => [bx(.42, .14, .1, x, .5, 2.03, '#e8f4ff', 5), bx(.46, .12, .1, x, .55, -2.03, '#ff1a2e', 4)]), bx(1.2, .02, 5, 0, .02, 4.6, '#7a9ad0', .4), bx(1.2, .02, 3.4, 0, .02, -3.9, '#8a0a1c', .4)]), cars = [];
     for (let i = 0; i < 120; i++) { const l = i % 4; cars.push([[-3.9, -1.7, 1.7, 3.9][l], -9.95, (l < 2 ? 1 : -1) * (11 + l % 2 * 5 + rr(0, 1.5)), rr(0, 340), 1, 1]); }
     for (let i = 0; i < 160; i++) { const l = i % 11; cars.push([-[46, 52, 60, 68, 76, 100, 104, 107, 128, 132, 156][l] + rr(-1, 1), [5, -3, 12, 20, -6, 16, 30, 6, 42, 24, 56][l] + rr(-1, 1), (l % 2 ? 1 : -1) * (7 + l * 1.2), rr(0, 340), l > 5 ? 1.5 : 1, 0]); }
-    const cm = this.inst(car, this.sm(CAR_V, CAR_F, { side: THREE.DoubleSide }), cars, () => {}, { aL: q => q.slice(0, 4), aK: q => q.slice(4) }); cm.renderOrder = 0;
+    const cm = this.inst(car, CM, cars, () => {}, { aL: q => q.slice(0, 4), aK: q => q.slice(4) }); cm.renderOrder = 0;
     // Luftschiff mit Bildwand
     const A = this.ship = new THREE.Group(); this.g.add(A); const hull = mergeGeometries([paint(new THREE.SphereGeometry(1, 28, 16).scale(4, 4.2, 15), '#6a74a0'), bx(1.8, 1.5, 6, 0, -4.4, 1, '#4a5478'), bx(1.84, .3, 5, 0, -4.3, 1, '#ffd9a0', 2), bx(.3, 5, 4, 0, 1.5, -14, '#ff2f6d', .5), bx(6, .3, 4, 0, 0, -14, '#6a74a0'), ...[-1, 1].map(s => bx(.12, .12, 22, s * 3.6, -2, 0, '#12dfff', 2.4))]); A.add(new THREE.Mesh(hull, PM)); const sc = new THREE.InstancedMesh(pl.clone(), SV({}, {}), 1), o = new THREE.Object3D(); o.position.set(4.3, .4, 0); o.rotation.y = Math.PI / 2; o.scale.set(13, 5, 1); o.updateMatrix(); sc.setMatrixAt(0, o.matrix); sc.geometry.setAttribute('aR', new THREE.InstancedBufferAttribute(new Float32Array(LR(12)), 4)); sc.geometry.setAttribute('aP', new THREE.InstancedBufferAttribute(new Float32Array([.4, 0, 1.6, 1]), 4)); A.add(sc); A.traverse(q => { q.frustumCulled = false; });
     // Blinklichter, Suchscheinwerfer, Dunst, Regen
@@ -229,7 +237,11 @@ export class City {
     const rp = [], re = []; for (let i = 0; i < 3200; i++) { const x = -.35 - (i / 3200) ** 1.6 * 22, y = Math.random() * 16, z = -12 + Math.random() * 36; rp.push(x, y, z, x, y, z); re.push(0, 1); } const rg = new THREE.BufferGeometry(); rg.setAttribute('position', new THREE.Float32BufferAttribute(rp, 3)); rg.setAttribute('aE', new THREE.Float32BufferAttribute(re, 1)); this.rain = new THREE.LineSegments(rg, this.sm(RAIN_V, RAIN_F, ADD)); this.rain.frustumCulled = false; this.rain.renderOrder = 3; this.g.add(this.rain);
     this.glassM = this.sm(WV, GLASS_F, { transparent: true, depthWrite: false, side: THREE.DoubleSide });
   }
-  low(on) { this.slim = on; for (const m of [...this.water, this.mist, ...this.beams]) m.visible = !on; } // sparsame Grafik
+  low(on) { this.slim = on; for (const m of [...this.water, this.mist, ...this.beams]) m.visible = !on && !this.space; } // sparsame Grafik
+  // Tageszeit legt sich über den Himmel des Ortes, langsam genug, dass man es erst merkt, wenn es schon da ist
+  day(k, quick) { this.dayK = k; this.dayS = quick ? .6 : 16; } // Sekunden bis zum Wechsel
+  dayStep(dt) { const b = this.base, D = DAY[this.dayK] || DAY.nacht, c = this.dayC ||= structuredClone(DAY.nacht), k = 1 - Math.exp(-dt * 3 / (this.dayS || 16)); if (!b || this.space) return; for (const q of ['hz', 'hh']) for (let i = 0; i < 3; i++) c[q][i] += (D[q][i] - c[q][i]) * k; for (const q of ['lit', 'hk', 'fog', 'sun']) c[q] += (D[q] - c[q]) * k; const u = this.u, z = b.hz || Z3, h = b.hh || Z3; u.uHz.value.set(z[0] + c.hz[0], z[1] + c.hz[1], z[2] + c.hz[2]); u.uHh.value.set(h[0] + c.hh[0], h[1] + c.hh[1], h[2] + c.hh[2]); u.uHk.value = (b.hk ?? 1) * c.hk; u.uLit.value = (b.lit ?? 1) * c.lit; }
+  setSky(s) { const u = this.u, v = (q, a) => q.value.set(...(a || [0, 0, 0])); v(u.uHz, s.hz); v(u.uHh, s.hh); u.uHk.value = s.hk ?? 1; u.uSun.value.set(...(s.sun || [-1, .1, 0]), s.sunK || 0); u.uSun.value.w = s.sunK || 0; const l = Math.hypot(...(s.sun || [-1, .1, 0])); u.uSun.value.x /= l; u.uSun.value.y /= l; u.uSun.value.z /= l; v(u.uSunC, s.sunC || [1, .5, .3]); this.base = s; }
   // Wetter: zieht von selbst weiter. k = Name aus WETTER, quick beim Auslösen von Hand
   weather(k, quick) { this.wx = k; this.wxT = WETTER[k].dauer; this.wxS = quick ? 1.1 : 9; this.nextFlash = quick ? 1.5 : 6; }
   strike() { this.fl = 0; this.fk = rr(.6, 1); this.bolt?.(); this.onStrike?.(); this.boom = [rr(.3, .8) + (1 - this.fk) * 8, this.fk]; /* fern: später und dumpfer */ }
@@ -238,10 +250,10 @@ export class City {
   update(t) {
     const dt = Math.max(0, Math.min(.1, t - (this.lt ?? t))), u = this.u, w = WETTER[this.wx ||= 'regen'], k = 1 - Math.exp(-dt / (this.wxS || 9)); this.lt = t; u.uT.value = t; if (this.wv != null) { this.wv += dt; const a = Math.max(0, 1 - this.wv / 4.5), q = Math.min(1, this.wv * 3) * a * Math.max(.35, this.flashK ?? 1) * 1.6; u.uW.value = this.wv * 62; u.uWc.value.set(this.wc.r * q, this.wc.g * q, this.wc.b * q); if (!a) { this.wv = null; u.uW.value = -99; } }
     if (!this.fest && (this.wxT = (this.wxT ?? w.dauer) - dt) <= 0) { const L = Object.keys(WETTER); this.weather(L[(L.indexOf(this.wx) + 1) % L.length]); }
-    u.uRain.value += (w.regen * (this.kRain ?? 1) - u.uRain.value) * k; u.uFog.value += ((w.nebel < 0 ? w.nebel : w.nebel * (this.kFog ?? 1) + Math.max(0, (this.kFog ?? 1) - 1) * .35) - u.uFog.value) * k; u.uClear.value += (w.klar - u.uClear.value) * k; this.rain.visible = u.uRain.value > .03; if ((this.sT = (this.sT || 0) - dt) <= 0) { this.sT = 1; this.sound?.('rain', u.uRain.value, w.wind); }
-    if (w.blitz && (this.nextFlash -= dt) <= 0) { this.nextFlash = rr(6, 14); this.strike(); } if (this.boom && (this.boom[0] -= dt) <= 0) { this.sound?.('thunder', this.boom[1]); this.boom = null; }
+    u.uRain.value += ((this.dry ? 0 : w.regen * (this.kRain ?? 1)) - u.uRain.value) * k; if (this.dry) u.uRain.value = 0; u.uFog.value += ((w.nebel < 0 ? w.nebel : w.nebel * (this.kFog ?? 1) + Math.max(0, (this.kFog ?? 1) - 1) * .35) - u.uFog.value) * k; u.uClear.value += (Math.max(w.klar, this.base?.clear || 0) - u.uClear.value) * k; if (this.base?.fog) u.uFog.value = Math.max(u.uFog.value, this.base.fog); this.dayStep(dt); if (this.dayC && !this.space && this.dayC.fog > .01) u.uFog.value = Math.max(u.uFog.value, this.dayC.fog); this.rain.visible = u.uRain.value > .03; if ((this.sT = (this.sT || 0) - dt) <= 0) { this.sT = 1; this.sound?.('rain', this.space ? -1 : u.uRain.value, w.wind); }
+    if (w.blitz && !this.space && (this.nextFlash -= dt) <= 0) { this.nextFlash = rr(6, 14); this.strike(); } if (this.boom && (this.boom[0] -= dt) <= 0) { this.sound?.('thunder', this.boom[1]); this.boom = null; }
     // Blitz: ein weicher Doppelpuls, danach klingt er aus. Mit flashK = 0 bleibt es bei leisem Wetterleuchten.
     const a = this.fl = (this.fl ?? 9) + dt, f = Math.min(1, a / .06) * Math.exp(-a * 5) + (a > .32 ? Math.min(1, (a - .32) / .08) * Math.exp(-(a - .32) * 3.2) * .7 : 0); this.flash = f * (this.fk || 0) * (this.flashK ?? 1); u.uFlash.value = this.flash;
-    this.wh.rotation.z = t * .05; const z = ((t * 2.2 + 150) % 340) - 170; this.ship.position.set(-74 - Math.sin(z * .012) * 10, 27 + Math.sin(t * .2) * 1.2, z); this.beams.forEach((b, i) => { b.rotation.set(Math.sin(t * .11 + i * 2) * .5, 0, .1 + Math.sin(t * .07 + i) * .18); }); this.life?.update(t, dt);
+    this.wh.rotation.z = t * .05; const z = ((t * 2.2 + 150) % 340) - 170; this.ship.position.set(-74 - Math.sin(z * .012) * 10, 27 + Math.sin(t * .2) * 1.2, z); this.beams.forEach((b, i) => { b.rotation.set(Math.sin(t * .11 + i * 2) * .5, 0, .1 + Math.sin(t * .07 + i) * .18); }); if (!this.space) this.life?.update(t, dt); this.near2?.update(t, dt); this.giants?.update(t, dt); this.show2?.update(t, dt);
   }
 }
