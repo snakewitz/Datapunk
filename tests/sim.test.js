@@ -392,3 +392,9 @@ test('Klang der Orte: jeder Ort hat Bett und Geräusche, jedes lässt sich abspi
   for (const k of ['Gain', 'Delay', 'BiquadFilter', 'Oscillator', 'BufferSource']) c['create' + k] = node;
   assert.equal(SOUND.length, ROOMS.length); const A = new Ambience(c, node()), real = globalThis.setTimeout; globalThis.setTimeout = f => f(); try { for (let i = 0; i < SOUND.length; i++) { const n = on; A.set(i); A.set(i); assert.ok(SOUND[i].one.length > 1); for (const q of SOUND[i].one) for (let j = 0; j < 6; j++) { const m = on; A.play(q[0]); assert.equal(on, m, q[0]); } assert.equal(on, A.bed.S.length, 'alte Klänge laufen weiter bei ' + i); void n; } } finally { globalThis.setTimeout = real; } c.currentTime = 1e4; A.tick();
 });
+
+test('Sessel: Durchatmen bringt fünf Minuten lang 10 % mehr, danach braucht es eine Pause', () => {
+  const g = new Game(); g.update(0); const m = g.netMult; assert.equal(g.restUp(), true); assert.ok(Math.abs(g.netMult / m - 1.1) < 1e-9); assert.equal(g.restUp(), false); assert.equal(g.s.stats.rests, 2);
+  for (let i = 0; i < 301 * 4; i++) g.tick(.25); assert.equal(g.s.rest, 0); assert.ok(Math.abs(g.netMult / m - 1) < .02); g.s.stats.time += 500; assert.equal(g.restUp(), true);
+  const k = new Game(JSON.parse(JSON.stringify(g.s))); assert.equal(k.s.rest, 300);
+});

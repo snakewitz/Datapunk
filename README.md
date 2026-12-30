@@ -33,6 +33,7 @@ Dann `http://localhost:8080` öffnen.
 | `src/names.js` | Namen und Sprüche der Server beim Antippen |
 | `src/ambience.js` | Eigener Klang je Ort: Bett und einzelne Geräusche, live erzeugt |
 | `src/tour.js`, `css/tour.css` | Rundgang: Kamerafahrt durch alle elf Orte, der Spielstand bleibt unberührt |
+| `src/seat.js` | Lounge-Sessel: hinsetzen, aus dem Fenster schauen, Gedanken je Ort |
 | `src/moods.js` | Statusgesichter der Server: Laune je Zustand, Blick folgt dem Spieler |
 | `src/wallshow.js` | Große Live-Anzeige hoch an der Wand, je Ort eine eigene |
 | `src/headlines.js` | Schlagzeilen für das Laufband unter der Werbewand |

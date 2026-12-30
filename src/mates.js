@@ -17,7 +17,7 @@ export const MATES = [
 // Was es mit deiner Einrichtung anstellt: Wort, Satz, Laune, Dauer
 export const PLAY = {
   d_cat: ['MAUNZ!', 'Wir zwei sind jetzt eine Bande.', 'liebe', 6], d_vend: ['SCHNUPPER!', 'Eine Portion ohne Koriander, bitte.', 'wow', 5], d_lamp: ['AHHH!', 'Hier ist das beste Licht im Raum.', 'stolz', 6], d_radio: ['TANZ!', 'Lauter! Das ist mein Lied!', 'cool', 9], d_plant: ['HATSCHI!', 'Die ist ja echt!', 'wow', 5],
-  d_lava: ['OOOH!', 'Blubb. Blubb. Blubb.', 'liebe', 7], d_koi: ['PSST!', 'Nicht stören, sie schlafen im Schwimmen.', 'wow', 7], d_holo: ['WUSCH!', 'Meine Pfote geht einfach durch!', 'wow', 6], d_bot: ['KUMPEL!', 'Er sagt, er heiße auch 01101.', 'stolz', 6], d_game: ['HIGHSCORE!', 'Nur noch eine Runde.', 'eifrig', 9],
+  d_seat: ['HOPPLA!', 'Weich! Darf ich auch mal?', 'liebe', 7], d_lava: ['OOOH!', 'Blubb. Blubb. Blubb.', 'liebe', 7], d_koi: ['PSST!', 'Nicht stören, sie schlafen im Schwimmen.', 'wow', 7], d_holo: ['WUSCH!', 'Meine Pfote geht einfach durch!', 'wow', 6], d_bot: ['KUMPEL!', 'Er sagt, er heiße auch 01101.', 'stolz', 6], d_game: ['HIGHSCORE!', 'Nur noch eine Runde.', 'eifrig', 9],
 };
 const WALK = { bad: ['Da stimmt was nicht!', 'Schnell, komm!', 'Hier qualmt was!'], show: ['Schau mal raus!', 'Das musst du sehen!', 'Komm ans Fenster!'] };
 export const callOf = (k, rnd = Math.random) => WALK[k][Math.floor(rnd() * WALK[k].length)];

@@ -27,6 +27,8 @@ export const CITYLIFE = {
   },
   callShow(k) { if (!EVENTS[k] || this.showOn) return false; const s = this.s; this.showOn = k; this.showL = EVENTS[k][1] + 4; s.showWas = k; s.showT = 230 + this.rnd() * 190; s.stats.shows = (s.stats.shows || 0) + 1; if (k === 'dunkel') { this.outage = true; this.outHelp = 0; } this.emit('show', k); return true; },
   showEnd(k) { if (this.showOn !== k) return false; this.showOn = null; if (this.outage) { this.outage = false; this.emit('lights', {}); } return true; },
+  // Durchatmen im Sessel: fünf Minuten lang 10 % mehr Erlös
+  restUp() { const s = this.s; s.stats.rests = (s.stats.rests || 0) + 1; if (!this.ready('rest', 480)) return false; s.rest = 300; return true; },
   setDay(k) { if (!DAYS[k]) return false; this.s.day = k; this.s.dayT = DAYS[k][1] * 60; this.emit('day', k); return true; },
   get spare() { return Math.max(0, (this.wattCap || 0) - (this.watt || 0)); },
   helpOut() { // Reserve ins Stadtnetz einspeisen

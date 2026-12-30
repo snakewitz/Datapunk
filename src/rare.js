@@ -22,6 +22,16 @@ function make(key, add, mat) {
     const arm = add(kit('catarm', k => { k.add(rod(.036, .15, 0, .075, 0, 'y', 20), ...GOLD); k.add(sph(.046, 0, .165, .004, 1, .95, .9), ...GOLD); k.add(new THREE.TorusGeometry(.038, .009, 10, 26).rotateX(Math.PI / 2).translate(0, .115, 0), ...RED); for (const x of [-.02, 0, .02]) k.add(sph(.0085, x, .188, .036), ...PINK); k.add(sph(.014, 0, .16, .04), ...PINK); }), mat); arm.position.set(-.145, .5, .02); arm.rotation.z = .16;
     return t => { arm.rotation.x = .35 + Math.sin(t * 3.4) * .55; };
   }
+  if (key === 'd_seat') { // Schalensessel: dunkle Schale, dicke Polster, Leuchtkante, ein Becher auf der Lehne
+    add(kit('seat', k => {
+      const SHELL = ['#262238', { m: .35, r: .38 }], VEL = ['#8d2f7c', { m: 0, r: .82 }], VEL2 = ['#a8408f', { m: 0, r: .82 }]; k.add(turn([[0, 0], [.235, 0], [.24, .012], [.2, .034], [.06, .05], [.045, .07], [.04, .27], [0, .27]], 0, 0, 0, 40), ...DARK); k.add(new THREE.TorusGeometry(.212, .008, 8, 48).rotateX(Math.PI / 2).translate(0, .036, 0), ...HOT);
+      const s = new THREE.Shape(); s.moveTo(.27, .33); s.quadraticCurveTo(.3, .38, .26, .4); s.lineTo(-.1, .36); s.quadraticCurveTo(-.17, .37, -.19, .46); s.lineTo(-.262, 1.04); s.quadraticCurveTo(-.27, 1.09, -.31, 1.07); s.quadraticCurveTo(-.335, 1.05, -.33, 1.0); s.lineTo(-.27, .4); s.quadraticCurveTo(-.25, .27, -.14, .265); s.lineTo(.18, .285); s.closePath();
+      k.add(new THREE.ExtrudeGeometry(s, { depth: .5, bevelEnabled: true, bevelSize: .016, bevelThickness: .016, bevelSegments: 4, curveSegments: 14 }).translate(0, 0, -.25).rotateY(-Math.PI / 2), ...SHELL);
+      k.add(sph(.235, 0, .425, .07, 1, .3, .92), ...VEL2); k.add(sph(.225, 0, .405, .07, 1.03, .24, 1), ...VEL); for (let i = 0; i < 4; i++) k.add(new THREE.CapsuleGeometry(.068, .29, 8, 22).rotateZ(Math.PI / 2).scale(1, 1, .74).translate(0, .535 + i * .128, -.146 - i * .0165), ...(i % 2 ? VEL2 : VEL)); k.add(new THREE.CapsuleGeometry(.052, .17, 8, 20).rotateZ(Math.PI / 2).scale(1, 1.05, .8).translate(0, 1.03, -.17), ...['#ffd92e', { m: 0, r: .7 }]);
+      for (const x of [-1, 1]) { k.add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([V(x * .272, .35, .2), V(x * .3, .5, .23), V(x * .302, .605, .15), V(x * .302, .625, -.06), V(x * .285, .6, -.2)]), 32, .017, 12), ...STEEL); k.add(bev(.072, .035, .29, x * .3, .632, .02, .016), ...INKB); k.add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([V(x * .262, .4, .27), V(x * .262, .345, -.1), V(x * .262, .39, -.2), V(x * .262, .6, -.246), V(x * .262, 1.0, -.296), V(x * .262, 1.08, -.3)]), 48, .006, 8), ...CY); }
+      k.add(rod(.03, .07, .3, .686, .06, 'y', 24), ...['#fff3e0', { m: 0, r: .4 }]); k.add(rod(.025, .004, .3, .72, .06, 'y', 24), ...['#3b1d12', { m: 0, r: .25 }]); k.add(new THREE.TorusGeometry(.019, .005, 8, 20).translate(.337, .686, .06), ...['#fff3e0', { m: 0, r: .4 }]);
+    }), mat); return () => {};
+  }
   if (key === 'd_radio') {
     add(kit('radio', k => {
       k.add(bev(.5, .3, .42, 0, .16, 0, .016), ...['#3a2a22', { m: .1, r: .75 }]); for (const y of [.06, .16, .26]) k.box(.504, .012, .424, 0, y, 0, INKB); for (const x of [-.2, .2]) k.box(.04, .3, .428, x, .16, 0, ['#5a4030', { m: .1, r: .7 }]);

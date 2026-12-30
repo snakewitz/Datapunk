@@ -91,7 +91,7 @@ export const GROW = {
   // Datensturm: Ein Viertel wird überrannt, braucht eine Weile doppelt so viel und zahlt dreifach
   stormTick(dt) {
     this.bossTick(); this.chatTick();
-    const s = this.s; if (s.food > 0) s.food = Math.max(0, s.food - dt); if (this.storm > 0) { if ((this.storm -= dt) <= 0) { this.storm = 0; this.emit('stormend', { v: this.stormV }); } return; }
+    const s = this.s; if (s.food > 0) s.food = Math.max(0, s.food - dt); if (s.rest > 0) s.rest = Math.max(0, s.rest - dt); if (this.storm > 0) { if ((this.storm -= dt) <= 0) { this.storm = 0; this.emit('stormend', { v: this.stormV }); } return; }
     if (this.busy || this.ghostOn || this.courierOn || this.deeds < 40 || !(this.rate > 0) || !Object.keys(s.net.d).length) return; s.stormT = (s.stormT ?? 300) - dt * this.mod('luck'); if (s.stormT <= 0) this.startStorm();
   },
   startStorm(t = 45) { const L = Object.keys(this.s.net.d); if (!L.length) return false; this.wave = L[Math.floor(this.rnd() * L.length)]; this.storm = this.stormL = t; this.stormV = 0; this.s.stormT = 460 + this.rnd() * 320; this.s.stats.storms = (this.s.stats.storms || 0) + 1; this.update(0); this.emit('storm', { k: this.wave }); return true; },

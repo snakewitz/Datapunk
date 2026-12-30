@@ -60,7 +60,7 @@ export const NETWORK = { // Methoden für die Simulation. s.net = { d: { Viertel
     const N = this.s.net; let v = 0; const L = Object.keys(N.d).map(k => [k, this.distPrice(k, calm)]).sort((a, b) => (b[0] === N.first) - (a[0] === N.first) || b[1] - a[1]);
     for (const [k, p] of L) { const n = this.distNeed(k, calm), q = Math.min(R, n); v += q * p; R -= q; if (out) out[k] = { q, n, v: q * p }; } if (out) out.rest = R; return v * (1 + this.card('all')) + R * SPOT * (1 + this.card('rest'));
   },
-  get netMult() { return this.mult * this.bonus('data') * (this.s.food > 0 ? 1.25 : 1); },
+  get netMult() { return this.mult * this.bonus('data') * (this.s.food > 0 ? 1.25 : 1) * (this.s.rest > 0 ? 1.1 : 1); },
   netPay() { const m = this.netMult; this.flow = {}; this.income = this.deal(this.rate * this.free, this.flow) * m; this.gross = this.free === 1 ? this.income : this.deal(this.rate) * m; if (this.storm > 0) this.extra = this.income - this.deal(this.rate * this.free, null, true) * m; },
   netTick(dt) {
     if (!(this.rate > 0)) return; if (this.income > 0) this.earn(this.income * dt); if (this.storm > 0) this.stormV += Math.max(0, this.extra || 0) * dt;

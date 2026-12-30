@@ -3,7 +3,7 @@ import { ROOMS } from './data.js';
 import { viewPic } from './placemap.js';
 const KEY = 'datapunk.news', NOW = '5';
 const LINES = [
-  ['Schau öfter aus dem Fenster', 'Am Fensterbrett liegt ein Fernglas. Draußen gibt es Feuerwerk, Paraden, eine Nudeldrohne und einen sehr großen Gast.'],
+  ['Setz dich ans Fenster', 'Ein Sessel liegt schon in deinem Gepäck. Draußen warten Feuerwerk, Paraden und ein sehr großer Gast.'],
   ['Überall wohnt schon jemand', 'An jedem Ort lebt ein kleiner Robotergeselle. Sag hallo, dann zeigt er dir sein Herz.'],
   ['Es geht weiter bis Level 30', 'Neue Racks, Chips und Generatoren, legendäre Einzelstücke und Megaprojekte, die am Himmel wachsen.'],
 ];
