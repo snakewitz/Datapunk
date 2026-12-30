@@ -12,5 +12,7 @@ const { chromium } = require('playwright'), assert = require('assert'), S = proc
   // Esc steht auf, ein Tablet mitten im Sitzen räumt sauber auf
   await st(() => { datapunk.seat.open(datapunk.game.s.ents.find(e => e.item === 'd_seat')); }); await wait(() => datapunk.seat.k === 1); await p.keyboard.press('Escape'); await wait(() => !datapunk.seat.on && document.getElementById('title').hidden);
   await st(() => { datapunk.seat.open(datapunk.game.s.ents.find(e => e.item === 'd_seat')); }); await wait(() => datapunk.seat.k === 1); await p.keyboard.press('t'); await wait(() => !document.getElementById('term').hidden && !datapunk.seat.on && !document.body.classList.contains('sit'));
+  // Einzelstück anschauen: der besondere Vorteil steht dabei
+  await p.keyboard.press('t'); await wait(() => document.getElementById('term').hidden); await st(() => { const g = datapunk.game, P = datapunk.pl; g.give('l_star'); let e; for (let x = 7; x < 11 && !e; x++) for (let z = 7; z < 9 && !e; z++) if (g.canPlace('l_star', x, z, 0)) e = g.place('l_star', x, z, 0); P.p.set((e.cx + .5) * .6 - .1, 1.66, (e.cz + .5) * .6 + 1.2); P.yaw = 0; P.pitch = -.62; }); await wait(() => datapunk.aim.e?.item === 'l_star' && /20 % mehr Erlös/.test(document.getElementById('tip').textContent));
   assert.deepEqual(errs, []); console.log('Sessel ok'); await b.close();
 })().catch(e => { console.error(e); process.exit(1); });
