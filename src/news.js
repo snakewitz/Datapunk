@@ -3,8 +3,8 @@ import { ROOMS } from './data.js';
 import { viewPic } from './placemap.js';
 const KEY = 'datapunk.news', NOW = '5';
 const LINES = [
-  ['Setz dich ans Fenster', 'Ein Sessel liegt schon in deinem Gepäck. Draußen warten Feuerwerk, Paraden und ein sehr großer Gast.'],
-  ['Überall wohnt schon jemand', 'An jedem Ort lebt ein kleiner Robotergeselle. Sag hallo, dann zeigt er dir sein Herz.'],
+  ['Setz dich ans Fenster', 'Ein Sessel liegt schon in deinem Gepäck. Draußen warten Feuerwerk, Laternen und die ganze Stadt.'],
+  ['Überall ein neuer Blick', 'Kanal, Hängebrücke, Hochhausschlucht: Jedes Fenster zeigt dir die Stadt von einer anderen Seite.'],
   ['Es geht weiter bis Level 30', 'Neue Racks, Chips und Generatoren, legendäre Einzelstücke und Megaprojekte, die am Himmel wachsen.'],
 ];
 export function news(title, g, h) {

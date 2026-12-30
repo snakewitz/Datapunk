@@ -174,10 +174,10 @@ export class World {
   }
   // Blick aus dem Fenster: jeder Ort steht an einer anderen Stelle derselben Stadt
   setPlace(P, D) {
-    const c = this.city, u = c.u; if (c.place === P.k) return; c.place = P.k; const M = new THREE.Matrix4().makeRotationY(P.yaw).setPosition(...P.p); u.uPli.value.copy(M); u.uPl.value.copy(M).invert(); u.uCut.value.set(P.k === 'garage' ? 0 : this.g.room.w * .6 + .4, (P.h || 3) + .6, D + .4); if (P.cut === undefined && P.k !== 'kanal') u.uCut.value.x = 0;
-    c.near2?.dispose(); c.near2 = null; c.street.g.visible = !P.set && !P.space; for (const o of c.g.children) if (o !== c.street.g && !o.userData.cityPart && o !== c.giants?.g && o !== c.show2?.g) o.userData.cityPart = 1; if (P.set || P.space) { c.near2 = P.space ? makeSpace(P.space, c, D) : makeNear(P.set, c, D, M); patchCity(c, c.near2.g, false); }
+    const c = this.city, u = c.u; if (c.place === P.k) return; c.place = P.k; const M = new THREE.Matrix4().makeRotationY(P.yaw).setPosition(...P.p); u.uPli.value.copy(M); u.uPl.value.copy(M).invert(); u.uCut.value.set(P.k === 'garage' ? 0 : this.g.room.w * .6 + .4, (P.h || 3) + .6, D + .4);
+    c.near2?.dispose(); c.near2 = null; c.street.g.visible = !P.set && !P.space; for (const o of c.g.children) if (o !== c.street.g && !o.userData.cityPart && o !== c.giants?.g && o !== c.show2?.g) o.userData.cityPart = 1; if (P.set || P.space) { c.near2 = P.space ? makeSpace(P.space, c, D, M) : makeNear(P.set, c, D, M); patchCity(c, c.near2.g, false); }
     c.giants?.dispose(); c.giants = new Holo(c, M); for (const q of HOLOS[P.k] || HOLOS[P.set] || []) c.giants.add(...q); patchCity(c, c.giants.g, false);
-    for (const o of c.g.children) if (o.userData.cityPart) o.visible = P.space ? false : o.userData.on ?? true; c.space = !!P.space; c.dry = !!P.dry; c.setSky(P.sky); this.skyFor(M); if (c.low) c.low(c.slim); this.captureCity();
+    for (const o of c.g.children) if (o.userData.cityPart) o.visible = P.space ? !!(P.city && o.userData.air) : o.userData.on ?? true; c.space = !!P.space; c.dry = !!P.dry; c.setSky(P.sky); this.skyFor(M); if (c.low) c.low(c.slim); this.captureCity();
   }
   // Megaprojekte am Himmel und der Himmelsdrache
   skyFor(M, fresh) {

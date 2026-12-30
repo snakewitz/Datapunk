@@ -14,10 +14,10 @@ const F = {
     ['Pegelwächter', 'Meldet jeden Zentimeter Wasser. Auch nachts.', 'eye', '#2a4a8a', '#3dffb0', -.14, .2],
     ['Der Neonkoi', 'Nur eine Legende. Angeblich.', 'koi', '#ff3a5a', '#19d8ff', .6, -.02]],
   cafe: [
-    ['Ampelauge', 'Sieht jeden, der bei Rot geht.', 'eye', '#6a2a9a', '#ff3a5a', .3, .16],
+    ['Brückenauge', 'Zählt jedes Seil. Jede Nacht.', 'eye', '#6a2a9a', '#ff3a5a', .3, .16],
     ['Nachtschichttaxi', 'Der Fahrer hat vor Stunden Feierabend.', 'taxi', '#5a2a9a', '#ff5ac8', -.32, -.02],
     ['Wanderautomat', 'Kalte Getränke, warme Worte.', 'automat', '#c8243f', '#19d8ff', -.08, -.08],
-    ['Straßenboxen', 'Spielen nur, wenn die Ampel rot ist.', 'speaker', '#b06bff', '#ff5ac8', .12, .05],
+    ['Uferboxen', 'Spielen nur, wenn gerade keine Bahn kommt.', 'speaker', '#b06bff', '#ff5ac8', .12, .05],
     ['Der Funkkranich', 'Bringt Nachrichten, die nie abgeschickt wurden.', 'bird', '#d9dcec', '#ff5ac8', .52, .26]],
   dach: [
     ['Fliegende Garküche', 'Die Schlange steht unten, die Suppe kommt von oben.', 'bowl', '#c8243f', '#ffd24a', .34, -.1],
@@ -28,7 +28,7 @@ const F = {
   gleis: [
     ['Signaldrohne 3', 'Gibt grünes Licht, wann sie will.', 'drone', '#2a8a5a', '#3dff9e', .32, .04],
     ['Gleisputzer Otto', 'Die Schienen glänzen. Er auch.', 'bot', '#d8602a', '#ffb060', -.35, .18],
-    ['Bahnsteigautomat', 'Schluckt Münzen, seit 1998.', 'automat', '#1f4a8a', '#ffb52e', .06, -.12],
+    ['Streckenautomat', 'Schluckt Münzen, seit 1998.', 'automat', '#1f4a8a', '#ffb52e', .06, -.12],
     ['Weichenspäher', 'Kennt jeden Zug beim Vornamen.', 'eye', '#4a4668', '#3dff9e', -.12, .02],
     ['Wagen 13', 'Gehört zu keiner Linie. Fährt trotzdem.', 'wagon', '#8a2a9a', '#c9a4ff', .6, .1]],
   turm: [

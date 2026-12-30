@@ -1,6 +1,6 @@
 import { Headlines } from '../src/headlines.js';
 import { boardPage } from '../src/cityview.js';
-import { HOMES } from '../src/places.js'; import { LEGS } from '../src/legends.js'; import { MEGA } from '../src/mega.js'; import { FINDS, FINDN, findsAt, PLK } from '../src/finds.js'; import { EVENTS, DAYS, PARADE } from '../src/citylife.js'; import { ROOMS } from '../src/data.js';
+import { HOMES } from '../src/places.js'; import { LEGS } from '../src/legends.js'; import { MEGA } from '../src/mega.js'; import { FINDS, FINDN, findsAt, PLK } from '../src/finds.js'; import { EVENTS, DAYS } from '../src/citylife.js'; import { ROOMS } from '../src/data.js';
 import { QUESTS } from '../src/quests.js';
 import test from 'node:test'; import assert from 'node:assert/strict';
 import { Game, newState, isServer, pointOn, PORT, PORTY } from '../src/sim.js';
@@ -340,8 +340,8 @@ test('Stadtereignisse: kommen von selbst, nie doppelt, beim Stromausfall hilft n
   if (g.showOn) g.showEnd(g.showOn); assert.equal(g.helpOut(), null); assert.ok(g.callShow('dunkel')); assert.equal(g.callShow('feuer'), false); g.wattCap = g.watt = 500; assert.ok(g.helpOut().need > 0); g.wattCap = 1000; const c = g.s.credits; assert.ok(g.helpOut().v > 0); assert.ok(g.s.credits > c); assert.equal(g.outage, false); assert.equal(g.s.stats.lights, 1); for (const k in EVENTS) assert.ok(DO['sh_' + k], 'im Testmenü: ' + k); for (const k in DAYS) assert.ok(DO['dy_' + k]);
 });
 test('Werbetafel: einmal mieten, danach frei gestalten, bringt dauerhaft Erlös', () => { const g = fresh(0, 3); assert.equal(g.buyBoard(), false); assert.equal(boardPage(g, x => x), ''); g.s.level = 5; assert.ok(boardPage(g, x => x).includes('Tafel mieten')); g.s.credits = g.boardCost(); const m = g.mult; assert.ok(g.buyBoard()); assert.equal(g.buyBoard(), false); assert.ok(g.mult > m * 1.04); for (let i = 0; i < 5; i++) { assert.ok(g.setBoard(i)); assert.ok(boardPage(g, x => x).includes('Deine Werbetafel')); } });
-test('Parade an jedem Ort, Feuerwerk zur Feier', () => {
-  const g = fresh(0, 12); assert.ok(!('gast' in EVENTS)); assert.equal(PARADE.length, ROOMS.length); g.party = 1; if (g.showOn) g.showEnd(g.showOn); g.cityTick(2); assert.equal(g.showOn, 'feuer');
+test('Feuerwerk zur Feier', () => {
+  const g = fresh(0, 12); assert.ok(!('gast' in EVENTS)); g.party = 1; if (g.showOn) g.showEnd(g.showOn); g.cityTick(2); assert.equal(g.showOn, 'feuer');
 });
 test('Endspiel: Mondszene läuft komplett, Stufe 11 überall, Quest dafür ist erfüllt', () => {
   const g = new Game(SCENES.ende[2]()); for (let i = 0; i < 20; i++) g.update(.5); const S = [...g.dev.values()].filter(x => x.d.parts); assert.equal(S.length, 60); assert.ok(S.every(x => x.d.on)); assert.ok(g.wattCap > g.watt); assert.ok(g.income > 1e7); const q = QUESTS.find(q => q.id === 'gott').p(g); assert.deepEqual(q, [3, 3]);
@@ -353,9 +353,6 @@ test('Jeder Ort hat einen eigenen Vorteil, der nur dort gilt', () => {
   const g = new Game(); assert.equal(ROOMS.length, 11); const kinds = new Set();
   ROOMS.forEach((R, i) => { const [t, v, txt] = R.fx; assert.ok(v > 0 && v < .5 && txt.length > 10, R.name); kinds.add(t); g.s.room = i; assert.equal(g.leg(t), v); assert.equal(g.leg('gibtsnicht'), 0); });
   assert.ok(kinds.size >= 10); const n = JSON.stringify(ROOMS.map(R => R.fx[0])); assert.ok(n.includes('sort') && n.includes('data'));
-});
-test('Großer Knopf: der dritte Druck zahlt, danach ist erst einmal Pause', () => {
-  const g = fresh(); assert.equal(g.toyHit(false), 0); assert.ok(g.toyHit(true) > 0); assert.equal(g.toyHit(true), 0); g.s.stats.time += 151; assert.ok(g.toyHit(true) > 0); assert.equal(g.s.stats.toys, 4); assert.equal(g.exState('toy'), 'new');
 });
 test('Laufband: eigene Taten kommen zuerst, sonst wechseln sich Eigenes und Stadtklatsch ab', () => {
   const g = new Game(SCENES.ende[2]()), h = new Headlines(g); g.s.firm = 'Testwerk'; g.emit('distup', { k: 'nudel', l: 2, v: 1 }); assert.match(h.line(), /Nudelgasse.*Testwerk/); const L = Array.from({ length: 8 }, () => h.line()); assert.ok(L.every(q => q && !/undefined|NaN|null/.test(q)), L.join()); assert.ok(L.some(q => q.includes('Testwerk')) && L.some(q => !q.includes('Testwerk')));
@@ -374,15 +371,6 @@ test('Server antippen: jeder hat einen Namen, Zählung nur alle zwei Minuten', (
   const N = Array.from({ length: 54 }, (_, i) => nameOf(i + 10)); assert.equal(new Set(N).size, 54); assert.notEqual(nameOf(1), nameOf(55)); assert.equal(nameOf(7), nameOf(7));
   const g = new Game(SCENES.klein[2]()); g.tick(.1); const e = g.s.ents.find(e => e.kind === 'rack'), d = e.devs.find(d => d.parts), a = pat(g, d, e, () => 0); assert.ok(a.neu && a.line.includes(a.name)); assert.equal(a.mood, 'froh'); assert.equal(g.s.stats.pats, 1); assert.ok(EXPLORE.pat.ok(g));
   const b = pat(g, d, e); assert.ok(!b.neu && b.line); const n = g.s.stats.pats; for (let i = 0; i < 20; i++) pat(g, d, e); assert.ok(g.s.stats.pats - n < 2); d.on = false; assert.equal(pat(g, d, e).mood, 'schlaf'); d.pow = false; assert.equal(pat(g, d, e).mood, 'aus');
-});
-
-import { MATES, HEARTS, callOf } from '../src/mates.js';
-test('Mitbewohner: elf Freunde, Herzen brauchen Zeit, beste Freunde bringen dauerhaft Erlös', () => {
-  assert.equal(MATES.length, ROOMS.length); assert.equal(new Set(MATES.map(m => m.n)).size, 11); for (const m of MATES) { assert.equal(m.say.length, 5); for (const t of [m.hi, ...m.say]) assert.ok(t.length < 58, t); } assert.ok(callOf('bad') && callOf('show'));
-  const g = new Game(SCENES.mittel[2]()); g.s.mate = undefined; const m0 = g.mult, c0 = g.s.cores; let q = g.mateTap(); assert.ok(q.neu && q.heart && q.line === MATES[g.s.room].hi); assert.equal(g.mateHearts(), 1); assert.equal(g.s.stats.mates, 1); assert.ok(EXPLORE.mate.ok(g));
-  q = g.mateTap(); assert.ok(!q.heart); for (let i = 0; i < 4; i++) { g.s.stats.time += 241; q = g.mateTap(); assert.ok(q.heart); } assert.ok(q.full); assert.equal(g.mateHearts(), HEARTS); assert.equal(g.s.cores - c0, 7); assert.ok(Math.abs(g.mult / m0 - 1.01) < 1e-9);
-  g.s.stats.time += 500; const v = g.s.credits; q = g.mateTap(); assert.ok(q.pay > 0 && !q.heart); assert.ok(g.s.credits > v); q = g.mateTap(); assert.equal(q.pay, 0); assert.equal(g.s.stats.mates, 1);
-  g.s.level = 30; g.s.stats.earned = 1e12; if (g.canMove()) { g.relocate('s7'); assert.equal(g.mateFull(), 1); }
 });
 
 import { Ambience, SOUND } from '../src/ambience.js';

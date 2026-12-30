@@ -18,7 +18,7 @@ const L = {
   l_scale: ['Drachenschuppe', 1.35, 'data', .12, '12 % mehr Erlös', 'Warm. Hologramme sollten nicht warm sein.'],
   l_moon: ['Zweitmond', 1.45, 'learn', .2, '20 % mehr Erfahrung', 'Der Prototyp. Passt auf jeden Schreibtisch.'],
   l_star: ['Stern in der Flasche', 1.4, 'data', .2, '20 % mehr Erlös', 'Bitte nicht schütteln.'],
-  l_dove: ['Neontaube', 1.25, 'grow', .15, 'Viertel wachsen 15 % schneller', 'Sie kam zurück. Jede Nacht. Dann blieb sie.'],
+  l_dove: ['Neontaube', 1.25, 'grow', .15, 'Viertel wachsen 15 % schneller', 'Dankeschön der Stadt: Fünfmal hast du ihr Strom geliehen.'],
   l_disc: ['Platte ohne Namen', 1.25, 'learn', .1, '10 % mehr Erfahrung', 'Ein Lied. Jeder hört ein anderes.'],
   l_eye: ['Glas der Nachtwache', 1.35, 'hunt', .15, 'Kopfgelder und Beute bringen 15 % mehr', 'Hat jedes Geheimnis der Stadt einmal gesehen.'],
 };

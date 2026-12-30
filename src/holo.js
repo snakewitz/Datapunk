@@ -63,4 +63,4 @@ export class Holo {
   dispose() { this.g.removeFromParent(); this.g.traverse(o => { o.geometry?.dispose(); o.material?.dispose?.(); }); }
 }
 // Wo welches Hologramm steht, in Raumkoordinaten (x negativ: vor dem Fenster)
-export const HOLOS = { garage: [['tanz', [-86, -16, 26], 3.2, 1.57]], kanal: [['koi', [-32, 13, 6], .9]], kreuzung: [['tanz', [-52, 3, 8], 2.5, 1.57]], markt: [['drache', [-62, 21, 8], 1.35]], gleis: [['koi', [-46, 14, 10], 1]], turm: [['drache', [-54, 3, 20], 1.7]], hotel: [['tanz', [-74, -10, 16], 3.7, 1.57]], sender: [['koi', [-46, -6, 10], 1.5]] };
+export const HOLOS = { garage: [['tanz', [-86, -16, 26], 3.2, 1.57]], kanal: [['koi', [-32, 13, 6], .9]], ufer: [['tanz', [-88, -12, -16], 3.4, 1.57]], markt: [['drache', [-62, 21, 8], 1.35]], gleis: [['koi', [-46, 14, 10], 1]], turm: [['drache', [-54, 3, 20], 1.7]], hotel: [['tanz', [-74, -10, 16], 3.7, 1.57]], sender: [['koi', [-46, -6, 10], 1.5]] };

@@ -1,5 +1,5 @@
 // Alle Spielinhalte & Balancing-Werte an einer Stelle.
-export const VERSION = '5.5';    // steht im Titelbild und in der Pause, bei jedem Update erhöhen
+export const VERSION = '5.6';    // steht im Titelbild und in der Pause, bei jedem Update erhöhen
 export const G = 0.025;          // Kabelraster in Metern
 export const CELL = 24;          // Rasterpunkte pro Bodenkachel (0,6 m)
 export const U = 5;              // Rasterpunkte pro Höheneinheit
@@ -9,16 +9,16 @@ export const RACK_U = 16, RACK_BASE = 6, RACK_H = 88, TRAY_Y = 96;
 // fx: Vorteil, solange man dort wohnt
 export const ROOMS = [
   { name: 'Garage in Sektor 7', w: 12, d: 10, cost: 0, lvl: 1, see: 'Gasse, Nudelbar, Hochstraße', fx: ['sort', 0.25, 'Sortieren bringt 25 % mehr'], col: '#ff2f6d', pal: ['#ff2f6d', '#12dfff'] },
-  { name: 'Kellergewölbe am Kanal', w: 20, d: 15, cost: 30000, lvl: 4, see: 'Boote und Papierlichter, fast auf Wasserhöhe', fx: ['tank', 0.3, 'Stromquellen laufen 30 % länger'], col: '#ff7a2f', pal: ['#ff7a2f', '#1fd0c0'] },
-  { name: 'Netzcafé an der Kreuzung', w: 22, d: 16, cost: 120000, lvl: 6, see: 'Leute mit Leuchtschirmen, Läden, Gleiter unter der Straße', fx: ['job', 0.2, 'Aufträge bringen 20 % mehr'], col: '#ff2fa8', pal: ['#ff2fa8', '#2f9dff'] },
-  { name: 'Glashaus über dem Nachtmarkt', w: 24, d: 17, cost: 500000, lvl: 8, see: 'Lampions, Garküchen und das große Tor', fx: ['hunt', 0.25, 'Kopfgelder und Beute bringen 25 % mehr'], col: '#ff5a3c', pal: ['#ff5a3c', '#ffb52e'] },
+  { name: 'Kellergewölbe am Kanal', w: 20, d: 15, cost: 30000, lvl: 4, see: 'Riesenrad und Papierlichter, fast auf Wasserhöhe', fx: ['tank', 0.3, 'Stromquellen laufen 30 % länger'], col: '#ff7a2f', pal: ['#ff7a2f', '#1fd0c0'] },
+  { name: 'Netzcafé am Kanalufer', w: 22, d: 16, cost: 120000, lvl: 6, see: 'Die große Hängebrücke, die Schwebebahn und Neon im Wasser', fx: ['job', 0.2, 'Aufträge bringen 20 % mehr'], col: '#ff2fa8', pal: ['#ff2fa8', '#2f9dff'] },
+  { name: 'Glashaus über dem Nachtmarkt', w: 24, d: 17, cost: 500000, lvl: 8, see: 'Der ganze Kanal von oben, unten leuchten die Marktboote', fx: ['hunt', 0.25, 'Kopfgelder und Beute bringen 25 % mehr'], col: '#ff5a3c', pal: ['#ff5a3c', '#ffb52e'] },
   { name: 'Altes Stellwerk', w: 27, d: 18, cost: 4500000, lvl: 10, see: 'Die Schwebebahn rauscht direkt am Fenster vorbei', fx: ['price', 0.06, 'Teile und Geräte kosten 6 % weniger'], col: '#ffb02e', pal: ['#ffb02e', '#3dff9e'] },
-  { name: 'Tower, Etage 88', w: 30, d: 20, cost: 36000000, lvl: 12, see: 'Landeplatz, Luftstraßen, die Stadt ganz unten', fx: ['fix', 0.4, 'Reparaturen bringen 40 % mehr'], col: '#c9a0ff', pal: ['#c9a0ff', '#ffc27a'] },
-  { name: 'Hotel in der Turmbrücke', w: 31, d: 20, cost: 280000000, lvl: 14, see: 'Riesige Hologramme und Schlafkapseln am Seil', fx: ['rent', 0.35, 'Mieter zahlen 35 % mehr'], col: '#ff6ac8', pal: ['#ff6ac8', '#58e8ff'] },
-  { name: 'Sendeturm', w: 32, d: 21, cost: 1600000000, lvl: 16, see: 'Schüsseln, Funkenbögen, Nebel weit unter dir', fx: ['grow', 0.35, 'Viertel wachsen 35 % schneller'], col: '#ff3a3a', pal: ['#ff3a3a', '#7a8cff'] },
-  { name: 'Plattform über den Wolken', w: 33, d: 22, cost: 11000000000, lvl: 18, see: 'Abendsonne auf einem Meer aus Wolken', fx: ['calm', 0.4, 'Störungen kommen 40 % seltener'], col: '#ff9a6a', pal: ['#ff9a6a', '#8ab8ff'] },
+  { name: 'Tower, Etage 88', w: 30, d: 20, cost: 36000000, lvl: 12, see: 'Hochhäuser zum Greifen nah, dazwischen der Hologrammdrache', fx: ['fix', 0.4, 'Reparaturen bringen 40 % mehr'], col: '#c9a0ff', pal: ['#c9a0ff', '#ffc27a'] },
+  { name: 'Hotel in der Turmbrücke', w: 31, d: 20, cost: 280000000, lvl: 14, see: 'Eine Schlucht aus Türmen, mittendrin die Tänzerin aus Licht', fx: ['rent', 0.35, 'Mieter zahlen 35 % mehr'], col: '#ff6ac8', pal: ['#ff6ac8', '#58e8ff'] },
+  { name: 'Sendeturm', w: 32, d: 21, cost: 1600000000, lvl: 16, see: 'Hochstraße, Hängebrücke und Schwebebahn bis zum Horizont', fx: ['grow', 0.35, 'Viertel wachsen 35 % schneller'], col: '#ff3a3a', pal: ['#ff3a3a', '#7a8cff'] },
+  { name: 'Plattform über den Wolken', w: 33, d: 22, cost: 11000000000, lvl: 18, see: 'Die höchsten Türme der Stadt ragen aus den Abendwolken', fx: ['calm', 0.4, 'Störungen kommen 40 % seltener'], col: '#ff9a6a', pal: ['#ff9a6a', '#8ab8ff'] },
   { name: 'Orbitalaufzug', w: 34, d: 22, cost: 55000000000, lvl: 20, see: 'Die Erde bei Nacht, die Neonstadt als heller Fleck', fx: ['learn', 0.25, '25 % mehr Erfahrung'], col: '#4a8cff', pal: ['#4a8cff', '#ff9a4a'] },
-  { name: 'Mondstation', w: 36, d: 24, cost: 300000000000, lvl: 22, see: 'Kuppeln, Rover, Raketen und die Erde am Himmel', fx: ['data', 0.25, '25 % mehr Erlös'], col: '#ff4fa8', pal: ['#ff4fa8', '#5affe0'] },
+  { name: 'Mondstation', w: 36, d: 24, cost: 300000000000, lvl: 22, see: 'Eine Neonstadt auf dem Mond, darüber geht die Erde auf', fx: ['data', 0.25, '25 % mehr Erlös'], col: '#ff4fa8', pal: ['#ff4fa8', '#5affe0'] },
 ];
 export const UPLINK = [
   { c: 80, sockets: 12, cost: 0 }, { c: 400, sockets: 12, cost: 600 }, { c: 2200, sockets: 24, cost: 10000 },

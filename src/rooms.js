@@ -7,16 +7,16 @@ const V = (x, y, z) => new THREE.Vector3(x, y, z), rnd = Math.random, TAU = Math
 // Ort: k Schlüssel, set nahe Umgebung, p und yaw Lage in der Stadt, sky Licht draußen, pal Raumlicht, word Schild im Raum
 export const PLACES = [
   { k: 'garage', set: null, p: [0, 0, 0], yaw: 0, sky: {} },
-  { k: 'kanal', h: 3, set: 'kanal', p: [-40, -19.9, -12], yaw: 0, sky: { hk: 1.15, hh: [.03, .012, .03] }, word: 'Kanal 9' },
-  { k: 'cafe', h: 3.4, set: 'kreuzung', p: [-4, -19.9, 1], yaw: 0, sky: { hk: 1.2 }, word: 'Netzbar' },
-  { k: 'dach', h: 3.8, set: 'markt', p: [-4, -8.9, 44], yaw: -Math.PI / 2, sky: { hz: [.016, .008, .040], hh: [.10, .035, .06] }, word: 'Nachtmarkt', glass: 1 },
-  { k: 'gleis', h: 4.2, set: 'gleis', p: [-34.3, -8, -2], yaw: .1, sky: { hz: [.004, .012, .03], hh: [.01, .045, .06], fog: .25 }, word: 'Stellwerk 4', cut: 1 },
-  { k: 'turm', h: 4.8, set: 'turm', p: [-40, 78, -16], yaw: -.25, sky: { hk: .9, hh: [.03, .01, .05] }, word: 'Etage 88' },
-  { k: 'hotel', h: 3.6, set: 'hotel', p: [-133.6, 79, -14], yaw: 0, sky: { hh: [.05, .01, .06] }, word: 'Hotel Null' },
-  { k: 'sender', h: 4.6, set: 'sender', p: [-66, 112, 118], yaw: -1, sky: { hz: [.004, .006, .02], hh: [.015, .02, .06], fog: .3 }, word: 'Sender Rot' },
-  { k: 'wolken', h: 4.8, set: 'wolken', p: [-60, 185, 40], yaw: -.3, sky: { hz: [.030, .022, .075], hh: [.30, .10, .12], hk: .5, sun: [-.93, .05, .36], sunK: 1, sunC: [1.6, .62, .34], clear: 1 }, word: 'Wolke 9', dry: 1, glass: 1 },
+  { k: 'kanal', h: 3, set: 'kanal', p: [-41, -17.6, -58], yaw: .35, sky: { hk: 1.15, hh: [.03, .012, .03] }, word: 'Kanal 9' },
+  { k: 'cafe', h: 3.4, set: 'ufer', p: [-36.5, -11, 20], yaw: .75, sky: { hk: 1.2 }, word: 'Netzbar' },
+  { k: 'dach', h: 3.8, set: 'markt', p: [-42, 0, -92], yaw: .85, sky: { hz: [.016, .008, .040], hh: [.10, .035, .06] }, word: 'Nachtmarkt', glass: 1 },
+  { k: 'gleis', h: 4.2, set: 'gleis', p: [-34.3, -8, -2], yaw: .1, sky: { hz: [.004, .012, .03], hh: [.01, .045, .06], fog: .25 }, word: 'Stellwerk 4' },
+  { k: 'turm', h: 4.8, set: 'turm', p: [-66, 44, -12], yaw: 0, sky: { hk: .9, hh: [.03, .01, .05] }, word: 'Etage 88' },
+  { k: 'hotel', h: 3.6, set: 'hotel', p: [-131, 34, -14], yaw: 0, sky: { hh: [.05, .01, .06] }, word: 'Hotel Null' },
+  { k: 'sender', h: 4.6, set: 'sender', p: [-58, 30, 130], yaw: -1.4, sky: { hz: [.004, .006, .02], hh: [.015, .02, .06], fog: .3 }, word: 'Sender Rot' },
+  { k: 'wolken', h: 4.8, set: 'wolken', p: [-20, 62, 14], yaw: -.05, sky: { hz: [.030, .022, .075], hh: [.30, .10, .12], hk: .5, sun: [-.93, .05, .36], sunK: 1, sunC: [1.6, .62, .34], clear: 1 }, word: 'Wolke 9', dry: 1, glass: 1 },
   { k: 'orbit', h: 4.2, space: 'orbit', p: [0, 0, 0], yaw: 0, sky: { hk: 0 }, word: 'Orbital', dry: 1 },
-  { k: 'mond', h: 4.9, space: 'mond', p: [0, 0, 0], yaw: 0, sky: { hk: 0 }, word: 'Mond', dry: 1, glass: 1 },
+  { k: 'mond', h: 4.9, space: 'mond', city: 1, p: [0, -18.6, 0], yaw: 0, sky: { hk: .3, hz: [.012, .006, .03] }, word: 'Mond', dry: 1, glass: 1 },
 ];
 
 // ---------- Oberflächen: Farbe, Rauheit und Relief werden zusammen gemalt ----------
@@ -79,7 +79,7 @@ const WIN = {
   gleis: { y: [.62, 2.72], holes: D => split(D, 3.4, .16).map(([a, b]) => rect(a, b, .62, 2.72)), bars: (k, D) => { for (const [a, b] of split(D, 3.4, .16)) { for (let i = 0; i <= 3; i++) k.box(.07, 2.1, .045, -.12, 1.67, a + (b - a) * i / 3, F('#3a5a50', .4, .5)); for (const y of [.64, 1.95, 2.7]) k.box(.08, .05, b - a, -.12, y, (a + b) / 2, F('#3a5a50', .4, .5)); } k.box(.2, .05, D - .5, .06, .58, D / 2, F('#6a4a34', .05, .6)); } },
   turm: { y: [.03, 2.95], holes: D => [rect(.1, D - .1, .03, 2.95)], bars: (k, D) => { for (const [a, b] of split(D, 4, 0, .1)) { k.box(.14, 2.95, .03, -.08, 1.5, a, F('#c8a060', .95, .25)); if (b > D - .2) k.box(.14, 2.95, .03, -.08, 1.5, b, F('#c8a060', .95, .25)); } k.box(.2, .03, D - .2, -.06, .03, D / 2, F('#c8a060', .95, .25)); k.box(.05, .05, D - .3, -.2, 1.05, D / 2, F('#c8a060', .95, .25)); } },
   hotel: { y: [.28, 2.76], holes: D => split(D, 2.9, .5).map(([a, b]) => rect(a, b, .28, 2.76, .72)), bars: () => {} },
-  sender: { y: [.3, 2.8], holes: D => [rect(.3, D - .3, .3, 2.8)], bars: (k, D) => { const S = F('#c04434', .5, .5); for (const [a, b] of split(D, 2.5)) { k.box(.12, 2.5, .1, -.1, 1.55, a, S); k.box(.12, 2.5, .1, -.1, 1.55, b, S); const l = Math.hypot(b - a, 2.5), an = Math.atan2(2.5, b - a); for (const q of [-1, 1]) k.at(new THREE.Matrix4().makeRotationX(q * an).setPosition(-.13 - (q > 0 ? .05 : 0), 1.55, (a + b) / 2), k => k.box(.045, .07, l, 0, 0, 0, S)); k.add(new THREE.CylinderGeometry(.17, .17, .13, 18).rotateZ(Math.PI / 2).translate(-.13, 1.55, (a + b) / 2), ...S); } for (const y of [.3, 2.8]) k.box(.14, .1, D - .5, -.1, y, D / 2, S); } },
+  sender: { y: [.3, 2.8], holes: D => [rect(.3, D - .3, .3, 2.8)], bars: (k, D) => { const S = F('#c04434', .5, .5); for (const [a, b] of split(D, 2.5)) { k.box(.12, 2.5, .1, -.1, 1.55, a, S); k.box(.12, 2.5, .1, -.1, 1.55, b, S); } for (const y of [.3, 2.8]) k.box(.14, .1, D - .5, -.1, y, D / 2, S); } },
   wolken: { y: [.04, 2.96], holes: D => [rect(.1, D - .1, .04, 2.96, .3)], bars: (k, D) => { for (const [a, b] of split(D, 2.6, 0, .1)) for (const z of b > D - .2 ? [a, b] : [a]) k.box(.16, 2.96, .06, -.08, 1.5, z, F('#d8d8e8', .3, .3)); } },
   orbit: { y: [.2, 2.8], holes: D => split(D, 2.85).map(([a, b]) => { const p = new THREE.Path(); p.absarc((a + b) / 2, 1.5, 1.24, 0, TAU); return p; }), bars: () => {} },
   mond: { y: [.3, 2.75], holes: D => split(D, 3.2, .3).map(([a, b]) => { const p = new THREE.Path(); p.moveTo(a, .3); p.lineTo(b, .3); p.lineTo(b - .28, 2.75); p.lineTo(a + .28, 2.75); p.lineTo(a, .3); return p; }), bars: () => {} },
