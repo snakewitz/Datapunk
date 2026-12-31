@@ -23,5 +23,5 @@ export class Weather {
     if (!this.quiet && (N.car -= dt) <= 0) { N.car = rr(9, 24); H('auto', { g: rr(.16, .4), r: rr(.9, 1.15), pan: rr(-.6, .6), send: 0 }); }
   }
   // Donner: nah kracht er hell auf, fern rollt er nur dumpf. Kommt nie als exakt gleiche Aufnahme zurück
-  thunder(k = 1) { const near = k > .7; this.b.hit(near ? 'donner' : 'grollen', { g: near ? 1.7 + 2.4 * k ** 2 : .7 + 1.6 * k, r: rr(.82, 1.04), lp: 500 + 7000 * k ** 3, out: this.glass, send: .25, pan: rr(-.35, .35) }); if (near) this.b.hit('grollen', { g: 1.3, at: this.c.currentTime + rr(.7, 1.6), r: rr(.8, 1), lp: 500, out: this.glass, send: .1 }); }
+  thunder(k = 1) { const near = k > .7; this.b.hit(near ? 'donner' : 'grollen', { g: near ? 1.7 + 2.4 * k ** 2 : .35 + 1.2 * k, r: rr(.82, 1.04), lp: 500 + 7000 * k ** 3, out: this.glass, send: .25, pan: rr(-.35, .35) }); if (near) this.b.hit('grollen', { g: 1.3, at: this.c.currentTime + rr(.7, 1.6), r: rr(.8, 1), lp: 500, out: this.glass, send: .1 }); }
 }

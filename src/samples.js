@@ -4,15 +4,15 @@ const files = {}, get = f => files[f] ||= fetch(url(f)).then(r => { if (!r.ok) t
 export const prefetch = () => { for (const b of ['fx', 'note']) { get(b + '.json'); get(b + '.ogg'); } }; // schon im Titelbild laden, damit der erste Klick klingt
 
 export class Bank {
-  constructor(ctx, out) {
+  constructor(ctx, out, far) { // out: Aktionen, far: Umgebung. Jeder Weg hat seinen eigenen Hall, damit der Hall dem richtigen Regler folgt
     this.c = ctx; this.out = out; this.S = {}; this.last = {}; this.when = {}; this.n = 0; this.beds = {};
-    const v = this.hall = ctx.createConvolver(), g = this.wet = ctx.createGain(), hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 170; g.connect(hp); hp.connect(v); v.normalize = false; v.connect(out); this.room(.5);
+    const hall = to => { const v = ctx.createConvolver(), g = ctx.createGain(), hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 170; g.connect(hp); hp.connect(v); v.normalize = false; v.connect(to); return [v, g]; }; [[this.h1, this.wet], [this.h2, this.wetFar]] = [hall(out), hall(far)]; this.room(.5);
   }
   // Raumhall: frühe Rückwürfe der Wände, dann ein dichter Ausklang, in dem die Höhen zuerst verschwinden
   room(s) {
     if (Math.abs(s - (this.size ?? -9)) < .02) return; this.size = s; const c = this.c, sr = c.sampleRate, T = .28 + s * 1.9, n = Math.floor(sr * T), b = c.createBuffer(2, n, sr); let e = 0;
     for (let ch = 0; ch < 2; ch++) { const d = b.getChannelData(ch); let a = 0; const pre = Math.floor(sr * (.004 + s * .016)); for (let i = pre; i < n; i++) { const q = (i - pre) / n, k = Math.exp(-q * 6.9); a += (R() * 2 - 1 - a) * (.62 * Math.exp(-q * 3.2) + .05); d[i] = a * k * Math.min(1, (i - pre) / (sr * .012)); } for (let i = 0; i < 9; i++) { const p = Math.floor(sr * (.003 + (R() * .8 + i * .14) * (.012 + s * .034))); if (p < n) d[p] += (R() < .5 ? -1 : 1) * .5 * .82 ** i; } for (let i = 0; i < n; i++) e += d[i] * d[i]; }
-    const g = 1 / Math.sqrt(e / 2); for (let ch = 0; ch < 2; ch++) { const d = b.getChannelData(ch); for (let i = 0; i < n; i++) d[i] *= g; } this.hall.buffer = b;
+    const g = 1 / Math.sqrt(e / 2); for (let ch = 0; ch < 2; ch++) { const d = b.getChannelData(ch); for (let i = 0; i < n; i++) d[i] *= g; } this.h1.buffer = this.h2.buffer = b;
   }
   async load(name) { if (this.S[name]) return; this.S[name] = 1; const [J, a] = await Promise.all([get(name + '.json'), get(name + '.ogg')]); if (!J || !a) { delete this.S[name]; return; } const buf = await this.c.decodeAudioData(a.slice(0)); for (const k in J) this[':' + k] = { buf, V: J[k] }; }
   has(n) { return !!this[':' + n]; }
@@ -23,7 +23,7 @@ export class Bank {
     const [at, len] = B.V[i], j = o.j ?? .045, r = (o.r || 1) * (1 + (R() * 2 - 1) * j), s = c.createBufferSource(), g = c.createGain(), v = (o.g ?? 1) * (j ? 1 + (R() * 2 - 1) * .14 : 1), D = Math.min(len / r, o.d || 99); s.buffer = B.buf; s.playbackRate.value = r; if (o.to) { s.playbackRate.setValueAtTime(r, t); s.playbackRate.linearRampToValueAtTime(r * o.to, t + (o.tt || D)); }
     if (o.a) { g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + o.a); } else g.gain.setValueAtTime(v, t); if (o.d && o.d < len / r) { const f = Math.min(.12, D * .4); g.gain.setValueAtTime(v, t + D - f); g.gain.linearRampToValueAtTime(0, t + D); }
     let x = s; for (const [k, ty] of [['hp', 'highpass'], ['lp', 'lowpass']]) if (o[k]) { const f = c.createBiquadFilter(); f.type = ty; f.frequency.value = o[k]; f.Q.value = .5; x.connect(f); x = f; } x.connect(g); x = g; if (o.pan) { const p = c.createStereoPanner(); p.pan.value = o.pan; g.connect(p); x = p; }
-    x.connect(o.out || this.out); if (o.send !== 0) { const q = c.createGain(); q.gain.value = o.send ?? .14; x.connect(q); q.connect(o.wet || this.wet); }
+    x.connect(o.out || this.out); if (o.send !== 0) { const q = c.createGain(); q.gain.value = o.send ?? .14; x.connect(q); q.connect(o.wet || (o.out ? this.wetFar : this.wet)); }
     s.start(t, at, Math.min(len, D * r * (o.to > 1 ? o.to : 1) + .02)); this.n++; s.onended = () => { this.n--; x.disconnect(); }; return D;
   }
   // Gestimmtes Instrument: nimmt den nächstgelegenen aufgenommenen Ton und stimmt ihn genau

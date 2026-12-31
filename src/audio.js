@@ -7,7 +7,7 @@ if (typeof document !== 'undefined') setTimeout(prefetch, 600);
 export function start() {
   if (ctx) return ctx.resume(); ctx = new (window.AudioContext || window.webkitAudioContext)();
   const gain = (v, to) => { const g = ctx.createGain(); g.gain.value = v; g.connect(to); return g; }, comp = ctx.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 4; comp.attack.value = .004; comp.release.value = .16; out = gain(vol.all, ctx.destination); comp.connect(out);
-  master = gain(vol.sfx, comp); rainG = gain(vol.rain * .52, out); humG = gain(0, out); music = gain(vol.music, out); bank = new Bank(ctx, master);
+  master = gain(vol.sfx, comp); rainG = gain(vol.rain * .52, out); humG = gain(0, out); music = gain(vol.music, out); bank = new Bank(ctx, master, rainG);
   radio = new Radio(bank, music); radio.vol(vol.all * vol.music); radio.set(chan); bank.load('fx').then(() => bank.load('note')).then(() => bank.load('fern')).then(weather); setTimeout(weather, 1500);
   setInterval(() => { if (ctx.state !== 'running') return; if (sky && vol.all * vol.rain) { sky.tick(); amb.tick(); } ticks(); }, 250); setInterval(() => radio.tick(), 120);
 }
@@ -18,7 +18,7 @@ export function setVol(k, v) { vol[k] = v; if (!ctx) return; weather(); radio.vo
 // Technik im Raum: echte Aufnahme eines Serverraums, lauter, je mehr läuft und je näher man steht. Dicht dran kommt das Surren der Netzteile dazu
 let rackN = 0, humB = null; export function hum(n, nah = rackN) { humLevel = n; rackN = nah; if (!ctx) return; const v = Math.min(1, n) * vol.hum; if (!humB) { if (v < .01) return; humB = [bank.bed('server', humG, { lp: 5200 }), bank.bed('trafo', humG, { lp: 1600 })]; } humB[0].to(.55 + .5 * nah, .6); humB[1].to(.10 + .28 * nah, .6); humG.gain.setTargetAtTime(v * (.62 + .6 * nah), ctx.currentTime, .6); }
 // Dicht an einem laufenden Rack hört man es arbeiten: Relais, kleine Schalter, ganz leise und nie im Takt
-let tickT = 2; function ticks() { if (rackN < .45 || !(vol.all * vol.hum) || (tickT -= .25) > 0) return; tickT = 1.2 + Math.random() * 6; const t = ctx.currentTime, n = Math.random() < .4 ? 1 : 2 + Math.floor(Math.random() * 4); let d = 0; for (let i = 0; i < n; i++) { bank.hit(n === 1 ? 'relais' : 'tasteauf', { g: rackN * (n === 1 ? .3 : .16) * rnd(.5, 1), at: t + d, lp: 4200, out: humG, send: .05, pan: rnd(-.4, .4) }); d += .05 + Math.random() * .12; } }
+let tickT = 2; function ticks() { if (rackN < .45 || !(vol.all * vol.hum) || (tickT -= .25) > 0) return; tickT = 1.2 + Math.random() * 6; const t = ctx.currentTime, n = Math.random() < .4 ? 1 : 2 + Math.floor(Math.random() * 4); let d = 0; for (let i = 0; i < n; i++) { bank.hit(n === 1 ? 'relais' : 'tasteauf', { g: rackN * (n === 1 ? .3 : .16) * rnd(.5, 1), at: t + d, lp: 4200, out: humG, send: 0, pan: rnd(-.4, .4) }); d += .05 + Math.random() * .12; } }
 let last = [0, 0]; function weather() { if (sky || !ctx || !(vol.all * vol.rain)) return; sky = new Weather(bank, rainG); sky.near(near); sky.set(...last); amb = new Ambience(bank, rainG); amb.set(spot); } // erst laden, wenn man es auch hört
 export function place(i) { spot = i; amb?.set(i); } // jeder Ort klingt anders
 export function windowAt(k) { if (Math.abs(k - near) < .02) return; near = k; sky?.near(k); } // 1 = direkt am Fenster, 0 = tief im Raum
@@ -28,7 +28,7 @@ export function city(name, v = 1, w = 0) {
   if (name === 'thunder') sky?.thunder(v);
   if (name === 'feuer') H('feuerwerk', { g: .34 * v, at: t + w / 343, lp: 620, r: rnd(.7, .95), pan: rnd(-.4, .4), a: .02 }); // fernes Feuerwerk: w ist die Entfernung, der Schall braucht seine Zeit
   if (name === 'train') H('bahn', { g: 1.2, lp: 1500, r: rnd(.92, 1.05), pan: rnd(-.3, .3) });
-  if (name === 'whale') [[-17, -24, 0], [-22, -15, 3], [-20, -29, 6.4]].forEach(([a, b, d], i) => { for (const [k, g] of [[0, .5], [7, .16]]) bank.tone('cello', hz(a + k), { g, at: t + d, a: 1, to: 2 ** ((b - a) / 12), tt: 3.4, d: 4.4, lp: 1100, out: rainG, send: 1.4, pan: i * .3 - .3 }); }); // der Wal singt mit gestrichenen Celli, die im Ton gleiten
+  if (name === 'whale') [[-17, -24, 0], [-22, -15, 3], [-20, -29, 6.4]].forEach(([a, b, d], i) => { for (const [k, g] of [[0, .8], [7, .25]]) bank.tone('cello', hz(a + k), { g, at: t + d, a: 1, to: 2 ** ((b - a) / 12), tt: 3.4, d: 4.4, lp: 1100, out: rainG, send: 1.4, pan: i * .3 - .3 }); }); // der Wal singt mit gestrichenen Celli, die im Ton gleiten
 }
 // Dicht am Fenster hört man die Bar unten und die Bahnsteigansage: Kontrabass und Trommel, dumpf durch die Wand
 let barT = 0, barN = 0, gongT = 40; const BASS = [0, 0, 3, 3, 1, 1, 4, 2];
@@ -38,7 +38,7 @@ export function street(dt, space) {
   for (const k of [0, 2, 4]) bank.tone('klavier', pent(b + k + 3) / 2, { ...o, g: g * .35, at: t, d: 2 }); if (barN % 4 === 2) [5, 7, 6, 4].forEach((k, i) => bank.tone('vibra', pent(b + k), { ...o, lp: lp * 2, g: g * .3, at: t + .3 + i * .45 }));
 }
 export function gong(v = 1) { // Ansage: Gong, dann unverständliches Lautsprechergemurmel
-  if (!ctx) return; const t = ctx.currentTime + .02, o = { out: rainG, send: .9, lp: 2200 }; [[9, 0], [7, .5], [5, 1]].forEach(([n, d]) => bank.tone('vibra', pent(n), { ...o, g: .2 * v, at: t + d })); bank.hit('durchsage', { ...o, g: .2 * v, at: t + 2.4, hp: 500, lp: 1900 });
+  if (!ctx) return; const t = ctx.currentTime + .02, o = { out: rainG, send: .9, lp: 2200 }; [[9, 0], [7, .5], [5, 1]].forEach(([n, d]) => bank.tone('vibra', pent(n), { ...o, g: .2 * v, at: t + d })); bank.hit('durchsage', { ...o, g: .34 * v, at: t + 2.4, hp: 500, lp: 1900 });
 }
 export function mute(m) { if (ctx) { m ? ctx.suspend() : ctx.resume(); radio.pause(m); } }
 let tour = []; const TOUR = ['tick', 'tab', 'grab', 'place', 'mount', 'bend', 'plug', 'unplug', 'breaker', 'online', 'crank', 'fix', 'servo', 'buy', 'accept', 'msg', 'bad', 'alert', 'good', 'coin', 'cash', 'harvest', 'core', 'skill', 'surge', 'pop', 'hit', 'zap', 'laser', 'freeze', 'spray', 'chomp', 'spit', 'smash', 'launch', 'ghost', 'ghosthit', 'ghostcatch', 'meow', 'foot', 'sit', 'dial', 'shutter', 'level', 'quest', 'jackpot'];
