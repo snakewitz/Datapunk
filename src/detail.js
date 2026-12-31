@@ -43,7 +43,7 @@ void main(){ if(vE>0.){ gl_FragColor=vec4(haze(vC*vE,vW),1.); return; } vec3 n=n
   l+=vec3(.35,.45,.9)*pow(1.-abs(dot(n,v)),4.)*.3; gl_FragColor=vec4(haze(vC*l,vW),1.); }`;
 
 // Wie weit reicht der Blick vom Punkt a zum Punkt b? Quader als Wände, eigenes Haus ausgenommen
-function frei(B, a, b, self) {
+export function frei(B, a, b, self) {
   const d = [b.x - a.x, b.y - a.y, b.z - a.z], o = [a.x, a.y, a.z]; for (const q of B) { if (q === self) continue; let t0 = 0, t1 = .992; for (let i = 0; i < 3; i++) { const h = q[3 + i] / 2 * (q.cyl ? .86 : 1), c = q[i], v = abs(d[i]) < 1e-6 ? 1e-6 : d[i]; let m = (c - h - o[i]) / v, n = (c + h - o[i]) / v; if (m > n) [m, n] = [n, m]; if (m > t0) t0 = m; if (n < t1) t1 = n; if (t0 >= t1) break; } if (t0 < t1) return false; } return true;
 }
 

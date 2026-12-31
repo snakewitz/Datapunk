@@ -54,7 +54,7 @@ export const GROW = {
   runDrones(dt) {
     const T = this.dt ||= {}, due = (k, ok) => { const n = this.droneLv(k); if (!n || !ok) { T[k] = 0; return false; } T[k] = (T[k] || 0) + dt; if (T[k] < DRONES[k].t[n - 1]) return false; T[k] = 0; return true; };
     { const d = this.droneLv('bee') && this.slowest(); if (due('bee', d)) { const v = this.ocCost(d); if (this.overclock(d, 'C', 0, true)) this.emit('drone', { k: 'bee', uid: d.id, v }); } }
-    { const L = [...this.dev.values()].map(x => x.d.id).concat(this.gens.map(e => e.id)).filter(u => u !== this.busy && this.broken(u)); if (due('medic', L.length)) { const kind = this.brokenKind(L[0]), v = Math.round(this.fixPay('C')); this.repair(L[0]); this.earn(v); this.emit('drone', { k: 'medic', uid: L[0], v, kind }); } }
+    { const L = [...this.dev.values()].map(x => x.d.id).concat(this.s.ents.map(e => e.id)).filter(u => u !== this.busy && this.broken(u)); if (due('medic', L.length)) { const kind = this.brokenKind(L[0]), v = Math.round(this.fixPay('C')); this.repair(L[0]); this.earn(v); this.emit('drone', { k: 'medic', uid: L[0], v, kind }); } }
     { const S = this.s.sort, n = this.droneLv('claw'), box = !S && n >= 3 && (this.s.inv.shards ? 'shards' : this.s.inv.scrap ? 'scrap' : null); if (due('claw', this.busy !== -1 && (S || box))) { if (box) { this.startSort(box); this.emit('inv'); } else if (S.box) this.crack(); else { const it = S.items[0], r = this.sortInto(it.id, it.bin, 1e9); S.miss = Math.max(1, S.miss); this.emit('drone', { k: 'claw', bin: it.bin, v: r.v, item: r.item, id: it.id }); this.emit('sort'); } } }
     { const c = this.droneLv('spin') && this.spinNext(); if (due('spin', c) && this.respin(c)) this.emit('drone', { k: 'spin', uid: +c.b.split(':')[0], v: c.q.stars }); }
   },

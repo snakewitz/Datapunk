@@ -4,7 +4,7 @@ import { HOMES } from '../src/places.js'; import { LEGS } from '../src/legends.j
 import { QUESTS } from '../src/quests.js';
 import test from 'node:test'; import assert from 'node:assert/strict';
 import { layout, combs, brushes } from '../src/lay.js';
-import { Game, newState, isServer, pointOn, PORT, PORTY } from '../src/sim.js';
+import { HEAT, Game, newState, isServer, pointOn, PORT, PORTY } from '../src/sim.js';
 import { ITEMS, LEVEL_XP } from '../src/data.js'; import { DIST, CARDS, distCount } from '../src/network.js'; import { netPage, cardPick } from '../src/citymap.js'; import { SCENES, LAB, DO } from '../src/lab.js'
 
 Game.prototype.clock = () => new Date(2026, 5, 1, 12); // Tests sollen an Silvester nicht anders laufen
@@ -96,9 +96,15 @@ test('Kurzschluss: jedes Rätsel startet offen und ist in der angegebenen Zahl K
 });
 test('Störungen: Art, Lohn nach Rang, Luft nach Überlastung', () => {
   const g = new Game(SCENES.klein[2]()), d = [...g.dev.values()].map(x => x.d).filter(d => d.parts), e = g.gens[0]; assert.equal(g.brokenKind(d[0].id), null);
-  g.fault(d[0], 'x'); assert.equal(g.brokenKind(d[0].id), 'short'); g.fault(d[1], 'x', 'heat'); assert.equal(g.brokenKind(d[1].id), 'heat'); d[2].hack = 25; assert.equal(g.brokenKind(d[2].id), 'virus'); e.trip = true; assert.equal(g.brokenKind(e.id), 'load');
+  g.fault(d[0], 'x'); assert.equal(g.brokenKind(d[0].id), 'short'); const hr = g.dev.get(d[1].id).e; g.overheat(hr); assert.equal(g.brokenKind(hr.id), 'heat'); assert.ok(!g.broken(d[1].id), 'der einzelne Server ist nicht kaputt'); d[2].hack = 25; assert.equal(g.brokenKind(d[2].id), 'virus'); e.trip = true; assert.equal(g.brokenKind(e.id), 'load');
   const pay = ['S', 'A', 'B', 'C'].map(r => g.fixPay(r)); assert.ok(pay[0] > pay[1] && pay[1] > pay[2] && pay[2] > pay[3] && pay[3] > 0); const c = g.s.credits, n = g.s.stats.repairs, r = g.repairAs(e.id, 'S', 0); assert.equal(r.kind, 'load'); assert.equal(g.brokenKind(e.id), null); assert.ok(g.s.credits >= c + r.v - 1e-6 && g.s.stats.repairs === n + 1); assert.ok(e.over < -20);
-  g.rnd = () => .5; const old = g.s.nextEvent = 5; g.busy = d[2].id; const m = g.s.credits; g.tick(1); assert.equal(g.s.nextEvent, old, 'im Minispiel kommt nichts Neues'); assert.ok(g.s.credits >= m, 'das Virus frisst solange nicht'); for (const q of [d[0], d[1], d[2]]) g.repairAs(q.id, 'C'); assert.ok(d.every(q => !g.broken(q.id)));
+  g.rnd = () => .5; const old = g.s.nextEvent = 5; g.busy = d[2].id; const m = g.s.credits; g.tick(1); assert.equal(g.s.nextEvent, old, 'im Minispiel kommt nichts Neues'); assert.ok(g.s.credits >= m, 'das Virus frisst solange nicht'); for (const q of [d[0], hr, d[2]]) g.repairAs(q.id, 'C'); assert.ok(d.every(q => !g.broken(q.id)) && !g.broken(hr.id));
+});
+test('Überhitzung: einmal je Rack, danach lange Ruhe, mit Kühlung von selbst weg', () => {
+  const g = new Game(SCENES.klein[2]()); let n = 0; g.on('alert', a => { if (/glüht/.test(a.t)) n++; }); g.s.lab = { calm: 1 }; const e = g.s.ents.find(e => e.kind === 'rack'), u0 = g.update.bind(g); let t = 130; g.update = dt => { u0(dt); if (dt) e.temp = e.rest > 0 ? Math.min(HEAT.cap, t) : t; };
+  const run = s => { for (let i = 0; i < s; i++) { g.s.nextEvent = 999; g.tick(1); } }; run(HEAT.wait - 2); assert.equal(n, 0, 'nicht sofort'); run(10); assert.equal(n, 1); assert.ok(e.glow && e.devs.every(d => !d.fault), 'nur das Rack meldet sich'); run(300); assert.equal(n, 1, 'kein zweites Mal');
+  g.repairAs(e.id, 'A'); assert.ok(!g.broken(e.id) && e.temp <= 48); run(HEAT.rest - 5); assert.equal(n, 1, 'Ruhe nach dem Abkühlen'); run(60); assert.equal(n, 2); t = 50; run(2); assert.ok(!g.broken(e.id), 'mehr Kühlung löst es von selbst');
+  const s = SCENES.klein[2](), r = s.ents.find(e => e.kind === 'rack'); for (const d of r.devs) if (d.parts) d.fault = 'heat'; const h = new Game(s); assert.ok(h.ent.get(r.id).glow && h.ent.get(r.id).devs.every(d => !d.fault), 'alte Spielstände');
 });
 test('Quests sind an ihre Kennung gebunden', () => { for (const id of ['clean', 'cable', 'garage', 'stadt', 'move', 'e3']) { const g = fresh(); g.s.quest = id === 'e3' ? QUESTS.length + 3 : QUESTS.findIndex(q => q.id === id); assert.equal(g.quest.id, id); const s = JSON.parse(JSON.stringify(g.s)); s.quest = 2; assert.equal(new Game(s).quest.id, id); } });
 const tidy = k => { const g = new Game(SCENES[k][2]()); g.s.inv = {}; const feed = g.s.cables.filter(c => c.a.startsWith('UPL') || g.ent.get(+c.a.split(':')[0])).map(c => [c.a, c.b]); g.removeCables([...g.s.cables]); let n = 0; for (const { d } of [...g.dev.values()]) { let r; while ((r = g.zipNext(d))) { assert.ok(g.addCable(r.a, r.b, r.pts).c); n++; } } return { g, n, feed }; };

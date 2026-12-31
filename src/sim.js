@@ -43,8 +43,10 @@ export function newState(chrome = 0, stats) {
 const OC = .08; // Leistung je Taktstufe
 // Virus: ein gemeinsamer Zähler für alle Infektionen, damit er nie schneller springt, als man säubern kann
 export const VIRUS = { calm: 720, first: 150, step: 120, rest: 90, max: 3, safe: 420 }; // Sekunden Ruhe zwischen zwei Ausbrüchen, bis zum ersten Sprung, zwischen Sprüngen, mindestens Ruhe nach dem Säubern; höchstens so viele zugleich; so lange ist ein gesäuberter Server geschützt
+// Überhitzung: ab at Grad, nach wait Sekunden, zwischen zwei Racks gap, nach dem Abkühlen rest Sekunden Ruhe bei höchstens cap Grad
+export const HEAT = { at: 92, wait: 25, gap: 120, rest: 900, cap: 84 };
 export class Game {
-  constructor(state) { this.s = state || newState(); this.listeners = {}; this.rnd = Math.random; this.acc = 0; const s = this.s; s.mess ||= []; if (!s.pv) { s.pv = 1; if (s.room >= 2) s.room = 5; } // aus drei Räumen wurden elf Orte, der Tower steht jetzt an sechster Stelle
+  constructor(state) { this.s = state || newState(); for (const e of this.s.ents || []) if (e.devs?.some(d => d.fault === 'heat')) { e.glow = true; for (const d of e.devs) if (d.fault === 'heat') d.fault = false; } /* früher glühte jeder Server einzeln */ this.listeners = {}; this.rnd = Math.random; this.acc = 0; const s = this.s; s.mess ||= []; if (!s.pv) { s.pv = 1; if (s.room >= 2) s.room = 5; } // aus drei Räumen wurden elf Orte, der Tower steht jetzt an sechster Stelle
     for (const j of [...s.jobs, ...s.offers]) j.text &&= j.text.replace('Note A oder besser', 'drei Sternen').replace('aus Servern unter Schub liefern', 'Rechenleistung liefern');
     // Alte Spielstände: Lieferkisten ins Gepäck, Sicherungskasten gegen Stromquellen tauschen, Kabel dorthin erstatten
     if (s.boxes) { for (const b of s.boxes) s.inv[b.item] = (s.inv[b.item] || 0) + b.n; delete s.boxes; }
@@ -445,7 +447,7 @@ export class Game {
       const K = info(e.item || 'rack'); e.rb = { S: .15, A: .08, B: .03 }[e.rank] || 0; e.cap = 600 * (K.air || 1) * (1 + .25 * this.up('fan')) * (this.aisle(e) ? 1.25 : 1) + (K.ice || 0); e.row = this.rowBonus(e);
       for (const d of e.devs) if (d.ch) { const c = this.ent.get(d.ch), cc = info(c.item).cap; e.cap += info(d.item).cap * Math.min(1, cc / Math.max(1, c.use)); }
       coolCap += e.cap; heat += e.heat;
-      const target = 22 + e.heat / e.cap * 45; e.temp += (target - e.temp) * Math.min(1, dt / 12);
+      const target = 22 + e.heat / e.cap * 45; e.temp += (target - e.temp) * Math.min(1, dt / 12); if (e.rest > 0) e.temp = Math.min(e.temp, HEAT.cap);
       e.eff = e.temp > 72 ? Math.max(.25, 1 - (e.temp - 72) / 45) : 1; if (e.temp > 72) this.hot++;
       for (const d of e.devs) if (isServer(d)) { d.rate = 0; if (!d.on) continue;
         const nd = d.nd && this.dev.get(d.nd).d, sf = nd && nd.load > info(nd.item).cap ? info(nd.item).cap / nd.load : 1;
@@ -464,7 +466,7 @@ export class Game {
     const s = this.s; s.stats.time += dt; this.update(dt); if ((this.stT = (this.stT || 0) + dt) > 1) { this.stT = 0; this.checkBounties(); }
     // Störungen
     const all = [...this.dev.values()].filter(x => isServer(x.d) && x.d.on);
-    for (const { d, e } of all) if (e.temp > 92 && this.rnd() < dt / 40) this.fault(d, 'Überhitzt: Ein Server glüht!', 'heat');
+    this.heatTick(dt);
     if (all.length >= 3 && !this.busy) s.nextEvent -= dt * (1 - this.shield) * this.mod('fault') * this.risk;
     this.netTick(dt); this.work(dt); this.runDrones(dt); this.ghostTick(dt); this.stormTick(dt); this.cityTick(dt);
     if (s.nextEvent <= 0 && this.hacked) s.nextEvent = 45; // erst den Virus loswerden, dann kommt die nächste Störung
@@ -482,7 +484,7 @@ export class Game {
     if (!this.hacked) s.virT = VIRUS.first; else if (s.virOk = s.stats.time + VIRUS.calm, src && !this.busy && (s.virT = (s.virT ?? VIRUS.first) - dt) <= 0) { // im Minispiel steht der Zähler
       s.virT = VIRUS.step; const c = this.hacked < VIRUS.max ? [...this.dev.values()].filter(x => isServer(x.d) && x.d.on && !x.d.imm && x.d.nd === src.nd) : []; if (c.length) { c[Math.floor(this.rnd() * c.length)].d.hack = 1; this.emit('alert', { t: 'Der Virus ist auf einen weiteren Server gesprungen!', bad: 1 }); }
     }
-    this.faults = [...this.dev.values()].filter(x => x.d.fault || x.d.trip).length + this.gens.filter(e => !e.on).length;
+    this.faults = [...this.dev.values()].filter(x => x.d.fault || x.d.trip).length + this.gens.filter(e => !e.on).length + s.ents.filter(e => e.glow).length;
     // Aufträge
     s.offerT -= dt; if (s.offerT <= 0) this.rollOffers();
     for (const j of s.jobs) j.t = Math.max(0, j.t - dt);
@@ -522,16 +524,22 @@ export class Game {
     const it = info(e.item), low = e.charge < .6, cost = Math.min(this.s.credits, Math.round((it.refill || 0) * (1 - e.charge) * { S: .5, A: .75, B: 1, C: 1 }[rank])), t = { S: 180, A: 90, B: 30, C: 0 }[rank]; this.s.credits -= cost; e.charge = 1; e.warn = 0; e.turbo = Math.max(e.turbo || 0, t); this.s.stats.cranks = (this.s.stats.cranks || 0) + 1; const s = rank === 'S' && !!low, core = s ? this.sRank() : 0; this.update(0); return { cost, t, core, s };
   }
   fault(d, t, kind = 'short') { d.fault = kind; this.emit('alert', { t, bad: 1 }); }
+  // Hitze gehört zum Rack, nicht zum einzelnen Server: es glüht höchstens einmal, läuft gedrosselt weiter und hat danach lange Ruhe. Mit mehr Kühlung geht es von selbst weg
+  heatTick(dt) {
+    const s = this.s; s.heatT = Math.max(0, (s.heatT || 0) - dt); for (const e of s.ents) { if (e.kind !== 'rack') continue; if (e.rest > 0) e.rest -= dt; if (e.glow) { if (e.temp < 72) { e.glow = false; this.emit('cooled', e); } continue; }
+      e.hotT = e.temp > HEAT.at && !(e.rest > 0) ? (e.hotT || 0) + dt : 0; if (e.hotT > HEAT.wait && !s.heatT && !this.busy) this.overheat(e); }
+  }
+  overheat(e) { e.glow = true; e.hotT = 0; this.s.heatT = HEAT.gap; this.emit('alert', { t: `Rack ${this.s.ents.filter(q => q.kind === 'rack').indexOf(e) + 1} glüht. Einmal abkühlen reicht fürs ganze Rack, ein Kühlmodul hilft auf Dauer`, bad: 1 }); }
   repair(uid) {
-    const e = this.ent.get(uid); if (e) { e.trip = false; e.over = -30; } else { const { d, e: r } = this.dev.get(uid); if (d.fault === 'heat') r.temp = Math.min(r.temp, 48); if (d.trip) d.over = -30; if (d.hack) { d.imm = VIRUS.safe; this.s.virT = Math.max(this.s.virT || 0, VIRUS.rest); } d.fault = false; d.hack = 0; d.trip = false; } // nach einer Überlastung bleibt etwas Luft zum Umstecken
+    const e = this.ent.get(uid); if (e) { if (e.kind === 'rack') { e.glow = false; e.hotT = 0; e.rest = HEAT.rest; e.temp = Math.min(e.temp, 48); } else { e.trip = false; e.over = -30; } } else { const { d } = this.dev.get(uid); if (d.trip) d.over = -30; if (d.hack) { d.imm = VIRUS.safe; this.s.virT = Math.max(this.s.virT || 0, VIRUS.rest); } d.fault = false; d.hack = 0; d.trip = false; } // nach einer Überlastung bleibt etwas Luft zum Umstecken
     this.s.stats.repairs++; this.update(0); this.emit('fixed', uid);
   }
-  brokenKind(uid) { if (this.ent.get(uid)?.trip) return 'load'; const d = this.dev.get(uid)?.d; return !d ? null : d.hack ? 'virus' : d.trip ? 'load' : d.fault === 'heat' ? 'heat' : d.fault ? 'short' : null; }
+  brokenKind(uid) { if (this.ent.get(uid)?.glow) return 'heat'; if (this.ent.get(uid)?.trip) return 'load'; const d = this.dev.get(uid)?.d; return !d ? null : d.hack ? 'virus' : d.trip ? 'load' : d.fault ? 'short' : null; }
   fixPay(rank, bonus = 0) { return Math.max(9 * 1.5 ** (this.s.level - 1), (this.gross || 0) * 10) * ({ S: 2.4, A: 1.5, B: 1, C: .5 }[rank] + bonus * .6) * this.bonus('fix') * (1 + this.leg('fix')); }
   repairAs(uid, rank, bonus) { // mit Minispiel: Lohn nach Rang
     const kind = this.brokenKind(uid); if (kind) this.repair(uid); const v = Math.round(this.fixPay(rank, bonus)), st = this.s.stats; this.earn(v); st.fixS = (st.fixS || 0) + (rank === 'S' ? 1 : 0); const core = rank === 'S' ? this.sRank() : 0; this.train('fix', { S: 4, A: 3, B: 2, C: 1 }[rank]); return { v, kind, core };
   }
-  broken(uid) { const e = this.ent.get(uid); if (e) return !!e.trip; const d = this.dev.get(uid)?.d; return !!d && !!(d.fault || d.hack || d.trip); }
+  broken(uid) { const e = this.ent.get(uid); if (e) return !!(e.trip || e.glow); const d = this.dev.get(uid)?.d; return !!d && !!(d.fault || d.hack || d.trip); }
 
   // ---------- Geld ----------
   earn(v) { this.s.credits += v; this.s.runEarned += v; this.s.stats.earned += v; this.gainXp(v * .5); }
