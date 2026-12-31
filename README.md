@@ -32,7 +32,7 @@ Dann `http://localhost:8080` öffnen.
 | `src/citylife.js`, `src/shows.js`, `src/cityview.js` | Stadtereignisse und Tageszeiten: Regeln, Bühne, Menüseiten. Test: `tests/e2e/window.cjs` |
 | `src/trophy.js` | Raumschmuck für geschaffte Ortsziele: Banner, Bodenemblem, goldener Schriftzug |
 | `src/names.js` | Namen und Sprüche der Server beim Antippen |
-| `src/ambience.js` | Eigener Klang je Ort: Bett und einzelne Geräusche, live erzeugt |
+| `src/ambience.js` | Eigener Klang je Ort: leises Bett und einzelne Geräusche |
 | `src/tour.js`, `css/tour.css` | Rundgang: Kamerafahrt durch alle elf Orte, der Spielstand bleibt unberührt |
 | `src/seat.js` | Lounge-Sessel: hinsetzen, aus dem Fenster schauen, Gedanken je Ort |
 | `src/moods.js` | Statusgesichter der Server: Laune je Zustand, Blick folgt dem Spieler |
@@ -79,7 +79,10 @@ Dann `http://localhost:8080` öffnen.
 | `src/main.js` | Steuerung, Zielen, Hauptschleife |
 | `src/ui.js` | Tablet, Kommandozentrale und Anzeigen |
 | `src/deck.js` | Bewegung in den Menüs: Hintergrund, kippende Karten, drehende Produkte, Halten zum Bestätigen |
-| `src/audio.js` | Live erzeugte Klänge |
+| `src/audio.js` | Klang jeder Aktion, aus echten Aufnahmen geschichtet |
+| `src/samples.js` | Klangbank: Varianten ohne Wiederholung, gestimmte Instrumente, Raumhall, endlose Schleifen |
+| `src/radio.js` | Radio: zwei Sender live gespielt, zwei mit echten Stücken |
+| `assets/snd/`, `tools/klang.py` | Aufnahmen und das Werkzeug, das sie schneidet und packt. Herkunft und Lizenzen: [QUELLEN.md](assets/snd/QUELLEN.md) |
 
 ## Tests
 
@@ -89,4 +92,4 @@ Dann `http://localhost:8080` öffnen.
 
 Beim Ändern von `src/data.js` die IDs bestehender Gegenstände behalten, sonst laden alte Spielstände nicht mehr.
 
-Verwendet Three.js (MIT) und die Schrift Chakra Petch (OFL), Lizenzen liegen in `vendor/`.
+Verwendet Three.js (MIT) und die Schrift Chakra Petch (OFL), Lizenzen liegen in `vendor/`. Woher die Klänge stammen, steht in [assets/snd/QUELLEN.md](assets/snd/QUELLEN.md).

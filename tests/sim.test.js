@@ -394,11 +394,13 @@ test('Server antippen: jeder hat einen Namen, Zählung nur alle zwei Minuten', (
 });
 
 import { Ambience, SOUND } from '../src/ambience.js';
-test('Klang der Orte: jeder Ort hat Bett und Geräusche, jedes lässt sich abspielen, der Wechsel räumt auf', () => {
-  let on = 0; const par = () => ({ value: 0, setValueAtTime(v, t) { assert.ok(Number.isFinite(v) && Number.isFinite(t)); }, linearRampToValueAtTime(v, t) { assert.ok(Number.isFinite(v) && Number.isFinite(t)); }, exponentialRampToValueAtTime(v, t) { assert.ok(v > 0 && Number.isFinite(t)); }, setTargetAtTime() {} });
-  const node = () => ({ gain: par(), frequency: par(), Q: par(), detune: par(), delayTime: par(), playbackRate: par(), connect() {}, disconnect() {}, start() { on++; }, stop() { on--; } }), c = { currentTime: 0, sampleRate: 8000, createBuffer: (n, l) => ({ getChannelData: () => new Float32Array(l) }) };
-  for (const k of ['Gain', 'Delay', 'BiquadFilter', 'Oscillator', 'BufferSource']) c['create' + k] = node;
-  assert.equal(SOUND.length, ROOMS.length); const A = new Ambience(c, node()), real = globalThis.setTimeout; globalThis.setTimeout = f => f(); try { for (let i = 0; i < SOUND.length; i++) { const n = on; A.set(i); A.set(i); assert.ok(SOUND[i].one.length > 1); for (const q of SOUND[i].one) for (let j = 0; j < 6; j++) { const m = on; A.play(q[0]); assert.equal(on, m, q[0]); } assert.equal(on, A.bed.S.length, 'alte Klänge laufen weiter bei ' + i); void n; } } finally { globalThis.setTimeout = real; } c.currentTime = 1e4; A.tick();
+test('Klangbank: jede Datei ist da, jedes Rezept findet seine Aufnahme, jeder Ort hat Bett und Geräusche', async () => {
+  const { readFileSync, existsSync } = await import('node:fs'), { STATIONS } = await import('../src/radio.js'), A = new URL('../assets/snd/', import.meta.url), J = k => JSON.parse(readFileSync(new URL(k + '.json', A), 'utf8')), all = { ...J('fx'), ...J('note'), ...J('fern') }, beds = J('bett'); for (const k of ['fx', 'note', 'fern']) assert.ok(existsSync(new URL(k + '.ogg', A)));
+  for (const k in all) for (const [at, len] of all[k]) assert.ok(at > 0 && len > .02, k); for (const n of ['marimba', 'vibra', 'crotal', 'bass', 'cello', 'geige', 'klavier']) assert.ok(all[n].every(q => q[2] > 30), n);
+  for (const f of ['audio', 'ambience', 'weather', 'radio']) { const src = readFileSync(new URL(`../src/${f}.js`, import.meta.url), 'utf8'); for (const m of src.matchAll(/\b(?:H|N|hit|tone|H)\('(\w+)'/g)) assert.ok(all[m[1]], `${f}: ${m[1]}`); for (const m of src.matchAll(/(?:\.bed|\.vol)\('(\w+)'/g)) if (m[1] !== 'all') assert.ok(beds[m[1]], `${f}: ${m[1]}`); }
+  for (const b in beds) assert.ok(existsSync(new URL(`b_${b}.ogg`, A)), b); assert.equal(STATIONS.length, 5); for (const S of STATIONS) for (const [f, bpm] of S.L || []) assert.ok(existsSync(new URL(f + '.ogg', A)) && bpm > 40);
+  let miss = [], on = 0; const c = { currentTime: 0, createGain: () => ({ gain: { value: 0 }, connect() {} }) }, bank = { c, room() {}, hit(n) { if (!all[n]) miss.push(n); }, tone(n, h) { if (!all[n] || !(h > 20)) miss.push(n); }, bed(n) { assert.ok(beds[n], n); on++; return { to() {}, stop() { on--; } }; } };
+  assert.equal(SOUND.length, ROOMS.length); const M = new Ambience(bank, {}); for (let i = 0; i < SOUND.length; i++) { M.set(i); M.set(i); assert.equal(on, SOUND[i].bed.length, 'alte Betten laufen weiter bei ' + i); assert.ok(SOUND[i].one.length > 1); for (const q of SOUND[i].one) for (let j = 0; j < 6; j++) M.play(q[0]); } assert.deepEqual(miss, []); c.currentTime = 1e4; M.tick();
 });
 
 test('Sessel: Durchatmen bringt fünf Minuten lang 10 % mehr, danach braucht es eine Pause', () => {

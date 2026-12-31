@@ -1,44 +1,43 @@
-// Radio: vier Sender, live gespielt aus Oszillatoren und Rauschen. note() plant ein Sechzehntel, damit läuft es live und im Test gleich.
+// Radio: zwei Sender spielt das Spiel selbst mit aufgenommenen Instrumenten, zwei bringen echte Stücke (CC0, siehe assets/snd/QUELLEN.md).
 export const STATIONS = [
-  { n: 'Nachtstrom', d: 'Weite Flächen, kein Takt' }, { n: 'Regen FM', d: 'Lo-Fi zum Schrauben', bpm: 76, swing: .17 },
-  { n: 'Neonautobahn', d: 'Synthwave für lange Nächte', bpm: 98 }, { n: 'Pixelkeller', d: 'Chiptunes aus dem Untergrund', bpm: 116 }, { n: 'Funkstille', d: 'Radio aus' },
+  { n: 'Nachtstrom', d: 'Cello, Klavier, viel Raum', live: 1 }, { n: 'Regen FM', d: 'Ruhige Beats zum Schrauben', L: [['m_regen1', 70], ['m_regen2', 65], ['m_regen3', 65]] },
+  { n: 'Neonautobahn', d: 'Elektronik für lange Nächte', L: [['m_auto1', 93.25], ['m_auto2', 80], ['m_auto3', 75]] }, { n: 'Kellerjazz', d: 'Kontrabass, Vibrafon, Besen', live: 1, bpm: 88 }, { n: 'Funkstille', d: 'Radio aus' },
 ];
-const hz = n => 220 * 2 ** (n / 12), PENT = [0, 3, 5, 7, 10, 12, 15, 17, 19];
-const PROG = { 1: [[-16, [-4, 0, 3, 7]], [-17, [-5, -2, 2, 5]], [-19, [-7, -4, 0, 3, 5]], [-12, [0, 3, 7, 10]]], 2: [[-24, [-12, -5, 0, 3]], [-28, [-16, -9, -4, 0]], [-21, [-9, -5, 0, 3]], [-26, [-14, -7, -2, 2]]], 3: [[-12, [0, 3, 7, 12]], [-9, [3, 7, 10, 15]], [-16, [-4, 0, 3, 8]], [-14, [-2, 2, 5, 10]]] };
-// Zufall mit Startwert: Motive wiederholen sich, statt zu würfeln
-const rng = s => { let a = s * 7919 + 13; return () => { a = a * 1103515245 + 12345 & 0x7fffffff; return a / 0x7fffffff; }; };
+const hz = n => 220 * 2 ** (n / 12), any = L => L[Math.floor(Math.random() * L.length)];
+// Nachtstrom: Akkorde als [Cello tief, Cello Mitte, Cello hoch, Geige], dazu Töne, aus denen das Klavier seine Motive nimmt
+const NACHT = [[[-24, -12, -5, 7], [3, 7, 10, 12, 15]], [[-28, -16, -9, 3], [0, 3, 7, 8, 12]], [[-21, -9, -5, 10], [3, 7, 10, 15, 19]], [[-26, -14, -7, 5], [2, 5, 10, 14, 17]], [[-19, -7, -4, 8], [0, 5, 8, 12, 15]], [[-24, -9, -5, 12], [3, 7, 10, 15, 19]], [[-16, -9, -4, 7], [0, 3, 7, 12, 15]], [[-17, -5, -1, 5], [2, 5, 7, 11, 14]]];
+const MOTIV = [[0, 2, 1], [3, 2, 0], [1, 3, 4, 2], [4, 3, 1], [2, 0]];
+// Kellerjazz: Quintfall in Moll, je Takt [Grundton, Akkordtöne]
+const JAZZ = [[-19, [-4, 0, 3, 7]], [-26, [-4, 2, 7, 10]], [-21, [-5, -2, 2, 5]], [-28, [0, 3, 7, 10]], [-22, [0, 2, 5, 8]], [-29, [-1, 5, 8, 11]], [-24, [-2, 2, 3, 7]], [-24, [-3, 0, 3, 7]]];
 export class Radio {
-  constructor(ctx, out) {
-    this.ctx = ctx; this.k = 0; this.i = 0; this.at = 0; this.salt = 1; const b = this.bus = ctx.createGain(); b.gain.value = 1; b.connect(out);
-    const d = ctx.createDelay(2), f = ctx.createGain(), lp = ctx.createBiquadFilter(), w = this.wet = ctx.createGain(); this.dl = d; d.delayTime.value = .4; f.gain.value = .34; lp.type = 'lowpass'; lp.frequency.value = 1800; w.gain.value = .32; w.connect(d); d.connect(lp); lp.connect(f); f.connect(d); lp.connect(b);
-    const n = this.nz = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate), q = n.getChannelData(0); for (let i = 0; i < q.length; i++) q[i] = Math.random() * 2 - 1;
+  constructor(bank, out) { this.b = bank; this.c = bank.c; this.k = 0; this.i = 0; this.at = 0; this.on = true; const g = this.bus = this.c.createGain(); g.connect(out); const w = this.wet = this.c.createGain(), v = this.c.createConvolver(); w.connect(v); v.connect(g); this.v = v; this.space(); }
+  space() { const c = this.c, sr = c.sampleRate, n = Math.floor(sr * 3.4), b = c.createBuffer(2, n, sr); for (let ch = 0; ch < 2; ch++) { const d = b.getChannelData(ch); let a = 0; for (let i = 0; i < n; i++) { const q = i / n; a += (Math.random() * 2 - 1 - a) * (.4 * Math.exp(-q * 3) + .04); d[i] = a * Math.exp(-q * 6.5) * Math.min(1, i / (sr * .03)); } } this.v.buffer = b; }
+  set(k) { if (k === this.k && this.go) return; this.go = 1; this.k = k; this.i = 0; this.at = 0; this.bus.gain.setTargetAtTime(1, this.c.currentTime, .1); this.stream(); }
+  vol(v) { const on = v > 0; if (on !== this.on) { this.on = on; this.stream(); } }
+  pause(p) { this.p = p; if (this.el) p ? this.el.pause() : this.on && STATIONS[this.k]?.L && this.el.play().catch(() => {}); }
+  // Ganze Stücke werden beim Hören geladen, nicht vorab
+  stream(next) {
+    const L = STATIONS[this.k]?.L; if (!L || !this.on) { this.el?.pause(); this.tr = null; return; }
+    if (!this.el) { const e = this.el = new Audio(); e.preload = 'none'; e.onended = () => this.stream(1); const g = this.c.createGain(); g.gain.value = .6; this.c.createMediaElementSource(e).connect(g); g.connect(this.bus); } const n = L.length, j = next ? (L.indexOf(this.tr) + 1) % n : Math.floor(Math.random() * n); this.tr = L[j]; this.el.src = new URL(`../assets/snd/${this.tr[0]}.ogg`, import.meta.url).href; if (!this.p) this.el.play().catch(() => {});
   }
-  set(k) { if (k === this.k) return; this.k = k; this.i = 0; this.at = 0; this.salt = 1 + Math.floor(Math.random() * 900); const S = STATIONS[k]; if (S?.bpm) this.dl.delayTime.value = 60 / S.bpm * .75; }
-  get beat() { const S = STATIONS[this.k]; return S?.bpm ? this.ctx.currentTime * S.bpm / 60 : 0; } // für die Lautsprecher im Raum
-  tick() { const S = STATIONS[this.k]; if (!S?.bpm || this.ctx.state === 'suspended') { this.at = 0; return; } const now = this.ctx.currentTime, st = 15 / S.bpm; if (this.at < now) this.at = now + .08; while (this.at < now + .45) { this.note(this.i++, this.at, st); this.at += st; } }
-  // Stimmen
-  env(t, a, g, len, hold = 0) { const v = this.ctx.createGain(); v.gain.setValueAtTime(0, t); v.gain.linearRampToValueAtTime(g, t + a); if (hold) v.gain.setValueAtTime(g, t + a + hold); v.gain.exponentialRampToValueAtTime(.0004, t + a + hold + len); return v; }
-  osc(type, f, t, len, to, det = 0) { const o = this.ctx.createOscillator(); o.type = type; o.frequency.setValueAtTime(f, t); if (to) o.frequency.exponentialRampToValueAtTime(to, t + .11); o.detune.value = det; o.start(t); o.stop(t + len + .05); return o; }
-  lp(f0, t, f1, len) { const f = this.ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.setValueAtTime(f0, t); if (f1) f.frequency.exponentialRampToValueAtTime(f1, t + len); return f; }
-  noise(type, f, t, len, g, q = .8) { const s = this.ctx.createBufferSource(), b = this.ctx.createBiquadFilter(), v = this.env(t, .001, g, len); s.buffer = this.nz; b.type = type; b.frequency.value = f; b.Q.value = q; s.connect(b); b.connect(v); v.connect(this.bus); s.start(t, Math.random() * .5); s.stop(t + len + .06); }
-  kick(t, g = .5) { const v = this.env(t, .002, g, .2); this.osc('sine', 125, t, .24, 44).connect(v); v.connect(this.bus); }
-  snare(t, g = .16, len = .14) { this.noise('bandpass', 1700, t, len, g * 1.7, .6); const v = this.env(t, .001, g * .8, .08); this.osc('triangle', 210, t, .1, 150).connect(v); v.connect(this.bus); }
-  keys(L, t, len, g) { const f = this.lp(2100, t, 620, len), v = this.env(t, .012, g, len); for (const n of L) { this.osc('sine', hz(n), t, len + .02).connect(f); const o = this.osc('triangle', hz(n) * 2, t, len + .02, 0, 5), q = this.ctx.createGain(); q.gain.value = .22; o.connect(q); q.connect(f); } f.connect(v); v.connect(this.bus); v.connect(this.wet); }
-  saw(n, t, len, g, c0, c1, wet, type = 'sawtooth') { const f = this.lp(c0, t, c1, len), v = this.env(t, .006, g, len); for (const d of [-7, 7]) this.osc(type, hz(n), t, len, 0, d).connect(f); f.connect(v); v.connect(this.bus); if (wet) v.connect(this.wet); }
-  tri(n, t, len, g, type = 'triangle') { const f = this.lp(type === 'square' ? 1700 : 900, t), v = this.env(t, .006, g, len * .5, len * .5); this.osc(type, hz(n), t, len + .02).connect(f); f.connect(v); v.connect(this.bus); return v; }
-  note(i, t, st) { // i = Sechzehntel seit Senderstart
-    const k = this.k, S = STATIONS[k], bar = Math.floor(i / 16), s = i % 16, [root, ch] = PROG[k][bar % 4], phr = Math.floor(bar / 8), R = rng(this.salt + phr * 31 + (bar % 4 < 2 ? 0 : 5) + s * 101), r = R(), r2 = R(), br = bar % 16 < 2 || bar % 16 === 15; if (s % 2 && S.swing) t += st * S.swing * 2;
-    if (k === 1) {
-      if (s === 0) this.keys(ch, t, st * 14, .1); if (s === 7 && bar % 2) this.keys(ch.slice(1), t, st * 6, .06); if (s === 0 || s === 10) this.tri(root, t, st * (s ? 4 : 7), .12); if (!br) { if (s === 0 || s === 7 && bar % 2 || s === 10) this.kick(t, s ? .2 : .29); if (s === 4 || s === 12) this.snare(t, .085); if (!(s % 2)) this.noise('highpass', 7500, t, .03, s % 4 ? .035 : .055); }
-      if (bar % 8 > 1 && !(s % 2) && r < .36) this.keys([12 + PENT[Math.floor(r2 * 7)]], t, st * 5, .085); if (Math.random() < .2) this.noise('highpass', 3500, t + Math.random() * st, .003, .03);
-    }
-    if (k === 2) {
-      if (!(s % 2)) this.saw(root + (s % 4 ? 12 : 0), t, st * 1.7, .075, 1100, 220); if (!br) { if (!(s % 4)) this.kick(t, .31); if (s === 4 || s === 12) this.snare(t, .13, .2); if (s % 4 === 2) this.noise('highpass', 7000, t, .045, .05); }
-      if (!(s % 4)) for (const n of ch.slice(1)) this.saw(n, t + st * .5, st * 3.4, .026, 1000, 600); if (bar % 16 > 3) { const a = ch[[0, 1, 2, 3, 2, 1][s % 6]] + 12; this.saw(a, t, st * 1.4, .03, 2600, 500, true, 'square'); } if (bar % 16 > 7 && !(s % 4) && r < .6) this.saw(12 + PENT[Math.floor(r2 * 8)], t, st * 6, .052, 2100, 500, true);
-    }
-    if (k === 3) {
-      const a = ch[s % 4] + (s % 8 > 3 ? 12 : 0); this.tri(a, t, st * .8, .05, 'square').connect(this.wet); if (s % 4 === 0 || s === 6 || s === 14) this.tri(root, t, st * 1.6, .12); if (!br) { if (s === 0 || s === 8 || s === 11) this.kick(t, .26); if (s === 4 || s === 12) this.snare(t, .08, .09); if (s % 2 === 0) this.noise('highpass', 8500, t, .018, .04); }
-      if (bar % 8 > 1 && !(s % 2) && r < .5) this.tri(12 + PENT[Math.floor(r2 * 8)], t, st * 1.7, .066, 'square');
-    }
+  get beat() { const S = STATIONS[this.k]; if (S?.L) return this.tr && this.el && !this.el.paused ? this.el.currentTime * this.tr[1] / 60 : 0; return S?.bpm && this.on ? this.c.currentTime * S.bpm / 60 : 0; } // für die Lautsprecher im Raum
+  tick() {
+    const S = STATIONS[this.k], now = this.c.currentTime; if (!S?.live || !this.on || this.c.state !== 'running' || !this.b.has('cello')) { this.at = 0; return; } if (this.at < now) this.at = now + .1;
+    if (this.k === 0) while (this.at < now + 1) { this.nacht(this.i++, this.at); this.at += 7.6; } else { const st = 30 / S.bpm; while (this.at < now + .5) { this.jazz(this.i++, this.at, st); this.at += st; } }
+  }
+  N(ins, n, t, g, o) { return this.b.tone(ins, hz(n), { at: t, g, out: this.bus, wet: this.wet, send: .3, ...o }); }
+  H(n, t, g, o) { return this.b.hit(n, { at: t, g, out: this.bus, wet: this.wet, send: .12, j: .015, ...o }); }
+  nacht(i, t) {
+    const [ch, mel] = NACHT[i % 8], soft = .75 + .25 * Math.sin(i * .7); ch.slice(0, 3).forEach((n, k) => { for (const d of [0, 3.7]) this.N('cello', n, t + d + k * .16, (k ? .8 : 1.05) * soft * (d ? .85 : 1), { a: 1.3, pan: [0, -.35, .35][k], lp: 2400, send: .55 }); });
+    if (i % 4 > 1) for (const d of [0, 3.7]) this.N('geige', ch[3], t + d + .5, .4 * soft, { a: 1.8, pan: .2, lp: 3200, send: .8 });
+    if (i % 8 !== 7) { const M = any(MOTIV); let d = 1.1 + Math.random() * 1.6; for (const k of M) { this.N('klavier', mel[k], t + d, .8 + Math.random() * .25, { pan: -.15, send: .7, lp: 3600 }); d += any([.55, .82, 1.1]); } if (Math.random() < .5) this.N('klavier', ch[1], t + .05, .55, { send: .6, lp: 2200 }); }
+    if (Math.random() < .35) this.N('vibra', 12 + any(mel), t + 5.4, .26, { send: .9, pan: .4 });
+  }
+  jazz(i, t, st) { // i = Achtel, die zweite kommt geschwungen später
+    const bar = Math.floor(i / 8), s = i % 8, [root, ch] = JAZZ[bar % 8], next = JAZZ[(bar + 1) % 8][0], solo = Math.floor(bar / 8) % 3, r = Math.random(), h = () => (Math.random() - .5) * .014; if (s % 2) t += st * .3; t += Math.max(0, h());
+    if (!(s % 2)) { const q = s / 2, n = q === 0 ? root : q === 3 ? next + (r < .5 ? 1 : -1) : any([root + 7, root + 12, ch[1] - 12, ch[2] - 12].map(n => n > -8 ? n - 12 : n)); this.N('bass', Math.max(-29, n), t, .52, { send: .08, d: st * 2.3 }); }
+    if (s === 0 || s === 2 || s === 3 || s === 4 || s === 6 || s === 7) this.H('ride', t, s % 4 === 2 ? .13 : .09, { i: s % 4 === 2 ? 1 : 0, pan: .4, d: 1.4 }); if (s === 2 || s === 6) this.H('hihat', t, .12, { pan: -.3 }); if (s % 4 === 2 && r < .75 || r < .06) this.H('besen', t, .05 + r * .05, { lp: 5200, pan: -.1 }); if (s === 0 && bar % 2 === 0) this.H('pauke', t, .14, { lp: 220 });
+    if (s === 0 && r < .8 || s === 3 && r < .35 || s === 5 && r < .22) ch.forEach((n, k) => this.N(solo === 1 ? 'vibra' : 'klavier', n, t + k * .008, .085, { d: s ? .5 : 1.6, pan: -.35, lp: 2600 }));
+    if (bar % 16 > 1 && solo !== 2 && r > (s % 2 ? .72 : .52)) { this.m = Math.max(0, Math.min(8, (this.m ?? 4) + any([-2, -1, -1, 1, 1, 2]))); const S = [...ch, ...ch.map(n => n + 12)].sort((a, b) => a - b); this.N(solo ? 'klavier' : 'vibra', S[Math.min(7, this.m)] + 12, t, .13 + Math.random() * .08, { pan: .15, send: .45, d: 1.8 }); }
   }
 }

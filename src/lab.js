@@ -10,6 +10,7 @@ import { ITEMS, ROOMS, UPLINK, UPGRADES, LEVEL_XP } from './data.js';
 import { QUESTS } from './quests.js';
 import { DIST, distCount } from './network.js';
 import { EXPLORE } from './explore.js';
+import { STATIONS } from './radio.js';
 
 const setLevel = (g, l) => { g.s.level = Math.max(1, Math.min(LEVEL_XP.length, l)); g.s.xp = LEVEL_XP[g.s.level - 1]; g.rollOffers(); };
 const servers = g => [...g.dev.values()].filter(x => isServer(x.d)).map(x => x.d), gens = g => g.s.ents.filter(e => e.kind === 'gen');
@@ -44,6 +45,7 @@ const show = k => g => { if (g.showOn) g.showEnd(g.showOn); g.s.showT = 200; ret
 const day = k => g => g.setDay(k);
 const holo = k => g => (g.emit('holo', k), true);
 const view = k => g => (g.emit('city', k), true); // Aussicht vor dem Fenster
+const kl = (k, v) => g => (g.emit('klang', [k, v]), true), kp = (n, v) => kl('play', [n, v]); // Klangtest
 const lab = (id, n, c, s, G) => ({ id, n, c, s, G });
 // Aufbau des Testmenüs: Bereich, darin Gruppen, darin Knöpfe [Beschriftung, Aktion, was passiert]. Eine Aktion liefert true oder einen Hinweis, warum sie gerade nicht geht.
 // Gruppen ohne Knöpfe ('#…') zeichnet labview.js selbst: Szenen, Minispiele, Wetter, Regler, Schalter, Tempo, Quest
@@ -84,6 +86,16 @@ export const LAB = [
     Alles: { all: ['Von allem 5', g => { for (const k in ITEMS) if (k !== 'shards' && ITEMS[k].cat !== 'oc' && !ITEMS[k].leg) g.s.inv[k] = (g.s.inv[k] || 0) + 5; g.emit('inv'); return true; }], none: ['Leeren', g => (g.s.inv = {}, g.emit('inv'), true)], crt: ['+ 3 Beutekisten', g => (g.give('crate', 3), true)] },
     Legendär: { lg1: ['Nächstes Einzelstück', g => { const k = LEGS.find(k => !g.legHas(k)); return k ? g.legGive(k) : 'Du hast schon alle.'; }, 'Mit Jubel'], lga: ['Alle Einzelstücke', g => { for (const k of LEGS) if (!g.legHas(k)) g.give(k); g.emit('inv'); return true; }] },
     Sortiment: Object.fromEntries([['bracks', 'Alle Racks', (k, x) => k === 'rack' || x.kind === 'rack'], ['bsrv', 'Alle Gehäuse', (k, x) => x.cat === 'server'], ['bpart', 'Alle Bauteile', (k, x) => x.part && x.part !== 'oc' && !x.v], ['bvar', 'Leise und wilde Teile', (k, x) => x.v], ['bgen', 'Alle Stromquellen', (k, x) => x.kind === 'gen'], ['binf', 'Verteilung und Kühlung', (k, x) => ['pdu', 'switch', 'cooler', 'chiller', 'duct'].includes(x.kind)], ['bdeko', 'Alle Möbel', (k, x) => x.kind === 'deko']].map(([id, n, f]) => [id, [n, g => { for (const k in ITEMS) if (f(k, ITEMS[k])) g.s.inv[k] = (g.s.inv[k] || 0) + (ITEMS[k].part ? 4 : 1); g.emit('inv'); return true; }]])) }),
+  lab('klang', 'Klangtest', '#3df0ff', 'Jeden Klang einzeln anhören', {
+    'Alles auf einmal': { kl_all: ['Alle nacheinander', kl('alle'), 'Gut eine Minute, jeder Klang einmal'], kl_stop: ['Anhalten', kl('stopp')] },
+    Bauen: { kl_place: ['Rack aufstellen', kp('place')], kl_mount: ['Server einbauen', kp('mount')], kl_on: ['Server geht an', kp('online')], kl_brk: ['Schutzschalter', kp('breaker', 2)], kl_crk: ['Ratsche', kp('crank', .5)], kl_fix: ['Reparieren', kp('fix')], kl_grab: ['Aufheben', kp('grab')], kl_put: ['Ablegen', kp('place2')] },
+    Kabel: { kl_bend: ['Kabel führen', kp('bend', 2)], kl_plug: ['Stecker, drei Sterne', kp('plug', 3)], kl_plug0: ['Stecker, ohne Sterne', kp('plug', 0)], kl_unpl: ['Abziehen', kp('unplug')], kl_zip: ['Kabelbinder', kp('bend', 7)] },
+    Bedienen: { kl_tick: ['Klick', kp('tick')], kl_hov: ['Drüberfahren', kp('hover')], kl_tab: ['Reiter wechseln', kp('tab')], kl_msg: ['Nachricht', kp('msg')], kl_bad: ['Geht nicht', kp('bad')], kl_buy: ['Kaufen', kp('buy')], kl_acc: ['Annehmen', kp('accept')], kl_al: ['Alarm', kp('alert')], kl_foot: ['Schritt', kp('foot', 2)], kl_sit: ['Hinsetzen', kp('sit')] },
+    Belohnung: { kl_good: ['Treffer', kp('good', 4)], kl_coin: ['Münze', kp('coin', 4)], kl_cash: ['Kasse', kp('cash')], kl_harv: ['Ernten', kp('harvest', 6)], kl_lvl: ['Levelaufstieg', kp('level')], kl_qst: ['Quest geschafft', kp('quest')], kl_jack: ['Volltreffer', kp('jackpot')], kl_core: ['Kern', kp('core')], kl_skl: ['Können', kp('skill')], kl_srg: ['Volle Leistung', kp('surge')] },
+    Minispiele: { kl_smash: ['Zerschlagen', kp('smash', 3)], kl_chomp: ['Robo frisst', kp('chomp', 3)], kl_spit: ['Robo spuckt', kp('spit')], kl_pop: ['Plopp', kp('pop', 3)], kl_hit: ['Einschlag', kp('hit')], kl_zap: ['Funke', kp('zap')], kl_las: ['Laser', kp('laser', 3)], kl_frz: ['Einfrieren', kp('freeze')], kl_spr: ['Sprühdose', kp('spray')], kl_srv: ['Servo', kp('servo', 1)], kl_lau: ['Abschuss', kp('launch')], kl_gho: ['Geist', kp('ghost')], kl_gc: ['Geist gefangen', kp('ghostcatch')], kl_cat: ['Katze', kp('meow')] },
+    'Vor dem Fenster': { kl_do1: ['Donner nah', kl('stadt', ['thunder', 1])], kl_do2: ['Donner fern', kl('stadt', ['thunder', .4])], kl_feu: ['Feuerwerk', kl('stadt', ['feuer', 1])], kl_bahn: ['Schwebebahn', kl('stadt', ['train'])], kl_wal: ['Hologramm-Wal', kl('stadt', ['whale'])], kl_gong: ['Bahnsteigansage', kl('gong')] },
+    'Klang der Orte': Object.fromEntries(ROOMS.map((r, i) => ['kl_o' + i, [r.name, kl('ort', i), i ? '' : 'Läuft, bis du das Tablet schließt']])),
+    Radio: Object.fromEntries(STATIONS.map((q, i) => ['kl_r' + i, [q.n, kl('sender', i), q.d]])) }),
   lab('look', 'Bild', '#ff8ad8', 'Licht und Stimmung', { Grafiktest: '#gfx', Stimmung: '#looks' }),
 ];
 export const DO = Object.assign({}, ...LAB.flatMap(L => Object.values(L.G).filter(q => typeof q === 'object')));
