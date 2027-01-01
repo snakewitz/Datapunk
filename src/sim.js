@@ -422,7 +422,7 @@ export class Game {
 
   // ---------- Simulation ----------
   serverRate(d) { const p = d.parts; if (!p.cpu || !p.ram) return 0; return (ITEMS[p.cpu].val + (p.gpu ? ITEMS[p.gpu].val : 0)) * (1 + ITEMS[p.ram].val) * (p.npu ? 1 + ITEMS[p.npu].val : 1) * (info(d.item).boost || 1) * (1 + (OC + (this.br('grip') ? .02 : 0)) * this.ocLv(d)) * (this.ocLv(d) ? 1 + Math.min(.5, this.card('takt')) : 1); }
-  serverWatt(d) { return Math.round((info(d.item).watt + Object.values(d.parts).reduce((a, k) => a + ITEMS[k].watt, 0)) * (1 + (this.ab('sanft') ? .025 : .05) * this.ocLv(d)) * (d.rolle === 'archiv' ? .5 : d.rolle === 'bild' ? FILM.watt : 1) * this.mod('watt') * (this.ab('spar') ? .9 : 1) * Math.max(.6, 1 - this.card('watt'))); }
+  serverWatt(d) { return Math.round((info(d.item).watt + Object.values(d.parts).reduce((a, k) => a + ITEMS[k].watt, 0)) * (1 + (this.ab('sanft') ? .025 : .05) * this.ocLv(d)) * (d.rolle === 'archiv' ? .5 : d.rolle === 'bild' ? this.s.film?.prem ? FILM.prem : FILM.watt : 1) * this.mod('watt') * (this.ab('spar') ? .9 : 1) * Math.max(.6, 1 - this.card('watt'))); }
   // Wie viel schon mit den eigenen Händen getan ist. Danach schalten sich Besucher und Nebenschauplätze frei (alte Spielstände bringen ihren Schub mit)
   get deeds() { const t = this.s.stats; return (t.harvests || 0) + t.cables + t.sorted + t.repairs + (t.ocs || 0) * 3; }
   // Übertakten: je Stufe +8 % Leistung und +5 % Verbrauch, höchstens so hoch, wie das Level erlaubt, mit der passenden Fähigkeit eine mehr

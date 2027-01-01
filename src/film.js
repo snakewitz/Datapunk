@@ -1,11 +1,11 @@
 // Filmaufträge: Server mit der Karte „Bild“ berechnen Bilder für die Filmstudios. Drei Angebote liegen auf dem Tisch, du nimmst eins. Groß und knapp oder klein und sicher.
 // Rechnen macht heiß: Ein Bildserver zieht mehr Strom und heizt entsprechend. Zu spät heißt nur halber Lohn, nie Strafe. Das Meisterstück ist die Premiere.
-import { ITEMS } from './data.js';
+import { ITEMS, EIN, SOLL } from './data.js';
 import { GLASH } from './waerme.js';
-export const FILM = { takt: [150, 120], watt: 1.35, ab: 10 }; // Sekunden bis zu neuen Angeboten, Mehrverbrauch im Bildbetrieb, ab Level
+export const FILM = { takt: [150, 120], watt: 1.35, prem: 2, ab: 10 }; // Sekunden bis zu neuen Angeboten, Mehrverbrauch im Bildbetrieb und bei der Premiere, ab Level
 export const PREM = { trust: 2, t: 600, heiss: 55, luft: 12 }; // Sekunden bis Mitternacht, kein Rack darüber, so viele Sekunden zu heiß sind insgesamt erlaubt
 const TITEL = ['Regen auf Blech', 'Der letzte Kurier', 'Neonherz', 'Zwölf Etagen Nacht', 'Mika fällt', 'Die Stadt ohne Schlaf', 'Kirschblüten aus Stahl', 'Gleis Null', 'Alles explodiert 12', 'Ein Zimmer über dem Kanal', 'Glaswald', 'Die Frau im Funkloch'];
-const ART = [{ n: 'Werbespot', g: .55, t: 1.9, v: .7, r: 0, s: 'Klein und sicher' }, { n: 'Serienfolge', g: 1, t: 1.35, v: 1.25, r: 1, s: 'Solide' }, { n: 'Actionszene', g: 1.7, t: 1.02, v: 2.5, r: 2, s: 'Groß und knapp' }];
+const ART = [{ n: 'Werbespot', g: .55, t: 1.9, v: .85, r: 0, s: 'Klein und sicher' }, { n: 'Serienfolge', g: 1, t: 1.35, v: 1.1, r: 1, s: 'Solide' }, { n: 'Actionszene', g: 1.7, t: 1.04, v: 1.4, r: 2, s: 'Groß und knapp' }];
 export const FILMREGEL = { // s.film = { L: Angebote, c: laufender Auftrag { n, art, need, have, t, t0, pay, spät }, t: bis zu neuen Angeboten, fertig, pünktlich, zuletzt: Titel für die Hochhäuser, prem: { have, need, t, luft }, fehl }
   bildOpen() { return this.homeInit().own >= GLASH && this.s.level >= FILM.ab; },
   filmInit() { return this.s.film ||= { L: [], c: null, t: 0, fertig: 0, puenkt: 0, zuletzt: '' }; },
@@ -13,7 +13,9 @@ export const FILMREGEL = { // s.film = { L: Angebote, c: laufender Auftrag { n, 
   // Bilder je Sekunde: Die Grafikkarte zählt fast allein
   bildKraft(d) { const p = d.parts; return p?.cpu && p.ram ? (1 + (p.gpu ? ITEMS[p.gpu].tier * 4 : 0) + ITEMS[p.cpu].tier * .5) * (1 + .06 * this.ocLv(d)) * (p.npu ? 1.25 : 1) : 0; },
   bildRate(voll) { return this.bilder().reduce((a, { d, e }) => a + (voll || d.on ? this.bildKraft(d) * (voll ? 1 : e.eff || 1) : 0), 0); },
-  filmNeu() { const f = this.filmInit(), r = Math.max(20, this.bildRate(1)), frei = TITEL.filter(t => t !== f.zuletzt && !f.L.some(o => o.n === t)); f.L = ART.map((A, i) => { const T = frei.splice(Math.floor(this.rnd() * frei.length), 1)[0], need = Math.round(r * 240 * A.g * (.9 + this.rnd() * .2) / 10) * 10, t = Math.round(240 * A.g * A.t / 5) * 5; return { id: this.id(), n: T, art: i, need, have: 0, t, t0: t, pay: Math.round(this.lohn(2.1 * A.v)) }; }); f.t = FILM.takt[0] + this.rnd() * FILM.takt[1]; this.emit('film', { st: 'neu' }); },
+  // Was eine Minute Rechenzeit wert ist: so viel, wie dieselben Server sonst einbringen würden. Alte Karten zählen entsprechend weniger
+  filmWert() { const o = Math.max(GLASH, this.ort), soll = 1 + 4.5 * (o + 1); return Math.max(this.lohn(.15), EIN[o] * Math.min(1.3, this.bilder().reduce((a, x) => a + Math.min(1.4, this.bildKraft(x.d) / soll) ** 1.4, 0) / SOLL[o])); },
+  filmNeu() { const f = this.filmInit(), r = Math.max(20, this.bildRate(1)), frei = TITEL.filter(t => t !== f.zuletzt && !f.L.some(o => o.n === t)); f.L = ART.map((A, i) => { const T = frei.splice(Math.floor(this.rnd() * frei.length), 1)[0], need = Math.round(r * 240 * A.g * (.9 + this.rnd() * .2) / 10) * 10, t = Math.round(240 * A.g * A.t / 5) * 5; return { id: this.id(), n: T, art: i, need, have: 0, t, t0: t, pay: Math.round(this.filmWert() * 4 * A.g * A.v) }; }); f.t = FILM.takt[0] + this.rnd() * FILM.takt[1]; this.emit('film', { st: 'neu' }); },
   filmAn(id) { const f = this.filmInit(), o = f.L.find(o => o.id === id); if (!o || f.c || f.prem || !this.bilder().length) return false; f.c = o; f.L = []; this.emit('film', { st: 'an', o }); return true; },
   filmTick(dt) {
     this.bildV = 0; if (!this.bildOpen()) return; const f = this.filmInit(), r = this.bildRate(); this.bildV = r; if (f.prem) return this.premTick(dt, r);
