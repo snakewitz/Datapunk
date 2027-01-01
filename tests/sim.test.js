@@ -408,3 +408,5 @@ test('Sessel: Durchatmen bringt fünf Minuten lang 10 % mehr, danach braucht es 
   for (let i = 0; i < 301 * 4; i++) g.tick(.25); assert.equal(g.s.rest, 0); assert.ok(Math.abs(g.netMult / m - 1) < .02); g.s.stats.time += 500; assert.equal(g.restUp(), true);
   const k = new Game(JSON.parse(JSON.stringify(g.s))); assert.equal(k.s.rest, 300);
 });
+
+test('Hartstrom: nur ganze Lieder und nur echte SoundCloud-Links', async () => { const { gut, eigen, STILE } = await import('../src/hart.js'), { STATIONS, FOLGE } = await import('../src/radio.js'); assert(!gut({ policy: 'SNIP', duration: 3e4 })); assert(!gut({ policy: 'ALLOW', duration: 4e6 })); assert(gut({ policy: 'MONETIZE', duration: 2e5 })); assert.equal(eigen('https://m.soundcloud.com/missk8/bogota?si=3'), 'https://soundcloud.com/missk8/bogota'); for (const t of ['', 'https://evil.com/soundcloud.com/x', 'https://soundcloud.com.evil.de/x', 'javascript:alert(1)']) assert.equal(eigen(t), ''); for (const S of Object.values(STILE)) assert(S.L.length > 2 && S.bpm); assert.deepEqual([...FOLGE].sort(), STATIONS.map((q, i) => i)); });

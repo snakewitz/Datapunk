@@ -8,10 +8,11 @@ export function start() {
   if (ctx) return ctx.resume(); ctx = new (window.AudioContext || window.webkitAudioContext)();
   const gain = (v, to) => { const g = ctx.createGain(); g.gain.value = v; g.connect(to); return g; }, comp = ctx.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 4; comp.attack.value = .004; comp.release.value = .16; out = gain(vol.all, ctx.destination); comp.connect(out);
   master = gain(vol.sfx, comp); rainG = gain(vol.rain * .52, out); humG = gain(0, out); music = gain(vol.music, out); bank = new Bank(ctx, master, rainG);
-  radio = new Radio(bank, music); radio.vol(vol.all * vol.music); radio.set(chan); bank.load('fx').then(() => bank.load('note')).then(() => bank.load('fern')).then(weather); setTimeout(weather, 1500);
+  radio = new Radio(bank, music); radio.hart.set(...wahl); radio.say = n => song?.(n); radio.vol(vol.all * vol.music); radio.set(chan); bank.load('fx').then(() => bank.load('note')).then(() => bank.load('fern')).then(weather); setTimeout(weather, 1500);
   setInterval(() => { if (ctx.state !== 'running') return; if (sky && vol.all * vol.rain) { sky.tick(); amb.tick(); } ticks(); }, 250); setInterval(() => radio.tick(), 120);
 }
 export function station(k) { chan = k; radio?.set(k); }
+let wahl = ['alle', ''], song = null; export function hart(stil, link) { wahl = [stil, link]; radio?.hart.set(stil, link); } export const hartfunk = () => radio?.hart || null; export function onSong(f) { song = f; } // Hartstrom: Stil oder eigener Link, und was gerade läuft
 export const beat = () => radio?.beat || 0;
 let humLevel = 0;
 export function setVol(k, v) { vol[k] = v; if (!ctx) return; weather(); radio.vol(vol.all * vol.music); if (k === 'hum') return hum(humLevel); ({ all: out, sfx: master, music, rain: rainG })[k].gain.value = k === 'rain' ? v * .52 : v; }

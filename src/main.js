@@ -21,7 +21,7 @@ import { Courier } from './courier.js';
 import { SKILLS } from './grow.js';
 import { FixGame, FIX } from './fixgame.js';
 import { UI, $, nf, cr, itemName, MOODS } from './ui.js';
-import { STATIONS } from './radio.js';
+import { STATIONS, FOLGE } from './radio.js';
 import { ART, SPRAYB } from './graffiti.js';
 import { BOSSB } from './boss.js';
 import * as snd from './audio.js';
@@ -45,10 +45,10 @@ await Promise.all([500, 700].map(w => document.fonts.load(`${w} 20px "Chakra Pet
 const world = new World($('c'), game), cam = world.cam;
 const pl = { p: V(3.6, 1.66, 4.6), yaw: 0, pitch: -.06, bob: 0, low: false, duck: 0, v: { x: 0, z: 0 }, lean: 0, run: 0 }, TAU = Math.PI * 2, keys = {}; let playing = false, noSave = false, marked = null;
 const save = () => { game.s.at = Date.now(); if (!noSave) localStorage.setItem(KEY, JSON.stringify(game.s, (k, v) => k === 'q' ? undefined : v)); };
-const applyOpts = () => { cam.fov = opts.fov; world.quality = opts.quality; world.refl = opts.refl; world.flashO = opts.flash ? 1 : .12; world.city.flashK = world.flashO * world.gx.flash; world.resize(); for (const k of ['all', 'sfx', 'music', 'rain', 'hum']) snd.setVol(k, opts[k]); snd.station(opts.station || 0); document.documentElement.style.setProperty('--hs', opts.hud); world.grade.enabled = !!opts.fx; };
+const applyOpts = () => { cam.fov = opts.fov; world.quality = opts.quality; world.refl = opts.refl; world.flashO = opts.flash ? 1 : .12; world.city.flashK = world.flashO * world.gx.flash; world.resize(); for (const k of ['all', 'sfx', 'music', 'rain', 'hum']) snd.setVol(k, opts[k]); snd.hart(opts.hstil || 'alle', opts.hlink || ''); snd.station(opts.station || 0); document.documentElement.style.setProperty('--hs', opts.hud); world.grade.enabled = !!opts.fx; };
 
 const labReset = () => { cancel(); if (courier.on) courier.stop(); pl.low = false; sg.leave(true); fx.leave(true); bino.leave(); seat.drop(); shows.stop(true); pl.p.set(3.6, 1.66, 4.6); pl.yaw = 0; relook(); world.syncAll(); sel = 'hand'; drawHot(); ui.fresh(); save(); };
-const ui = new UI(game, { opts, canBack: () => !!game.s.lab?.scene && !!read(BACK), lab(a, k, v) { game.s.lab ||= {};
+const ui = new UI(game, { opts, hart: () => snd.hartfunk(), canBack: () => !!game.s.lab?.scene && !!read(BACK), lab(a, k, v) { game.s.lab ||= {};
     if (a === 'scene') { const lab = game.s.lab; if (!lab.scene) { save(); localStorage.setItem(BACK, localStorage.getItem(KEY)); } game.s = SCENES[k][2](); game.grow(); game.s.lab = { ...lab, scene: 1 }; // eigener Stand wird vor der ersten Szene gesichert
       game.rebuild(); game.tidy(2500); if (!game.s.offers.length) game.rollOffers(); labReset(); closeTerm(); ui.say(`<b>${SCENES[k][0]}</b>${SCENES[k][1]}`, 'lvl', 2200); return true; }
     if (a === 'gfx') { openGfx(); return true; } if (a === 'mlv') { game.s.lab.mlv = k; return true; } if (a === 'mini') { tryMini(k.slice(2)); return true; }
@@ -83,6 +83,7 @@ const SHOWT = { neujahr: ['<b>Gleich ist Mitternacht</b>Schnell ans Fenster', 'g
 const out = new Outside(world, game, { sound: (n, k) => S(n, k), word: (p, a, b, c) => bang(p, a, b, c, 'o'), album: () => { try { return JSON.parse(localStorage.getItem(FOTOKEY)) || []; } catch { return []; } }, bino: () => bino.open(),
   help() { const q = game.helpOut(); if (q?.need) { S('bad'); ui.toast(`Dafür brauchst du ${nf(q.need)} W übrig. Bau mehr Strom`, 'bad', 2600); } },
   board() { openTerm('infra'); } });
+snd.onSong(n => { if (playing && !ui.isOpen) { const e = document.createElement('i'); e.textContent = n.t + ' von ' + n.u; ui.toast('♪ ' + e.innerHTML, 'song', 3200); } });
 for (const k of ['ent', 'entgone']) game.on(k, () => { if (out.check()) sillBox(); }); game.on('toast', t => ui.toast(t, 'good', 1600));  game.on('gong', () => snd.gong(1)); game.on('klang', ([k, v]) => { if (k !== 'sender') return snd.demo(k, v); opts.station = v; localStorage.setItem(OKEY, JSON.stringify(opts)); applyOpts(); });
 const seat = new Seat(world, game, pl, { sound: (n, k) => S(n, k), rest() { const r = game.restUp(); if (r) S('skill'); save(); return r ? 'Du atmest durch. Fünf Minuten lang 10 % mehr Erlös.' : ''; } });
 const bino = new Bino(world, game, { cr, sound: (n, k) => S(n, k), reward(k) { const r = game.spot(k); S(r.again ? 'pop' : r.rare ? 'jackpot' : 'quest', 6); if (!r.again) { ui.coins(innerWidth / 2, innerHeight * .5, r.rare ? 30 : 16, 100, 50); save(); } return r; }, leave() { cam.fov = opts.fov; cam.updateProjectionMatrix(); relook(); } });
@@ -214,7 +215,7 @@ const TOUCH = {
   d_seat: ['Hinsetzen', e => { select('hand'); stand(); down = false; seat.open(e); }],
   d_vend: ['Nudeln kaufen', e => { const q = game.noodles(); if (!q.ok) { S('bad'); return ui.toast(`Eine Portion kostet ${cr(q.v)}`, 'bad'); } S('slurp'); fun(e, '#ff8a1f', any(['SCHLÜRF!', 'SCHARF!', 'MAMPF!', 'NACHSCHLAG!']), 'Einnahmen +25 %, drei Minuten', 'hot sm'); ui.float('−' + cr(q.v)); save(); }],
   d_lamp: ['Lichtstimmung wechseln', e => { const L = game.s.light, i = MOODS.findIndex(m => m[1] === L.a && m[2] === L.b), m = MOODS[(i + 1) % MOODS.length]; L.a = m[1]; L.b = m[2]; world.applyLight(); S('breaker', 3); fun(e, m[1], any(['KLICK!', 'KNIPS!', 'STIMMUNG!']), m[0]); save(); }],
-  d_radio: ['Sender wechseln', e => { opts.station = ((opts.station || 0) + 1) % STATIONS.length; localStorage.setItem(OKEY, JSON.stringify(opts)); snd.station(opts.station); S('dial'); const q = STATIONS[opts.station]; fun(e, '#12dfff', any(['KRRRZ!', 'BZZT!', 'KLACK!', 'LAUTER!']), q.n + ': ' + q.d); }],
+  d_radio: ['Sender wechseln', e => { opts.station = FOLGE[(FOLGE.indexOf(opts.station || 0) + 1) % FOLGE.length]; localStorage.setItem(OKEY, JSON.stringify(opts)); snd.station(opts.station); S('dial'); const q = STATIONS[opts.station]; fun(e, '#12dfff', any(['KRRRZ!', 'BZZT!', 'KLACK!', 'LAUTER!']), q.n + ': ' + q.d); }],
   d_plant: ['Schütteln', e => { S('leaf'); fun(e, '#ff5c93', any(['RASCHEL!', 'BLÄTTER!', 'HATSCHI!', 'WISPER!'])); world.burst(top(e), '#ffb3cc', 30, .5); }],
   d_lava: ['Antippen', e => { S('blub'); fun(e, '#ff2f6d', any(['BLUBB!', 'BLOPP!', 'GLUCKS!', 'WABER!'])); }],
   d_koi: ['Füttern', e => { S('blub', 2); fun(e, '#12dfff', any(['PLITSCH!', 'SCHNAPP!', 'BLUBB!', 'HUNGER!'])); world.burst(top(e), '#ff8a5f', 14, .5); }],

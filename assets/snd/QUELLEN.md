@@ -15,6 +15,8 @@ Alle Klänge sind Aufnahmen echter Gegenstände, Orte und Instrumente. Geschnitt
 | Regen FM: The candle, I care, Talk to me | Loyalty Freak Music, Album „Instrumental R&B Beats to Sing or Rap On“ | CC0 1.0 |
 | Neonautobahn: Horizon Ending, Powerful Stasis, Granular Dreams | Soft And Furious, Album „You Know Where To Find Me“ | CC0 1.0 |
 
+Der Sender Hartstrom (Hardstyle, Rawstyle, Hardcore, Uptempo, Slowtempo) enthält keine Dateien im Spiel. Er spielt die Songs live über den offiziellen Player von [SoundCloud](https://soundcloud.com), mit Namen und Link zum Original. Die Rechte liegen bei den jeweiligen Künstlern.
+
 Nachtstrom und Kellerjazz spielt das Spiel selbst, mit den Instrumenten von oben.
 
 ## MIT-Lizenz der Tastenklicks

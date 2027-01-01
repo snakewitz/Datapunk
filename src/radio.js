@@ -1,8 +1,11 @@
-// Radio: zwei Sender spielt das Spiel selbst mit aufgenommenen Instrumenten, zwei bringen echte Stücke (CC0, siehe assets/snd/QUELLEN.md).
+// Radio: zwei Sender spielt das Spiel selbst mit aufgenommenen Instrumenten, zwei bringen echte Stücke (CC0, siehe assets/snd/QUELLEN.md), Hartstrom kommt live von SoundCloud (hart.js).
+import { Hart } from './hart.js';
 export const STATIONS = [
   { n: 'Nachtstrom', d: 'Cello, Klavier, viel Raum', live: 1 }, { n: 'Regen FM', d: 'Ruhige Beats zum Schrauben', L: [['m_regen1', 70], ['m_regen2', 65], ['m_regen3', 65]] },
   { n: 'Neonautobahn', d: 'Elektronik für lange Nächte', L: [['m_auto1', 93.25], ['m_auto2', 80], ['m_auto3', 75]] }, { n: 'Kellerjazz', d: 'Kontrabass, Vibrafon, Besen', live: 1, bpm: 88 }, { n: 'Funkstille', d: 'Radio aus' },
+  { n: 'Hartstrom', d: 'Hardstyle, Rawstyle, Hardcore, Uptempo und Slowtempo', sc: 1 },
 ];
+export const FOLGE = [0, 1, 2, 3, 5, 4]; // Reihenfolge in Menü und Radio, gespeichert wird die Nummer oben
 const hz = n => 220 * 2 ** (n / 12), any = L => L[Math.floor(Math.random() * L.length)];
 // Nachtstrom: Akkorde als [Cello tief, Cello Mitte, Cello hoch, Geige], dazu Töne, aus denen das Klavier seine Motive nimmt
 const NACHT = [[[-24, -12, -5, 7], [3, 7, 10, 12, 15]], [[-28, -16, -9, 3], [0, 3, 7, 8, 12]], [[-21, -9, -5, 10], [3, 7, 10, 15, 19]], [[-26, -14, -7, 5], [2, 5, 10, 14, 17]], [[-19, -7, -4, 8], [0, 5, 8, 12, 15]], [[-24, -9, -5, 12], [3, 7, 10, 15, 19]], [[-16, -9, -4, 7], [0, 3, 7, 12, 15]], [[-17, -5, -1, 5], [2, 5, 7, 11, 14]]];
@@ -10,19 +13,20 @@ const MOTIV = [[0, 2, 1], [3, 2, 0], [1, 3, 4, 2], [4, 3, 1], [2, 0]];
 // Kellerjazz: Quintfall in Moll, je Takt [Grundton, Akkordtöne]
 const JAZZ = [[-19, [-4, 0, 3, 7]], [-26, [-4, 2, 7, 10]], [-21, [-5, -2, 2, 5]], [-28, [0, 3, 7, 10]], [-22, [0, 2, 5, 8]], [-29, [-1, 5, 8, 11]], [-24, [-2, 2, 3, 7]], [-24, [-3, 0, 3, 7]]];
 export class Radio {
-  constructor(bank, out) { this.b = bank; this.c = bank.c; this.k = 0; this.i = 0; this.at = 0; this.on = true; const g = this.bus = this.c.createGain(), l = this.live = this.c.createGain(); g.connect(out); l.connect(g); const w = this.wet = this.c.createGain(), v = this.c.createConvolver(); w.connect(v); v.connect(l); this.v = v; this.space(); }
+  constructor(bank, out) { this.b = bank; this.c = bank.c; this.k = 0; this.i = 0; this.at = 0; this.on = true; const g = this.bus = this.c.createGain(), l = this.live = this.c.createGain(); g.connect(out); l.connect(g); const w = this.wet = this.c.createGain(), v = this.c.createConvolver(); w.connect(v); v.connect(l); this.v = v; this.space(); this.hart = new Hart(n => this.say?.(n)); }
   space() { const c = this.c, sr = c.sampleRate, n = Math.floor(sr * 3.4), b = c.createBuffer(2, n, sr); for (let ch = 0; ch < 2; ch++) { const d = b.getChannelData(ch); let a = 0; for (let i = 0; i < n; i++) { const q = i / n; a += (Math.random() * 2 - 1 - a) * (.4 * Math.exp(-q * 3) + .04); d[i] = a * Math.exp(-q * 6.5) * Math.min(1, i / (sr * .03)); } } this.v.buffer = b; }
-  set(k) { if (k === this.k && this.go) return; this.go = 1; this.k = k; this.i = 0; this.at = 0; this.bus.gain.setTargetAtTime(1, this.c.currentTime, .1); this.live.gain.value = k ? 1.15 : .5; this.stream(); }
-  vol(v) { const on = v > 0; if (on !== this.on) { this.on = on; this.stream(); } }
-  pause(p) { this.p = p; if (this.el) p ? this.el.pause() : this.on && STATIONS[this.k]?.L && this.el.play().catch(() => {}); }
+  set(k) { if (k === this.k && this.go) return; this.go = 1; this.k = k; this.i = 0; this.at = 0; this.bus.gain.setTargetAtTime(1, this.c.currentTime, .1); this.live.gain.value = k ? 1.15 : .5; this.stream(); this.harder(); }
+  harder() { this.hart.play(!!STATIONS[this.k]?.sc && this.on && !this.p); }
+  vol(v) { const on = v > 0; this.hart.vol(v); if (on !== this.on) { this.on = on; this.stream(); this.harder(); } }
+  pause(p) { this.p = p; if (this.el) p ? this.el.pause() : this.on && STATIONS[this.k]?.L && this.el.play().catch(() => {}); this.harder(); }
   // Ganze Stücke werden beim Hören geladen, nicht vorab
   stream(next) {
     const L = STATIONS[this.k]?.L; if (!L || !this.on) { this.el?.pause(); this.tr = null; return; }
     if (!this.el) { const e = this.el = new Audio(); e.preload = 'none'; e.onended = () => this.stream(1); const g = this.c.createGain(); g.gain.value = .6; this.c.createMediaElementSource(e).connect(g); g.connect(this.bus); } const n = L.length, j = next ? (L.indexOf(this.tr) + 1) % n : Math.floor(Math.random() * n); this.tr = L[j]; this.el.src = new URL(`../assets/snd/${this.tr[0]}.ogg`, import.meta.url).href; if (!this.p) this.el.play().catch(() => {});
   }
-  get beat() { const S = STATIONS[this.k]; if (S?.L) return this.tr && this.el && !this.el.paused ? this.el.currentTime * this.tr[1] / 60 : 0; return S?.bpm && this.on ? this.c.currentTime * S.bpm / 60 : 0; } // für die Lautsprecher im Raum
+  get beat() { const S = STATIONS[this.k]; if (S?.sc) return this.hart.beat; if (S?.L) return this.tr && this.el && !this.el.paused ? this.el.currentTime * this.tr[1] / 60 : 0; return S?.bpm && this.on ? this.c.currentTime * S.bpm / 60 : 0; } // für die Lautsprecher im Raum
   tick() {
-    const S = STATIONS[this.k], now = this.c.currentTime; if (!S?.live || !this.on || this.c.state !== 'running' || !this.b.has('cello')) { this.at = 0; return; } if (this.at < now) this.at = now + .1;
+    this.hart.tick(); const S = STATIONS[this.k], now = this.c.currentTime; if (!S?.live || !this.on || this.c.state !== 'running' || !this.b.has('cello')) { this.at = 0; return; } if (this.at < now) this.at = now + .1;
     if (this.k === 0) while (this.at < now + 1) { this.nacht(this.i++, this.at); this.at += 7.6; } else { const st = 30 / S.bpm; while (this.at < now + .5) { this.jazz(this.i++, this.at, st); this.at += st; } }
   }
   N(ins, n, t, g, o) { return this.b.tone(ins, hz(n), { at: t, g, out: this.live, wet: this.wet, send: .3, ...o }); }
