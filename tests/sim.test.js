@@ -444,3 +444,12 @@ test('Sessel: Durchatmen bringt fünf Minuten lang 10 % mehr, danach braucht es 
 });
 
 test('Hartstrom: nur ganze Lieder und nur echte SoundCloud-Links', async () => { const { gut, eigen, STILE } = await import('../src/hart.js'), { STATIONS, FOLGE } = await import('../src/radio.js'); assert(!gut({ policy: 'SNIP', duration: 3e4 })); assert(!gut({ policy: 'ALLOW', duration: 4e6 })); assert(gut({ policy: 'MONETIZE', duration: 2e5 })); assert.equal(eigen('https://m.soundcloud.com/missk8/bogota?si=3'), 'https://soundcloud.com/missk8/bogota'); for (const t of ['', 'https://evil.com/soundcloud.com/x', 'https://soundcloud.com.evil.de/x', 'javascript:alert(1)']) assert.equal(eigen(t), ''); for (const S of Object.values(STILE)) assert(S.L.length > 2 && S.bpm); assert.deepEqual([...FOLGE].sort(), STATIONS.map((q, i) => i)); });
+
+test('Einstellungen: jeder Regler hat einen Standard, Abweichungen werden erkannt', async () => {
+  const { STD, istStd, allesStd } = await import('../src/optionen.js'), T = readFileSync(new URL('../src/ui.js', import.meta.url), 'utf8'), i = T.indexOf("if (this.tab === 'set')"), Z = T.slice(i, T.indexOf('</div>\'; }', i)), K = [...Z.matchAll(/\b[rc]\('(\w+)', '/g)].map(m => m[1]);
+  assert.ok(K.length >= 14, K.join()); for (const k of K) assert.ok(k in STD, k); assert.ok(allesStd({ ...STD })); assert.ok(allesStd({ ...STD, station: undefined, col_net: 2 })); assert.ok(!allesStd({ ...STD, hum: .3 })); assert.ok(istStd('sfx', .6000001)); assert.ok(!istStd('mini', 0));
+});
+
+test('Hitze: ohne Kühlung ist bei 112 °C Schluss', () => {
+  const g = new Game(SCENES.mittel[2]()), e = g.s.ents.find(e => e.kind === 'rack'); g.s.cables = g.s.cables.filter(c => c.type !== 'cool'); g.indexCables(); let m = 0; for (let i = 0; i < 400; i++) { for (const q of g.s.ents) if (q.kind === 'rack') { q.glow = false; q.rest = 0; q.hotT = 0; } g.update(.5); m = Math.max(m, e.temp); } assert.ok(m <= 112 && m > 90, String(m));
+});

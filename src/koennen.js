@@ -58,7 +58,7 @@ export const TAFEL = {
   geduld: F('leute', 0, 'Einen Moment noch', 'Einmal je Auftrag setzt du die Expresszeit wieder auf Anfang.'),
   riecher: F('leute', 0, 'Guter Riecher', 'Datengeister, Kurierdrohnen und Datenstürme kommen 25 % öfter.', { br: 'luck' }),
   vier: F('leute', 1, 'Vierter Auftrag', 'Vier Aufträge laufen gleichzeitig statt drei.', { br: 'jobs' }),
-  mund: F('leute', 1, 'Mundpropaganda', 'Das Vertrauen der Viertel wächst ein Viertel schneller.'),
+  mund: F('leute', 1, 'Weitersagen', 'Das Vertrauen der Viertel wächst ein Viertel schneller.'),
   neu: F('leute', 1, 'Neu mischen', 'Gefallen dir die drei Karten nicht, ziehst du einmal neu.'),
   jagd: F('leute', 2, 'Viertes Kopfgeld', 'Vier Kopfgelder laufen gleichzeitig statt drei.', { br: 'hunt' }),
   stamm: F('leute', 2, 'Gern geschehen', 'Gelöste Tickets bringen doppelt so viel Vertrauen.'),

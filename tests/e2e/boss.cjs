@@ -6,7 +6,7 @@ const wall = require('../lib/wall.cjs');
   p.on('pageerror', e => errs.push(e.stack)); p.on('console', m => { if (m.type() === 'error') errs.push(m.text().slice(0, 700)); }); const st = (f, a) => p.evaluate(f, a), wait = (f, a) => p.waitForFunction(f, a, { timeout: 25000 }), click = async () => { await p.mouse.down(); await p.mouse.up(); };
   await p.addInitScript(() => { localStorage['datapunk.opts'] = JSON.stringify({ full: 0, quality: 0, all: 0 }); }); await p.goto('http://localhost:8099/'); await p.waitForFunction('window.datapunk'); await p.click('#mode'); await p.evaluate(() => document.querySelector('[data-k=klein]').click()); await p.waitForFunction(() => document.getElementById('term').hidden); let mx = 320, my = 180; await p.mouse.move(mx, my);
   const shot = async n => { if (S !== '/tmp') await p.screenshot({ path: S + '/' + n + '.png' }); };
-  await st(() => { const g = datapunk.game; g.s.nextEvent = g.s.ghostT = g.s.courT = g.s.stormT = 99999; g.s.level = 4; g.s.stats.harvests = 20; g.s.stats.jobs = 1; });
+  await st(() => { const g = datapunk.game; g.s.nextEvent = g.s.ghostT = g.s.courT = g.s.stormT = 99999; g.s.level = 4; g.s.alt = 1; g.s.stats.harvests = 20; g.s.stats.jobs = 1; });
   const open = async () => { await wall(p, 'boss'); await wait(() => document.querySelector('.boss:not(.mine)')); };
   await open(); assert.match(await p.textContent('.boss:not(.mine)'), /Der Eintreiber/); await p.waitForTimeout(700); await shot('bo_0'); await p.click('.boss:not(.mine) .btn'); await wait(() => datapunk.fx.on && datapunk.fx.kind === 'boss' && document.getElementById('term').hidden); await wait(() => datapunk.fx.g.dt > .9); await shot('bo_1');
   // Bot: greift die nächste Bombe und wirft sie auf den Boss

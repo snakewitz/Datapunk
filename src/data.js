@@ -79,7 +79,7 @@ export const ITEMS = {
   d_plant: { cat: 'deko', name: 'Neon-Bonsai', price: 80, lvl: 1, kind: 'deko', h: 1.1, desc: 'Kunstlaub, echte Ruhe.' },
   d_seat:  { cat: 'deko', name: 'Lounge-Sessel', price: 90, lvl: 1, kind: 'deko', h: 1.15, desc: 'Stell ihn ans Fenster und setz dich. Wer kurz durchatmet, verdient danach fünf Minuten lang 10 % mehr.' },
   d_lamp:  { cat: 'deko', name: 'Lichtsäule', price: 140, lvl: 1, kind: 'deko', h: 1.9, desc: 'Anklicken wechselt die Lichtstimmung im ganzen Raum.' },
-  d_radio: { cat: 'deko', name: 'Ghettoblaster', price: 420, lvl: 2, kind: 'deko', h: .95, desc: 'Anklicken wechselt den Sender: Lo-Fi, Synthwave, Chiptunes.' },
+  d_radio: { cat: 'deko', name: 'Ghettoblaster', price: 420, lvl: 2, kind: 'deko', h: .95, desc: 'Anklicken wechselt den Sender.' },
   d_vend:  { cat: 'deko', name: 'Nudelautomat', price: 600, lvl: 3, kind: 'deko', h: 1.9, desc: 'Eine Portion Nudeln bringt drei Minuten lang 25 % mehr Einnahmen.' },
   d_game:  { cat: 'deko', name: 'Spielautomat', price: 2400, lvl: 4, kind: 'deko', h: 1.75, desc: 'Spielbar! Funkenflug ohne Ende. Zahlt pro Engstelle und Kerne für Rekorde.' },
   d_holo:  { cat: 'deko', name: 'Holo-Skulptur', price: 15000, lvl: 6, kind: 'deko', h: 1.7, desc: 'Dreht sich. Bedeutet nichts. Teuer.' },

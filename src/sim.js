@@ -456,7 +456,8 @@ export class Game {
       const K = info(e.item || 'rack'); e.rb = { S: .15, A: .08, B: .03 }[e.rank] || 0; e.cap = 600 * (K.air || 1) * (this.ab('luft') ? 1.4 : 1) * (this.aisle(e) ? 1.25 : 1) + (K.ice || 0); e.row = this.rowBonus(e);
       for (const d of e.devs) if (d.ch) { const c = this.ent.get(d.ch), cc = info(c.item).cap; e.cap += info(d.item).cap * Math.min(1, cc / Math.max(1, c.use)); }
       coolCap += e.cap; heat += e.heat;
-      const target = 22 + e.heat / e.cap * 45; e.temp += (target - e.temp) * Math.min(1, dt / 12); if (e.rest > 0) e.temp = Math.min(e.temp, HEAT.cap);
+      const target = Math.min(112, 22 + e.heat / e.cap * 45); // heißer wird es nicht, vorher drosselt alles auf ein Viertel
+      e.temp += (target - e.temp) * Math.min(1, dt / 12); if (e.rest > 0) e.temp = Math.min(e.temp, HEAT.cap);
       e.eff = e.temp > 72 ? Math.max(.25, 1 - (e.temp - 72) / 45) : 1; if (e.temp > 72) this.hot++;
       for (const d of e.devs) if (isServer(d)) { d.rate = 0; if (!d.on) continue;
         const nd = d.nd && this.dev.get(d.nd).d, sf = nd && nd.load > this.swCap(nd) ? this.swCap(nd) / nd.load : 1;
@@ -573,7 +574,7 @@ export class Game {
   sell(k) { const v = this.sellValue(k); if (!v || !this.take(k)) return 0; this.s.credits += v; return v; }
   buyInfra(which) {
     if (which === 'room') return this.moveTo(this.homeInit().own + 1); const L = { uplink: UPLINK }[which], n = L[this.s[which] + 1]; if (!n || this.s.credits < n.cost || (n.lvl && this.s.level < n.lvl)) return false;
-    this.s.credits -= n.cost; this.tat('kern', 2, which + this.s[which]); this.merk('Uplink ' + n.name);
+    this.s.credits -= n.cost; this.tat('kern', 2, which + this.s[which]); this.merk('Uplink Stufe ' + (this.s[which] + 1));
     this.s[which]++; this.rebuild(); this.emit('panel'); this.emit('cables'); return true;
   }
   // Was die Vormieter liegen ließen
