@@ -62,6 +62,8 @@ Dann `http://localhost:8080` öffnen.
 | `src/wasser.js`, `src/flut.js` | Hochwasser: Regeln mit der Hochwassernacht als Meisterstück, dazu die steigende Wasserfläche mit Treibgut |
 | `src/keller.js`, `src/versteck.js` | Was das Gewölbe sagt und zeigt, und was hinter der Südwand liegt |
 | `src/abend.js`, `src/gaeste.js`, `src/cafe.js` | Netzcafé: Regeln für Gäste, Antwortzeit, Abendwelle und Turnierabend, der Saal hinter Glas und was das Café sagt und zeigt |
+| `src/waerme.js`, `src/film.js`, `src/klima.js`, `src/glashaus.js`, `src/trailer.js` | Glashaus: Regeln für Luft, Gänge, Abwärme, Filmaufträge und Premiere, Dachfenster und Pflanze, die Seite an der Monitorwand, der fertige Film auf den Hochhäusern |
+| `src/bauplan.js` | Bauplan: ab 25 Servern von Hand kopiert C ganze Server |
 | `src/thermo.js` | Wärmebild (H), sobald die Fähigkeit steckt |
 | `src/zeitview.js` | Spielzeiten im Testmenü: was man wo wie lange macht. Liegt nur im Spielstand |
 | `src/platz.js`, `src/alt.js` | Zwei Spielstände und die Übernahme alter Stände |

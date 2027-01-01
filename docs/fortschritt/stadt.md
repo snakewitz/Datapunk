@@ -18,9 +18,9 @@ Drei Regeln:
 |---|---|---|---|---|---|
 | Nudelgasse | Der Bestellfunk ist abgeschaltet | Bestellungen und Lieferdrohnen | Zwei Drohnen starten an der Nudelbar und liefern an die Balkone gegenüber | Bis zu sieben Drohnen | gebaut |
 | Wohnturm 9 | Lotus hat die Haussteuerung gekündigt | Licht, Türen, Aufzüge | Elf Stockwerke gehen an, zwei Aufzüge fahren | Ab Stufe 4 hängt eine Lichterkette auf dem Dach | gebaut |
-| Hafen | Die Frachtlisten sind weg, kein Kran weiß, was wohin gehört | Kräne und Containerlager | Die Kräne heben wieder, im gleichen Takt | Mehr Schiffe am Kai | mit 7.3 |
-| Spielhallen | Der Spielserver steht am anderen Ende der Welt | Spiele in Echtzeit | Die Hallen leuchten im Takt der laufenden Runde | Finale auf der Fassade | mit 7.3 |
-| Unterstadt | Offiziell gibt es sie nicht | Pumpen und Lampen unter den Brücken | Lampen gehen in einer Reihe an | Schmuggelboote mit Laternen | mit 7.3 |
+| Hafen | Die Frachtlisten sind weg, kein Kran weiß, was wohin gehört | Kräne und Containerlager | Zwei Kräne beladen einen Kahn, Kiste für Kiste | Ab Stufe 4 ein zweiter Kahn | 7.3 |
+| Spielhallen | Der Spielserver steht am anderen Ende der Welt | Spiele in Echtzeit | Achtzehn Lichtsäulen hinter dem Riesenrad tanzen zur laufenden Runde | Größere Wellen ab Stufe 4 | 7.3 |
+| Unterstadt | Offiziell gibt es sie nicht | Pumpen und Lampen unter den Brücken | Laternen an der Kaimauer gehen nacheinander an | Ab Stufe 2 Boote ohne Kennung, mit Laterne | 7.3 |
 | Filmstudios | Die Rechenzeit wurde zu teuer | Bildberechnung | Trailer auf den Hochhäusern, den deine Karten gerechnet haben | Abspann mit deinem Namen | 7.3 |
 | Klinikviertel | Landesystem ohne Wartung | Landelichter und Flugfreigabe | Der Rettungshubschrauber landet nachts | Zweiter Landeplatz | 7.4 |
 | Magnetbahn | Die Weichen stehen auf Handbetrieb | Weichen und Fahrplan | Der Nachtzug fährt hell am Fenster vorbei | Dichterer Takt | 7.4 |

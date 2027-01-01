@@ -1,8 +1,8 @@
 // Die Viertel antworten: was sich draußen sichtbar ändert, sobald deine Server dort die Steuerung übernehmen, und wie es mit der Stufe des Viertels wächst.
-// Bisher hier: die Nudelgasse (Bestellfunk läuft, also fliegen Lieferdrohnen) und Wohnturm 9 (die Aufzüge fahren wieder, später feiert das Dach). Die elf Stockwerke selbst macht city.js
+// Bisher hier: Nudelgasse (Lieferdrohnen), Wohnturm 9 (Aufzüge, später das Dach), Hafen (Kräne und Kähne), Spielhallen (Lichtsäulen im Takt der Runde), Unterstadt (Laternen am Wasser, später Boote). Die elf Stockwerke selbst macht city.js
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { GY, bx, cy, V, paint } from './city.js';
+import { GY, WY, bx, cy, rod, V, paint } from './city.js';
 const TX = -91, TZ = 15.5, FRONT = TX + 7, weich = k => k * k * (3 - 2 * k), rnd = (a, b) => a + Math.random() * (b - a);
 const BAR = V(-12.2, -1.6, 20.6), FERN = [V(-72, 2, 62), V(-64, -3, -44), V(-120, 14, -12), V(-58, 6, 88)]; // Dach der Nudelbar und Ziele weiter weg
 // Lieferdrohne: vier Rotoren in Ringen, warm leuchtende Thermobox, Scheinwerfer nach vorn
@@ -10,12 +10,30 @@ function drohne() {
   const L = [bx(.62, .16, .8, 0, .1, 0, '#3a3048'), bx(.5, .07, .5, 0, .21, -.05, '#ff5a7a', .5), bx(.56, .46, .56, 0, -.25, 0, '#c84a2a', .25), bx(.58, .1, .58, 0, -.25, 0, '#ffc060', 2.2), bx(.3, .07, .05, 0, .1, .42, '#fff0d0', 5), bx(.3, .05, .05, 0, .1, -.42, '#ff2038', 3)];
   for (const x of [-1, 1]) for (const z of [-1, 1]) L.push(bx(.07, .05, .6, x * .42, .14, z * .36, '#4a4060'), paint(new THREE.TorusGeometry(.3, .035, 6, 20).rotateX(Math.PI / 2).translate(x * .62, .18, z * .6), '#6a5f88', .15), cy(.25, .25, .012, x * .62, .18, z * .6, '#b8b0d8', .1, 14)); return mergeGeometries(L);
 }
+// Hafenkran am Kai: vier Beine auf Schienen, Ausleger über dem Wasser. Steht immer da, Licht und Bewegung kommen mit dem Hafen
+const KX = -76.6, AUS = [-80, -58], KRAENE = [-3, -24], HOCH = GY + 14;
+function kran() {
+  const Y = '#c8862a', D = '#4a4460', L = []; for (const x of [-1, 1]) for (const z of [-1, 1]) L.push(bx(.55, 13.4, .55, KX + x * 2.6, GY + 6.9, z * 2.5, Y), bx(1, .5, 1.3, KX + x * 2.6, GY + .2, z * 2.5, D)); for (const x of [-1, 1]) L.push(bx(.5, .7, 5.6, KX + x * 2.6, GY + 9.2, 0, Y), rod(V(KX + x * 2.6, GY + 1.4, -2.4), V(KX + x * 2.6, GY + 9, 2.4), .12, Y)); for (const z of [-1, 1]) L.push(bx(6, .6, .5, KX, GY + 9.2, z * 2.5, Y), bx(27, .75, .4, -70.5, HOCH, z * .95, Y), rod(V(KX + 2.6, HOCH + 7, z * .6), V(-58.5, HOCH + .3, z * .95), .07, '#8a84a8'), rod(V(KX + 2.6, HOCH + 7, z * .6), V(-83.4, HOCH + .3, z * .95), .07, '#8a84a8'), rod(V(KX + 2.6, HOCH, z * .95), V(KX + 2.6, HOCH + 7.2, 0), .2, Y)); for (let i = 0; i < 9; i++) L.push(bx(.16, .5, 2, -83 + i * 3.1, HOCH, 0, Y)); L.push(bx(3.4, 2, 3, KX - 1.4, HOCH + 1.5, 0, D), bx(1.5, 1.7, 1.6, KX + 4.6, HOCH - 1.5, 1.9, D)); return mergeGeometries(L);
+}
+const kranlicht = () => mergeGeometries([bx(.1, .8, 1.3, KX + 5.38, HOCH - 1.4, 1.9, '#ffe0a8', 2.6), bx(25, .12, .12, -70.5, HOCH - .45, 1.05, '#ffb040', 1.7), bx(.5, .5, .5, -57.2, HOCH + .5, 0, '#ff2a3a', 4), bx(.5, .5, .5, KX + 2.6, HOCH + 7.6, 0, '#ff2a3a', 4), ...[-78, -74, -66, -61].map(x => bx(.7, .14, .5, x, HOCH - .5, -.95, '#fff0d4', 3.4))]);
+const KISTE = ['#d8402a', '#2a8fd0', '#e0a020', '#2aa870', '#a050c8'], kiste = c => mergeGeometries([bx(2.3, 2, 4.6, 0, 0, 0, c, .22), ...[-1.6, -.5, .6, 1.7].map(z => bx(2.36, 1.8, .12, 0, 0, z, '#20182e')), bx(.02, .5, 1.5, 1.18, .3, 0, '#f4ecff', .7)]);
+// Spielhalle hinter dem Riesenrad: achtzehn Lichtsäulen, die zur laufenden Runde tanzen
+const HALLE = { x: -91, z: -42, n: 18, h: 9 };
 export class Viertel {
   constructor(city, game) {
     this.c = city; this.game = game; const M = city.wh.material, mesh = g => { const m = new THREE.Mesh(g, M); m.frustumCulled = false; m.visible = false; city.g.add(m); return m; }, D = drohne();
     this.dr = Array.from({ length: 7 }, (_, i) => ({ m: mesh(D), i, k: i / 7, v: 1 / rnd(25, 34), von: BAR.clone().add(V(rnd(-1.2, 1.2), i * .5, rnd(-1.4, 1.4))), zu: null }));
     const kab = mergeGeometries([bx(.5, 2.7, 1.35, 0, 0, 0, '#ffdca8', 1.5), bx(.56, .14, 1.5, 0, 1.4, 0, '#5d6788'), bx(.56, .14, 1.5, 0, -1.4, 0, '#5d6788'), bx(.54, 2.7, .06, .02, 0, 0, '#3a4058')]);
     this.kab = [-1, 1].map((s, i) => { const m = mesh(kab); m.position.set(FRONT + .75, GY + 3 + i * 17.6, TZ + s * .85); m.scale.z = .9; return { m, y: m.position.y, zu: m.position.y, t: i * 3 }; });
+    { // Hafen: Kräne, Frachtkahn, wandernde Kisten
+      const K = kran(), L = kranlicht(); this.kran = KRAENE.map((z, i) => { const a = mesh(K), l = mesh(L), kat = mesh(mergeGeometries([bx(1.7, .7, 2.2, 0, .2, 0, '#4a4460'), bx(.5, .2, 1, 0, -.2, 0, '#fff0d4', 2.4)])), seil = mesh(mergeGeometries([-.7, .7].flatMap(x => [-1.2, 1.2].map(q => cy(.035, .035, 1, x, -.5, q, '#a8a0c8', .3, 4))))), ki = KISTE.map(c => mesh(kiste(c))); a.position.z = l.position.z = kat.position.z = z; return { a, l, kat, seil, ki, z, t: i * 9, c: i * 2 }; });
+      const B = [bx(8, 2, 30, 0, .1, 0, '#3a2f4c'), bx(8.4, .3, 30.4, 0, 1.15, 0, '#b04a3a', .25), bx(5, 3.4, 3.6, 0, 2.8, -12.6, '#d8d0e8', .15), bx(5.1, .8, 2.6, 0, 3.4, -12.6, '#ffe0a8', 1.8), cy(.08, .1, 4, 0, 6, -12.6, '#8a84a8', 0, 6), bx(.3, .3, .3, 0, 8.1, -12.6, '#3dff9e', 4)]; for (let i = 0; i < 9; i++) if (i % 4 !== 3) for (let j = 0; j < 1 + i % 2; j++) B.push(kiste(KISTE[(i * 3 + j) % 5]).translate(i % 2 ? 1.4 : -1.4, 2.3 + j * 2.05, -7 + Math.floor(i / 2) * 5)); this.kahn = [0, 1].map(i => { const m = mesh(mergeGeometries(B.map(g => g.clone()))); m.position.set(-62.5 + i * 9, WY + .5, -13.5 + i * 34); return m; }); }
+    { // Spielhallen
+      const P = [bx(9, 11, 27, HALLE.x, GY + 5.5, HALLE.z, '#2a1c48'), bx(.5, .3, 27.6, HALLE.x + 4.6, GY + 11.1, HALLE.z, '#ff2f8d', .5), bx(.5, 1.4, 26, HALLE.x + 4.6, GY + .9, HALLE.z, '#140c26')]; this.halle = mesh(mergeGeometries(P)); const F = ['#3dffc8', '#3dffc8', '#12dfff', '#12dfff', '#8d6bff', '#c84aff', '#ff2f8d', '#ff2f8d', '#ffd92e'], saeule = mergeGeometries(F.map((c, i) => bx(.3, .72, 1.12, HALLE.x + 4.62, GY + 2.3 + i * .94, 0, c, 1.9)));
+      this.saeulen = Array.from({ length: HALLE.n }, (_, i) => { const m = mesh(saeule.clone()); m.position.z = HALLE.z - 12.3 + i * 1.447; return { m, v: 0, n: 0 }; }); }
+    { // Unterstadt: Laternen knapp über dem Wasser an der Kaimauer, dazwischen Rohre, aus denen wieder Wasser läuft. Später Boote ohne Kennung
+      const L = [], LZ = Array.from({ length: 30 }, (_, i) => 62 - i * 4.6); this.jeL = 0; for (const z of LZ) { const g = mergeGeometries([bx(.5, .1, .1, -78.1, WY + 2.2, z, '#5a5470'), cy(.24, .3, .6, -77.8, WY + 1.8, z, '#ff5a30', 2.6, 8), cy(.32, .32, .08, -77.8, WY + 2.15, z, '#3a3048', 0, 8)]); this.jeL = g.attributes.position.count; L.push(g); } this.lat = mesh(mergeGeometries(L)); this.latN = 0; this.latM = LZ.length;
+      const b = mergeGeometries([paint(new THREE.SphereGeometry(1, 16, 8, 0, 7, Math.PI / 2, Math.PI / 2).scale(1.1, 1, 3.2), '#2a2238'), bx(1.5, .5, 2, 0, .2, -.4, '#3a3048'), cy(.05, .05, 2, 0, 1, 2, '#5a5470', 0, 6), cy(.26, .32, .55, 0, 1.9, 2, '#ff6a30', 3, 8)]); this.boote = [0, 1, 2, 3].map(i => { const m = mesh(b); return { m, i, z: -60 + i * 34, v: (i % 2 ? -1 : 1) * (1.1 + i * .25) }; }); }
     const H = GY + 48.4 + 2.2, G = [], F = ['#ff7a9a', '#ffc060', '#7ae8ff', '#ffe0a0']; for (let i = 0; i < 26; i++) { const z = TZ - 6.2 + i * .5, y = H + 1.4 - Math.sin(i / 25 * Math.PI * 3) ** 2 * .9; G.push(paint(new THREE.SphereGeometry(.17, 8, 6).translate(FRONT - .2, y, z), F[i % 4], 2.4)); } for (const i of [0, 1, 2, 3]) G.push(cy(.05, .05, 3, FRONT - .2, H + .1, TZ - 6.2 + i * 4.17, '#4a5470', 0, 6)); this.dach = mesh(mergeGeometries(G));
   }
   ziel(d) { const g = this.game(); return g.distOn('wohn') && Math.random() < .7 ? V(FRONT + 2.1, GY + Math.floor(rnd(2, 10)) * 4.4 + 5.8, TZ + (Math.random() < .5 ? -1 : 1) * rnd(3, 5)) : FERN[Math.floor(Math.random() * FERN.length)].clone().add(V(rnd(-4, 4), rnd(-3, 3), rnd(-4, 4))); }
@@ -27,5 +45,13 @@ export class Viertel {
     }
     for (const k of this.kab) { if (!(k.m.visible = w)) continue; if (Math.abs(k.zu - k.y) < .02) { if ((k.t -= dt) < 0) { k.t = rnd(2, 7); k.zu = GY + 3 + Math.floor(rnd(0, 11)) * 4.4; } } else { const r = k.zu - k.y, v = Math.min(5.5, .5 + Math.abs(r) * 1.1); k.y += Math.sign(r) * Math.min(Math.abs(r), v * dt); } k.m.position.y = k.y; }
     this.dach.visible = w && g.distOn('wohn')?.l >= 4;
+    // Was am Kai steht, würde an Orten, die selbst dort liegen, im Zimmer stehen: dort bleibt es weg
+    const M = this.c.u.uPli?.value.elements, fern = an && (!M || Math.hypot(M[12] + 76, M[14] + 14) > 34 && M[12] > -60), haf = fern && g.distOn('hafen'), sp = fern && g.distOn('spiel'), un = fern && g.distOn('unter');
+    for (const k of this.kran) { k.a.visible = fern; k.l.visible = !!haf; k.kat.visible = k.seil.visible = fern; const C = 26, a = haf ? (k.t = (k.t + dt) % C) : 0, e = (u, v) => weich(Math.min(1, Math.max(0, (a - u) / (v - u)))); if (haf && a < dt * 1.5) k.c++; // ein Takt: hinaus über den Kahn, senken, heben, zurück, am Kai absetzen
+      const hin = e(0, 6) - e(13, 20), tief = e(6, 9) - e(10, 13) + e(20, 22.5) - e(23.5, 26), x = AUS[0] + .5 + hin * 17, y = HOCH - 3 - tief * (hin > .5 ? 10.4 : 9.6), voll = a > 9.5 && a < 23; k.kat.position.x = k.seil.position.x = x; k.kat.position.y = HOCH - .9; k.seil.position.y = HOCH - .8; k.seil.position.z = k.z; k.seil.scale.y = HOCH - .8 - y - 1; k.ki.forEach((m, i) => { if (m.visible = !!haf && voll && i === k.c % 5) m.position.set(x, y, k.z); }); }
+    this.kahn.forEach((m, i) => { if (m.visible = !!haf && (!i || haf.l >= 4)) m.position.y = WY + .5 + Math.sin(t * .6 + i * 2) * .07; });
+    this.halle.visible = fern; for (const [i, q] of this.saeulen.entries()) { if (!(q.m.visible = !!sp)) continue; const b = t * 2.1, k = Math.pow(1 - b % 1, 2.2), ziel = Math.min(1, .2 + (.3 + .5 * k) * Math.abs(Math.sin(i * .55 + Math.floor(b) * 1.9)) + .22 * Math.sin(t * .8 + i * .3) * (sp.l >= 4 ? 1.5 : 1)); q.v = Math.max(ziel, q.v - dt * 1.3); const n = Math.max(1, Math.round(q.v * 9)); if (n !== q.n) { q.n = n; q.m.geometry.setDrawRange(0, n * 36); } }
+    if (this.lat.visible = !!un) { if (this.latN < this.latM) { this.latN = Math.min(this.latM, this.latN + dt * 7); } this.lat.geometry.setDrawRange(0, Math.floor(this.latN) * this.jeL); } else this.latN = 0;
+    for (const b of this.boote) { if (!(b.m.visible = !!un && b.i < Math.min(4, Math.floor(un.l / 2)))) continue; b.z += b.v * dt; if (Math.abs(b.z) > 72) b.z = -Math.sign(b.v) * 72; b.m.position.set(-75.2 + b.i % 2 * 1.8, WY + .1 + Math.sin(t * .9 + b.i) * .06, b.z); b.m.rotation.y = b.v < 0 ? Math.PI : 0; }
   }
 }
