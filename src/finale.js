@@ -69,6 +69,7 @@ export const FINALE = { // s.fin = { st: dunkel, brief, ort, danach, vanta, wahl
   finTakt(x) { const f = this.s.fin, P = this.finRaetsel(); if (P?.a !== 'takt') return false; const ok = Math.abs(x) < P.gut; if (ok && ++f.n >= P.n) this.finGeschafft(); else this.emit('finale', { st: ok ? 'treffer' : 'daneben', n: f.n }); return ok; },
   finVanta(ja) { const f = this.s.fin; if (f?.st !== 'vanta') return false; if (ja) { const v = Math.round(this.lohn(1)); this.s.fin = { st: 'fertig', pause: 1, i: f.i }; delete this.s.fin; this.emit('finale', { st: 'vantaja', v }); return true; } f.nein = 1; f.st = 'ort'; this.finRaetsel(1); this.emit('finale', { st: 'nein' }); return true; },
   finWahl(k) { const s = this.s, f = s.fin; if (!ENDEN[k] || f?.st !== 'wahl') return false; const erst = !s.ende; s.fin = { st: 'fertig', i: GRIFFE.length }; s.ende = k; if (erst) { s.endeT = Math.round(s.stats.time); this.earn(Math.round(this.lohn(30)), 'extra'); this.merk('Das Ende: ' + ENDEN[k].n); this.give('crate', 5, 'Die Stadt'); } this.emit('finale', { st: 'ende', k, erst }); return true; },
-  finTick(dt) { const f = this.s.fin; if (f?.st === 'dunkel' && this.aufMond() && (f.t += dt) > 14) { f.st = 'brief'; this.emit('finale', { st: 'brief' }); } },
+  finTick(dt) { const f = this.s.fin; if (f?.st === 'ort' && this.aufMond()) { this.s.nextEvent = Math.max(60, this.s.nextEvent); if (this.s.mond) this.s.mond.pt = Math.max(40, this.s.mond.pt || 0); } // während der Griffe geht oben nichts kaputt
+    if (f?.st === 'dunkel' && this.aufMond() && (f.t += dt) > 14) { f.st = 'brief'; this.emit('finale', { st: 'brief' }); } },
 };
 export { ECHO };
