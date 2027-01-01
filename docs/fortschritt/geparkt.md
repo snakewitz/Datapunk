@@ -1,6 +1,6 @@
 # Die Orte 7 bis 11 und das Finale
 
-Am 1. Januar 2027 kurz geparkt, dann auf Wunsch weitergebaut. Hotel, Sendeturm, Plattform, Orbitalaufzug, Mond und das Finale kamen zusammen mit 8.1 heraus. Offen ist das Danach (8.3), siehe unten.
+Am 1. Januar 2027 kurz geparkt, dann auf Wunsch weitergebaut. Hotel, Sendeturm, Plattform, Orbitalaufzug, Mond und das Finale kamen zusammen mit 8.1 heraus. Das Danach folgte mit 8.3.
 
 Grundlage bleibt `konzept.md` (Freischaltungen, Geheimnisse, Zeiten). Hier stehen die Entscheidungen, die beim Bauen dazugekommen sind.
 
@@ -99,7 +99,9 @@ Gebaut in `finale.js` (Rätsel und Ablauf), `finaleview.js` (Seite), `ende.js` (
 
 Danach folgt die große Komplettprüfung für die Orte 7 bis 11, so wie sie für 1 bis 6 gemacht wird.
 
-## 8.3 Danach (noch nicht programmiert)
+## 8.3 Danach
+
+Gebaut in `kuer.js` (Regeln für Kür und freie Einsätze), `kuerview.js` (Seite), Test `kuer.cjs`. Reisen und neue Sektoren gab es schon, beim Umzug in einen kleineren Ort kommt zu Großes jetzt ins Gepäck. Der Plan von damals:
 
 - Alle Orte bleiben offen, man reist frei hin und her.
 - **Neuer Sektor:** Neustart mit anderen Regeln, erst nach dem Ende. Die sieben vorhandenen Sektoren und das Chromhirn kommen hierher.

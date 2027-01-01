@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { MONV, STADT } from './space.js';
 import { ENDEN } from './finale.js';
+import { kuerHoeren } from './kuerview.js';
 import { FAEHRE, PAN, ALLEIN, KUPPELN, KISTEN } from './mond.js';
 const C1 = new THREE.Color(), C2 = new THREE.Color(), TAG = '#fff0de', NACHT = '#8ea0ff', K0 = '#14131f';
 // Gezeichnetes Schild am Gerät: runder Comicknopf mit Zeichen
@@ -26,6 +27,7 @@ export class Mondstation {
     const z = hell ? 1 : 0, L = this.world.cityL; this.k = this.k == null ? z : this.k + (z - this.k) * Math.min(1, dt * .5); if (!L) return; if (L !== this.L) { this.L = L; this.i0 = L.userData.i; this.lt = 0; } L.color.copy(C1.set(NACHT).lerp(C2.set(TAG), this.k)); L.userData.i = this.i0 * (.55 + .5 * this.k); if ((this.lt -= dt) <= 0) { this.lt = .5; this.world.applyLight(t); }
   }
   hoeren() {
+    kuerHoeren(this.game, this.ui, (n, k) => this.S0(n, k), () => this.save(), this.cr);
     this.game.on('finale', q => { const { ui, save } = this, S = (n, k) => this.S0(n, k); if (q.st === 'dunkel') { S('breaker'); } else if (q.st === 'brief') { S('msg'); } else if (q.st === 'hell') { S('jackpot'); ui.coins?.(innerWidth / 2, innerHeight * .4, 12, 90, 40); } else if (q.st === 'treffer') S('good', q.n); else if (q.st === 'vanta') S('alert'); else if (q.st === 'vantaja') ui.say('<b>Für heute aufgehört</b>Big Vanta hat sofort überwiesen und sofort wieder zurückgebucht. Die Stadt wartet auf dich.', '', 6500); else if (q.st === 'wahl') S('segel'); else if (q.st === 'ende') { S('jackpot'); ui.say(`<b>${ENDEN[q.k].n}</b>${ENDEN[q.k].d} Fahr hinunter und sieh sie dir an.`, 'gold', 12000); } save(); if (ui.isOpen) ui.render(true); });
     const { game, ui, cr, save } = this, S = (n, k) => this.S0(n, k), im = (...a) => game.on(...a), neu = () => { if (ui.isOpen) ui.render(true); }, tut = k => game.s.tut[k] ? false : (game.s.tut[k] = 1), coins = n => ui.coins(innerWidth / 2, innerHeight * .4, n, 100, 50), auf = () => ui.isOpen && ui.cmd && ui.ctab === 'moon';
     im('faehre', q => { if (q.st === 'liste') { if (tut('liste10')) ui.say('<b>Kommt mit der nächsten Fähre</b>Der Mond liegt drei Tage weg, aber die Fähre fliegt vor. Im Reiter Mond siehst du, wann sie landet.', 'gold', 7000); else if (!auf()) ui.toast('Kommt mit der nächsten Fähre', 'good', 2200); return neu(); } if (q.st === 'eil') { S('zoom'); ui.toast('Die Fähre gibt Schub', 'good', 2200); return neu(); }

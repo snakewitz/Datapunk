@@ -22,6 +22,7 @@ import { ITEMS, ROOMS, UPLINK, LEVEL_XP } from './data.js';
 import { UM, FL, KIPP, STURM } from './orbit.js';
 import { MT, KISTEN, PAN, PANNE, ALLEIN } from './mond.js';
 import { MEISTER, GRIFFE, ENDEN } from './finale.js';
+import { KUER, KT } from './kuer.js';
 import { ALT, SATZ, SAMML } from './archiv.js';
 import { KELLER } from './wasser.js';
 import { QUESTS } from './quests.js';
@@ -182,6 +183,10 @@ export const LAB = [
     Ablauf: { fi_an: ['Alles bereit machen', mond10((g, m) => { for (const k of MEISTER) g.s.m[k] ||= { t: 1 }; m.kup = 6; m.kern = 1; delete g.s.allein; return true; }), 'Danach im Reiter „Die Stadt“ beginnen'], fi_w: ['Diesen Griff überspringen', g => { const f = g.s.fin; if (!g.finDa()) return 'Läuft gerade nicht.'; if (f.st === 'ort') g.finGeschafft(); else if (f.st === 'dunkel') f.t = 99; else if (!g.finWeiter()) return 'Hier musst du dich entscheiden.'; return true; }], fi_weg: ['Zurücksetzen', g => { delete g.s.fin; delete g.s.ende; return true; }] },
     Griffe: Object.fromEntries(GRIFFE.map((q, i) => ['fi_' + i, [q.o, mond10(g => { g.s.fin = { st: 'ort', i, t: 0, nein: 1 }; g.finRaetsel(1); return true; }), q.t]])),
     Enden: Object.fromEntries(Object.entries(ENDEN).map(([k, e]) => ['fi_e' + k, [e.n, g => { g.s.ende = k; g.emit('finale', { st: 'ende', k }); return true; }]])),
+  }),
+  lab('kuer', 'Nach dem Ende', '#ffc94d', 'Kür, Medaillen, freie Einsätze', {
+    Kür: { ku_an: ['Freischalten', g => { g.s.ende ||= 'teilen'; return true; }, 'Reiter „Kür“ in der Kommandozentrale'], ...Object.fromEntries(Object.entries(KUER).map(([k, K]) => ['ku_' + k, [`Gold: ${K.n}`, g => { g.s.ende ||= 'teilen'; if (g.s.fremd) return 'Du bist unterwegs.'; g.s.klauf = { k, i: g.s.room, t: KT, geld: 0, strom: 0, w: K.gut(g.kuerSoll(), g.s.room)[0] }; g.kuerAus(''); return true; }]])), ku_0: ['Medaillen zurücksetzen', g => { delete g.s.kuer; delete g.s.klauf; return true; }] },
+    'Freie Einsätze': { ku_f1: ['Stufe 5 freischalten', g => { g.s.ende ||= 'teilen'; g.einInit().hoch = 4; return true; }], ku_f2: ['Stufe 15 freischalten', g => { g.s.ende ||= 'teilen'; g.einInit().hoch = 14; return true; }] },
   }),
   lab('bag', 'Gepäck', '#3dff9e', 'Sachen geschenkt bekommen', {
     Lagerschrank: { ls_da: ['Schrank ins Gepäck', g => g.lagerDa() || g.s.inv.d_lager ? 'Du hast schon einen.' : (g.give('d_lager'), true)], ls_voll: ['Halb füllen', g => { const L = g.lagerInit(), K = ['cpu1', 'ram1', 'gpu1', 'cpu2', 'ram2', 'gpu2', 'cpu3', 'ram3']; for (let i = 0, n = Math.ceil(g.lagerMax() / 2) - g.lagerN(); i < n; i++) L.i[K[i % 8]] = (L.i[K[i % 8]] || 0) + 1; g.emit('lager', {}); return true; }, 'Mit Teilen der ersten drei Stufen'], ls_lv: ['Größte Stufe', g => { g.lagerInit().lv = 4; g.emit('lager', {}); return true; }, '1.500 Plätze'], ls_leer: ['Ausleeren', g => { g.lagerInit().i = {}; g.emit('lager', {}); return true; }] },
