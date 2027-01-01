@@ -98,7 +98,7 @@ void main(){ float s=vP.x,k=vP.z; vec2 u=vec2(fract(vU.x*vP.w+(vP.w>1.?uT*.02:0.
   float n=floor(uT*.11+s*9.),ph=fract(uT*.11+s*9.),gl=smoothstep(.965,.98,ph);
   if(vP.y>1.5&&vP.y<2.5) u.y=fract(u.y+uT*.025+s);
   u.x+=gl*(h1(vec2(floor(u.y*22.),floor(uT*14.)))-.5)*.35; vec3 c=ad(fract(u),n); c=mix(c,c.gbr,gl*.6);
-  if(vP.y<1.5&&vP.w<1.5&&h1(vec2(floor(s*997.),3.))<uFm){ vec2 f=vU; float q=vZ.x/vZ.y,A=q<1.?.5:2.; if(q>A) f.y=(f.y-.5)*A/q+.5; else f.x=(f.x-.5)*q/A+.5; f=clamp(f,.004,.996); f=q<1.?f*vec2(1./3.,1.):f*vec2(2./3.,.5)+vec2(1./3.,.5); c=texture2D(uF,f).rgb*1.15; } // der fertige Film
+  if(uFm>.01&&vP.y<1.5&&vP.w<1.5&&(s<0.||h1(vec2(floor(s*997.),3.))<uFm)){ vec2 f=vU; float q=vZ.x/vZ.y,A=q<1.?.5:2.; if(q>A) f.y=(f.y-.5)*A/q+.5; else f.x=(f.x-.5)*q/A+.5; f=clamp(f,.004,.996); f=q<1.?f*vec2(1./3.,1.):f*vec2(2./3.,.5)+vec2(1./3.,.5); c=texture2D(uF,f).rgb*1.15; } // der fertige Film
   vec2 px=vU*vZ*vec2(vP.w>1.?3.:1.,1.)*3.2,fw=fwidth(px); float led=mix(1.,.55+.9*smoothstep(.5,.15,length(fract(px)-.5)),1.-smoothstep(.2,.6,max(fw.x,fw.y)));
   c*=led*(.93+.07*sin(vU.y*vZ.y*5.-uT*7.)); c=c*c*.6+c*.75;
 #ifdef ADD
