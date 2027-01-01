@@ -7,7 +7,7 @@ export const NYZ = 14.6, newYear = d => d.getFullYear() + (d.getMonth() > 5 ? 1 
 const eve = d => d.getMonth() === 11 && d.getDate() === 31, jan = d => d.getMonth() === 0 && d.getDate() < 8;
 // Tageszeiten in Spielminuten. Die Neonstadt bleibt meist Nacht, dazwischen kurze Übergänge
 export const DAYS = { nacht: ['Nacht', 9], morgen: ['Morgennebel', 3], abend: ['Sonnenuntergang', 3.5], tief: ['Tiefe Nacht', 4] }, DAYORDER = ['nacht', 'tief', 'morgen', 'abend'];
-export const BOARDB = .05, BOARD = ['Neon', 'Magazin', 'Warnung', 'Rackfotos', 'Graffiti'];
+export const BOARDB = .03, BOARD = ['Neon', 'Magazin', 'Warnung', 'Rackfotos', 'Graffiti'];
 export const CITYLIFE = {
   // Ereignisse: alle paar Minuten eines, nie zweimal dasselbe hintereinander
   clock() { return new Date(); },
@@ -28,11 +28,11 @@ export const CITYLIFE = {
   setDay(k) { if (!DAYS[k]) return false; this.s.day = k; this.s.dayT = DAYS[k][1] * 60; this.emit('day', k); return true; },
   get spare() { return Math.max(0, (this.wattCap || 0) - (this.watt || 0)); },
   helpOut() { // Reserve ins Stadtnetz einspeisen
-    if (!this.outage) return null; const need = Math.max(60, Math.round((this.wattCap || 0) * .08)); if (this.spare < need) return { need }; this.outage = false; const v = Math.round(this.huntPay() * 1.8), s = this.s; this.earn(v); this.addCores(3); s.fans = (s.fans || 0) + 60 + s.level * 12; s.stats.lights = (s.stats.lights || 0) + 1; if (this.s.stats.lights >= 5) this.legGive('l_dove'); this.showL = 4; this.emit('lights', { v, core: 3 }); return { v, core: 3 };
+    if (!this.outage) return null; const need = Math.max(60, Math.round((this.wattCap || 0) * .08)); if (this.spare < need) return { need }; this.outage = false; const v = Math.round(this.huntPay() * 1.8), s = this.s; this.earn(v, 'extra'); this.addCores(3); s.fans = (s.fans || 0) + 60 + s.level * 12; s.stats.lights = (s.stats.lights || 0) + 1; if (this.s.stats.lights >= 5) this.legGive('l_dove'); this.showL = 4; this.emit('lights', { v, core: 3 }); return { v, core: 3 };
   },
   // Werbetafel gegenüber
   boardCost() { return Math.round(this.huntPay() * 14); },
-  buyBoard() { const s = this.s, c = this.boardCost(); if (s.board || s.level < 4 || s.credits < c) return false; s.credits -= c; s.board = { m: 0, l: 0 }; this.emit('board', 1); return true; },
+  buyBoard() { const s = this.s, c = this.boardCost(); if (s.board || s.level < 7 || s.credits < c) return false; s.credits -= c; s.board = { m: 0, l: 0 }; this.emit('board', 1); return true; },
   setBoard(m, l, a) { const b = this.s.board; if (!b) return false; if (m != null) b.m = m; if (l != null) b.l = l; if (a) b.a = a; this.emit('board', 0); return true; },
   boardB() { return this.s.board ? BOARDB : 0; },
 };

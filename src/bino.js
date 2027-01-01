@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { FINDS, findsAt } from './finds.js';
 import { cityModel, SIDE } from './citymodels.js';
+import { kn } from './koennen.js';
 const EYE = new THREE.Vector3(-.5, 1.68, 1.5), DIST = 2.4, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 export class Bino {
   // h: sound, reward(k), leave()
@@ -26,5 +27,5 @@ export class Bino {
     const R = this.el.querySelector('.ret'); R.classList.toggle('hot', !!best); R.querySelector('.p').style.strokeDashoffset = 100 - this.hold * 100; const D = R.querySelector('.dir'); if (near && near.a > .05 && near.a < .55) { const v = near.m.position.clone().project(cam); D.style.opacity = clamp((.6 - near.a) * 1.7, .15, .9); D.setAttribute('transform', `rotate(${Math.atan2(-v.y, v.x * cam.aspect) * 57.3 + (near.m.position.clone().applyMatrix4(cam.matrixWorldInverse).z > 0 ? 180 : 0)})`); } else D.style.opacity = 0;
     if (this.name > 0 && (this.name -= dt) <= 0) this.el.querySelector('.bn').hidden = true;
   }
-  card(q, r) { const n = this.el.querySelector('.bn'); n.hidden = false; n.className = 'bn' + (q.f.rare ? ' rare' : ''); void n.offsetWidth; n.classList.add('in'); n.innerHTML = `<b>${q.f.n}</b><span>${r.again ? q.f.how : `Neu entdeckt! ${r.core} ◈ und ${this.h.cr(r.v)}${r.all ? ', dazu 2 Beutekisten für alle fünf' : ''}`}</span>`; this.name = r.again ? 2.6 : 4.2; }
+  card(q, r) { const n = this.el.querySelector('.bn'); n.hidden = false; n.className = 'bn' + (q.f.rare ? ' rare' : ''); void n.offsetWidth; n.classList.add('in'); n.innerHTML = `<b>${q.f.n}</b><span>${r.again ? q.f.how : `Neu entdeckt! ${kn(r.core)} ◈ und ${this.h.cr(r.v)}${r.all ? ', dazu 2 Beutekisten für alle fünf' : ''}`}</span>`; this.name = r.again ? 2.6 : 4.2; }
 }

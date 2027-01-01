@@ -1,14 +1,15 @@
 // Nachbarschaft: fünf Leute schreiben dir. Jede Geschichte hat Kapitel mit Antworten zur Auswahl, manche brauchen deine Hilfe.
 // Am Ende bleibt ein Vorteil für immer, danach kommen kleine Gefallen ohne Ende.
+import { kn } from './koennen.js';
 const K = '#0b0914', W = '#fff', Y = '#ffd92e', P = '#ff2f6d', C = '#12dfff', L = '#8d5bff', G = '#3dff9e', O = '#ff8a1f';
 export const PEOPLE = {
   juno: { n: 'Juno', job: 'Nudelbar im Erdgeschoss', c: O, on: g => g.s.level >= 2, perk: 'Nudelkraft hält doppelt so lange', fav: ['cables', 'sorted'] },
-  mika: { n: 'Mika', job: 'Wohnt gegenüber, 12 Jahre', c: C, on: g => g.s.stats.cables >= 10 && g.s.level >= 2, perk: 'Dein Können wächst 25 % schneller', fav: ['star3', 'cables'] },
+  mika: { n: 'Mika', job: 'Wohnt gegenüber, 12 Jahre', c: C, on: g => g.s.stats.cables >= 10 && g.s.level >= 2, perk: 'Dein Können wächst 10 % schneller', fav: ['star3', 'cables'] },
   ox: { n: 'Ox', job: 'Schrotthandel, Hinterhof', c: G, on: g => g.s.level >= 3 && g.s.stats.sorted >= 5, perk: 'Verkaufen bringt 70 statt 60 %', fav: ['sorted', 'repairs'] },
-  vesna: { n: 'Vesna', job: 'Vierter Stock, Tür links', c: L, on: g => g.s.level >= 4, perk: 'Erlös +5 %', fav: ['star3', 'jobs'] },
+  vesna: { n: 'Vesna', job: 'Vierter Stock, Tür links', c: L, on: g => g.s.level >= 4, perk: 'Erlös +3 %, zählt zu deinen Andenken', fav: ['star3', 'jobs'] },
   zero: { n: 'Zero', job: 'Konkurrenz von der anderen Seite', c: P, on: g => (g.s.boss || 0) >= 1, perk: 'Endgegner erholen sich doppelt so schnell', fav: ['srank', 'bosses'] },
 };
-// m: Nachrichten, r: [Antwort, Reaktion], g: Bitte [Statistik, Menge, Text], d: Nachrichten danach, w: Lohn [Geldfaktor, Kerne, Kisten]
+// m: Nachrichten, r: [Antwort, Reaktion], g: Bitte [Statistik, Menge, Text], d: Nachrichten danach, w: Lohn [Geldfaktor, Können, Kisten]
 export const STORY = {
   juno: [
     { m: ['Hey, du da oben.', 'Dein Fenster leuchtet lila in meine Küche. Ist das Kunst oder ein Kurzschluss?'], r: [['Kunst.', 'Dann häng ein Preisschild dran. Ich bin Juno, unten steht immer ein Topf auf dem Herd.'], ['Beides.', 'Ehrlich. Mag ich. Ich bin Juno, unten steht immer ein Topf auf dem Herd.']], w: [.5, 1, 0] },
@@ -53,7 +54,7 @@ const FACE = {
   zero: sh('M12 104c2-20 18-26 38-26s36 6 38 26z', '#15161d') + sh('M24 78c-6 0-10 8-10 16h72c0-8-4-16-10-16z', P, 3) + sh('M28 46c0-18 8-26 22-26s22 8 22 26-8 32-22 32-22-14-22-32z', '#f0cdb8') + sh('M22 44C18 20 34 6 54 8c-4 4-2 6 2 6 14 0 26 12 22 32l-8-12-6 6-10-12-10 12-8-8z', '#12131c') + sh('M26 42h48v14c-8 6-16 4-20-2h-8c-4 6-12 8-20 2z', '#1c1033', 3) + ln('M32 48h12M57 48h12', 4, P) + ln('M44 67h10l5-3', 3.4) + ln('M70 62l5 5', 2.4),
 };
 let uid = 0; export const face = k => { const id = 'pf' + uid++; return `<svg class="face" viewBox="0 0 100 100" aria-hidden="true"><defs><pattern id="${id}" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(30)"><circle cx="3.500" cy="3.500" r="1.700" fill="#0b0914" opacity=".28"/></pattern></defs><path d="M0 0h100v100H0z" fill="${PEOPLE[k].c}"/><path d="M0 0h100v100H0z" fill="url(#${id})"/>${FACE[k]}</svg>`; };
-export const HEARTS = 5; // jedes fünfte Herz bringt Kerne
+export const HEARTS = 5; // jedes fünfte Herz bringt Können extra
 export const CHAT = { // Methoden für die Simulation. s.chat[k] = { i Kapitel, p Schritt: new, goal, rest, at Zeit, h Herzen, log Verlauf, new ungelesen }
   chatStep(k, q = this.s.chat[k]) { return q.fav || STORY[k][q.i]; },
   friend(k) { return (this.s.chat?.[k]?.i || 0) >= STORY[k].length; },
@@ -67,8 +68,8 @@ export const CHAT = { // Methoden für die Simulation. s.chat[k] = { i Kapitel, 
   },
   chatReply(k, j) { const q = this.s.chat?.[k]; if (q?.p !== 'new') return null; const S = this.chatStep(k), R = S.r[j]; if (!R) return null; q.log.push([1, R[0]], [0, R[1]]); q.new = 0; if (S.g) { q.p = 'goal'; q.from = this.s.stats[S.g[0]] || 0; q.log.push([2, S.g[2]]); return { goal: S.g[2] }; } return this.chatPay(k, []); },
   chatPay(k, d) {
-    const s = this.s, q = s.chat[k], S = this.chatStep(k), [m, c, b] = S.w, v = Math.round(this.huntPay() * m * 2); for (const t of d) q.log.push([0, t]); this.earn(v); this.addCores(c); if (b) this.give('crate', b); q.h++; let more = 0; if (q.h % HEARTS === 0) { more = 3; this.addCores(more); } let end = false; if (S.x) q.fav = null; else { q.i++; end = this.friend(k); } q.p = 'rest'; q.at = s.stats.time + (S.x ? 420 : 240); s.stats.chats = (s.stats.chats || 0) + 1;
-    const L = [`₵ ${v.toLocaleString('de-DE')}, ${c + more} ◈${b ? ', eine Beutekiste' : ''}`]; if (end) L.push(PEOPLE[k].perk); for (const t of L) q.log.push([2, t]); q.log = q.log.slice(-14); if (d.length) q.new = 1; const R = { k, v, core: c + more, crate: b, end, perk: end ? PEOPLE[k].perk : '', t: d.at(-1) }; this.emit('thanks', R); return R;
+    const s = this.s, q = s.chat[k], S = this.chatStep(k), [m, c, b] = S.w, v = Math.round(this.huntPay() * m * 1.4); for (const t of d) q.log.push([0, t]); this.earn(v, 'extra'); this.addCores(c); if (b) this.give('crate', b); q.h++; let more = 0; if (q.h % HEARTS === 0) { more = 3; this.addCores(more); } let end = false; if (S.x) q.fav = null; else { q.i++; end = this.friend(k); } q.p = 'rest'; q.at = s.stats.time + (S.x ? 420 : 240); s.stats.chats = (s.stats.chats || 0) + 1;
+    const L = [`₵ ${v.toLocaleString('de-DE')}, ${kn(c + more)} ◈${b ? ', eine Beutekiste' : ''}`]; if (end) L.push(PEOPLE[k].perk); for (const t of L) q.log.push([2, t]); q.log = q.log.slice(-14); if (d.length) q.new = 1; const R = { k, v, core: c + more, crate: b, end, perk: end ? PEOPLE[k].perk : '', t: d.at(-1) }; this.emit('thanks', R); return R;
   },
   chatRead(k) { const q = this.s.chat?.[k]; if (q && q.p !== 'new') q.new = 0; },
 };

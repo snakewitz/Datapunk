@@ -6,6 +6,7 @@ import { drawn } from './icons.js';
 // n: Name, d: was man tut, c: Farbe, art: Zeichnung oder ex: Bild von der Entdecken-Seite
 export const MINIS = {
   route: { n: 'Netzknacker', d: 'Leitungen drehen', ex: 'route' },
+  ticket: { n: 'Prüfgerät', d: 'Den Fehler einkreisen', ex: 'ticket' },
   sort: { n: 'Sortiertisch', d: 'Teile einwerfen', ex: 'sort' },
   virus: { n: 'Virus', d: 'Eindringlinge wegklicken', c: '#3dff9e', art: '<path d="M30 14a16 16 0 100 32 16 16 0 000-32zM27 4h6v9h-6zM27 47h6v9h-6zM4 27h9v6H4zM47 27h9v6h-9zM10 14l4-4 7 7-4 4zM39 43l4-4 7 7-4 4zM10 46l7-7 4 4-7 7zM39 17l7-7 4 4-7 7zM22 25v7h6v-7zM32 25v7h6v-7z" fill-rule="evenodd"/>' },
   short: { n: 'Kurzschluss', d: 'Leiterbahnen schließen', c: '#ffd92e', art: '<path d="M20 5v12h-7v14a17 17 0 0013 16v9h8v-9a17 17 0 0013-16V17h-7V5h-7v12h-6V5zM33 22l-9 12h6l-2 9 9-12h-6z" fill-rule="evenodd"/>' },
@@ -25,5 +26,5 @@ export const miniArt = k => MINIS[k].ex ? exArt(MINIS[k].ex) : drawn(MINIS[k].ar
 // Übungsstand: genug von allem, was ein Spiel verbraucht. Nichts davon kommt zurück.
 export function practice(own, hard = 'own', rnd = Math.random) {
   const s = newState(), o = own.s, me = !LV[hard]; Object.assign(s, { level: me ? o.level : LV[hard], credits: 1e12, hi: o.hi || 0, light: { ...o.light }, gal: { ...o.gal }, look: structuredClone(o.look), boss: me ? o.boss || 0 : { easy: 0, mid: 3, high: 9 }[hard] + Math.floor(rnd() * 3), inv: { crate: 1, shards: 1 } });
-  if (me) Object.assign(s, { up: { ...o.up }, brain: structuredClone(o.brain || {}) }); for (const k in ITEMS) if (/^(cpu|ram|gpu)\d$/.test(k)) s.inv[k] = 3; return new Game(s);
+  if (me) Object.assign(s, { tafel: { ...o.tafel }, brain: structuredClone(o.brain || {}) }); for (const k in ITEMS) if (/^(cpu|ram|gpu)\d$/.test(k)) s.inv[k] = 3; const g = new Game(s); g.newTicket(); return g;
 }

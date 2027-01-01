@@ -1,21 +1,16 @@
-// Karte auf dem Startbild: zeigt nach einem großen Update einmal, was dazugekommen ist. Nur für alte Spielstände.
-import { ROOMS } from './data.js';
-import { viewPic } from './placemap.js';
-const KEY = 'datapunk.news', NOW = '5';
-const LINES = [
-  ['Setz dich ans Fenster', 'Ein Sessel liegt schon in deinem Gepäck. Draußen warten Feuerwerk, Laternen und die ganze Stadt.'],
-  ['Überall ein neuer Blick', 'Kanal, Hängebrücke, Hochhausschlucht: Jedes Fenster zeigt dir die Stadt von einer anderen Seite.'],
-  ['Es geht weiter bis Level 30', 'Neue Racks, Chips und Generatoren, legendäre Einzelstücke und Megaprojekte, die am Himmel wachsen.'],
-];
+// Karte auf dem Startbild: Wer schon vor dem großen Umbau gespielt hat, sieht einmal, was aus seinem Stand geworden ist.
+import { ZWEIGE, TAFEL } from './koennen.js';
+import { TAFELART } from './tafelview.js';
+import { PLATZ } from './platz.js';
+const KEY = 'datapunk.neu7' + PLATZ, geld = v => '₵ ' + (v >= 1e12 ? (v / 1e12).toLocaleString('de-DE', { maximumFractionDigits: 1 }) + ' Bio.' : v >= 1e9 ? (v / 1e9).toLocaleString('de-DE', { maximumFractionDigits: 1 }) + ' Mrd.' : v >= 1e6 ? (v / 1e6).toLocaleString('de-DE', { maximumFractionDigits: 1 }) + ' Mio.' : Math.round(v).toLocaleString('de-DE'));
 export function news(title, g, h) {
-  if (localStorage[KEY] === NOW || g.s.stats.time < 240) return null;
-  const el = document.createElement('aside'); el.id = 'news'; let at = 1, tm = 0;
-  el.innerHTML = `<div class="nv">${ROOMS.map((r, i) => `<img src="${viewPic(i)}" alt="" class="${i === at ? 'on' : ''}">`).join('')}<div class="nn"><b></b><span></span></div></div>
-    <div class="nt" role="group" aria-label="Orte ansehen">${ROOMS.map((r, i) => `<button data-i="${i}" style="--c:${r.col}" aria-label="${r.name}"><img src="${viewPic(i)}" alt=""></button>`).join('')}</div>
-    <h2>Du kannst jetzt umziehen</h2><p>Elf Orte, jeder mit eigenem Raum, eigener Aussicht und eigenem Vorteil. Deine Sachen kommen mit.</p>
-    <dl>${LINES.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('')}</dl><div class="nb"><button class="ngo">Rundgang starten</button><button class="nor">Selbst ausprobieren</button><button class="nok">Schließen</button></div>`;
-  const show = i => { at = i; el.style.setProperty('--c', ROOMS[i].col); el.querySelectorAll('.nv img').forEach((m, j) => m.classList.toggle('on', j === i)); el.querySelectorAll('.nt button').forEach((m, j) => m.classList.toggle('on', j === i)); el.querySelector('.nn b').textContent = ROOMS[i].name; el.querySelector('.nn span').textContent = ROOMS[i].see; };
-  const end = () => { clearInterval(tm); localStorage[KEY] = NOW; el.remove(); };
-  el.onclick = e => { const b = e.target.closest('button'); if (!b) return; h.tick(); if (b.dataset.i) { clearInterval(tm); show(+b.dataset.i); } else { end(); if (b.className === 'ngo') h.tour(); if (b.className === 'nor') h.try(); } };
-  show(at); tm = setInterval(() => show((at + 1) % ROOMS.length), 3800); title.append(el); return { end };
+  if (g.neu7 && g.s.stats.time > 240) localStorage[KEY] = JSON.stringify(g.neu7); let q; try { q = JSON.parse(localStorage[KEY]); } catch { /* nichts zu erzählen */ } if (!q) return null;
+  const el = document.createElement('aside'); el.id = 'news'; const K = Object.keys(TAFEL).filter((_, i) => i % 3 !== 1).slice(0, 24);
+  const L = [q.cores || q.imp ? ['Kerne und Implantate sind ausbezahlt', `${q.cores ? `${Math.round(q.cores)} Kerne stecken jetzt in deinem Kontostand. ` : ''}Was deine Implantate konnten, steckt schon auf der Tafel.`] : null, ['Können kommt vom Tun', 'Kabel, Reparaturen, Aufträge: Alles bringt Können. Was du länger nicht gemacht hast, zählt doppelt.'], ['Die Stadt ruft an', 'Mit dem Prüfgerät suchst du, warum die Kasse spinnt oder der Turm dunkel ist. Tickets warten an der Monitorwand.']].filter(Boolean);
+  el.innerHTML = `<div class="nk" aria-hidden="true">${K.map((k, i) => `<i class="${g.ab(k) || i % 5 === 0 ? 'an' : ''}" style="--f:${ZWEIGE[TAFEL[k].z][1]};--i:${i}"><svg viewBox="0 0 60 60"><path d="${TAFELART[k]}" fill-rule="evenodd"/></svg></i>`).join('')}</div><h2>Alles neu geordnet, nichts verloren</h2><p>Deine Räume, Racks, Kabel, Möbel und Einzelstücke stehen noch genau da, wo du sie gelassen hast.</p>
+    <ul class="nz"><li><b>${q.lv}</b><span>${q.lv > q.alt ? `dein Level, früher ${q.alt}` : 'dein Level'}</span></li><li><b>${geld(q.geld)}</b><span>nach den neuen Preisen</span></li><li><b>${q.punkte}</b><span>Punkte für die Tafel${q.steckt ? `, ${q.steckt} stecken schon` : ''}</span></li></ul>
+    <dl>${L.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('')}</dl><div class="nb"><button class="ngo">Tafel ansehen</button><button class="nok">Schließen</button></div>`;
+  const end = () => { localStorage.removeItem(KEY); el.remove(); };
+  el.onclick = e => { const b = e.target.closest('button'); if (!b) return; h.tick(); end(); if (b.className === 'ngo') h.tafel(); };
+  title.append(el); return { end };
 }

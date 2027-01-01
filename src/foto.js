@@ -1,5 +1,6 @@
 // Kabelfotos: Bewertung, Film und Fans. Fans bleiben für immer, auch beim Umzug.
-export const FILM = 180, FILMS = 3, FANB = .03; // Sekunden je Bild, Bilder im Vorrat, Erlös je Fanstufe
+import { PLATZ } from './platz.js';
+export const FILM = 180, FILMS = 3; // Sekunden je Bild, Bilder im Vorrat
 const NAMES = ['Unbekannt', 'Geheimtipp', 'Kabelfreund', 'Hingucker', 'Stadtgespräch', 'Trendsetter', 'Titelblatt', 'Neonstar', 'Ikone', 'Legende', 'Mythos'];
 const nice = v => { const p = 10 ** (Math.floor(Math.log10(v)) - 1); return Math.round(v / p) * p; };
 export const fanNeed = l => l < 1 ? 0 : nice(100 * 2.2 ** (l - 1));
@@ -25,4 +26,4 @@ export const FOTO = {
     const l = this.fanLv(), core = [...Array(l - l0)].reduce((a, _, i) => a + 1 + Math.floor((l0 + i + 1) / 2), 0); if (core) this.addCores(core); if (l > l0) this.emit('fans', { l, core }); return { ...r, fans, rec, l, up: l - l0, core };
   },
 };
-export const FOTOKEY = 'datapunk.fotos', album = () => { try { return JSON.parse(localStorage.getItem(FOTOKEY)) || []; } catch { return []; } }; // Bilder liegen neben dem Spielstand
+export const FOTOKEY = 'datapunk.fotos' + PLATZ, album = () => { try { return JSON.parse(localStorage.getItem(FOTOKEY)) || []; } catch { return []; } }; // Bilder liegen neben dem Spielstand

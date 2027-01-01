@@ -4,16 +4,16 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>DATAPUNK</title><meta name="description" content="Kabel ordnen, Racks bauen, die Stadt versorgen. Ein Rechenzentrum-Spiel in einer Cyberpunk-Stadt.">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' fill='%230a1418'/><path d='M6 24V12h8V7h12' fill='none' stroke='%23ffe14d' stroke-width='4'/></svg>">
-<link rel="stylesheet" href="css/style.css"><link rel="stylesheet" href="css/menu.css"><link rel="stylesheet" href="css/sort.css"><link rel="stylesheet" href="css/cam.css"><link rel="stylesheet" href="css/gfx.css"><link rel="stylesheet" href="css/net.css"><link rel="stylesheet" href="css/places.css"><link rel="stylesheet" href="css/outside.css"><link rel="stylesheet" href="css/news.css"><link rel="stylesheet" href="css/tour.css">
+<link rel="stylesheet" href="css/style.css"><link rel="stylesheet" href="css/menu.css"><link rel="stylesheet" href="css/sort.css"><link rel="stylesheet" href="css/cam.css"><link rel="stylesheet" href="css/gfx.css"><link rel="stylesheet" href="css/net.css"><link rel="stylesheet" href="css/places.css"><link rel="stylesheet" href="css/outside.css"><link rel="stylesheet" href="css/news.css"><link rel="stylesheet" href="css/tour.css"><link rel="stylesheet" href="css/tafel.css">
 <script type="importmap">{"imports":{"three":"./vendor/three/three.module.js","three/addons/":"./vendor/three/addons/"}}</script>
 </head>
 <body>
 <canvas id="c"></canvas>
 <div id="hud" hidden>
-  <div id="money"><b id="cr">0</b><span id="inc"></span><em id="cores" hidden></em></div>
+  <div id="money"><b id="cr">0</b><span id="inc"></span></div>
   <section id="quest"></section>
   <div id="jobs"></div>
-  <div id="stat"><div id="lvl"><b id="lvT"></b><i><u id="lvB"></u></i></div><div id="bars"></div></div>
+  <div id="stat"><div id="lvl"><b id="lvT"></b><em id="cores" hidden></em><i><u id="lvB"></u></i></div><div id="bars"></div></div>
   <div id="cross"><svg viewBox="0 0 44 44"><circle cx="22" cy="22" r="18"/></svg></div>
   <div id="way" hidden><svg viewBox="0 0 40 40"><path d="M20 2l15 32-15-8-15 8z"/></svg><b></b></div><div id="tip"></div><div id="sort"></div><div id="pows"></div><div id="float"></div><div id="keys"></div><div id="hot"></div>
 </div>

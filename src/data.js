@@ -1,5 +1,5 @@
 // Alle Spielinhalte & Balancing-Werte an einer Stelle.
-export const VERSION = '6.3';    // steht im Titelbild und in der Pause, bei jedem Update erhöhen
+export const VERSION = '7.0';    // steht im Titelbild und in der Pause, bei jedem Update erhöhen
 export const G = 0.025;          // Kabelraster in Metern
 export const CELL = 24;          // Rasterpunkte pro Bodenkachel (0,6 m)
 export const U = 5;              // Rasterpunkte pro Höheneinheit
@@ -119,25 +119,37 @@ part('ram', 'RAM', [[30, 1, .25, 10], [220, 3, .5, 15], [1800, 5, .8, 22], [1700
 part('gpu', 'GPU', [[150, 2, 10, 120], [1000, 4, 26, 200], [7900, 6, 68, 330], [68000, 9, 175, 520], [560000, 11, 460, 800], [3800000, 13, 1200, 1250], [22000000, 15, 3100, 1950], [135000000, 17, 8100, 3000], [850000000, 20, 21000, 4700], [6300000000, 22, 54000, 7300], [45000000000, 25, 140000, 11200]]);
 part('npu', 'KI-Chip', [[36000, 7, .15, 120], [240000, 9, .25, 260], [2100000, 12, .4, 520], [23000000, 15, .6, 1000], [340000000, 18, .9, 1900], [5200000000, 23, 1.35, 3300], [900000000000, 30, 2, 5800]]);
 
-for (let i = 1; i <= 5; i++) ITEMS['oc' + i] = { cat: 'oc', part: 'oc', tier: i, name: 'Takt ' + i, price: 0, lvl: 99, val: 0, watt: 0, desc: '' }; // Übertaktung steckt als unsichtbares Teil im Server
+for (let i = 1; i <= 6; i++) ITEMS['oc' + i] = { cat: 'oc', part: 'oc', tier: i, name: 'Takt ' + i, price: 0, lvl: 99, val: 0, watt: 0, desc: '' }; // Übertaktung steckt als unsichtbares Teil im Server
 export const TIER_COLORS = ['#8fa3ad', '#5fe08a', '#38c8ff', '#ffb02e', '#ff4d6d', '#a45bff', '#ff62d8', '#dff4ff', '#fff04a', '#6dffc9', '#ffb3ee'];
-export const LEVEL_XP = [0, 200, 1100, 5400, 19000, 60000, 190000, 600000, 1900000, 6000000, 18000000, 54000000, 165000000, 500000000, 1550000000, 4900000000, 15500000000, 50000000000, 160000000000, 500000000000, 850e9, 14e11, 22e11, 35e11, 55e11, 85e11, 13e12, 2e13, 3e13, 45e12, 68e12];
-
-export const UPGRADES = {
-  price:  { name: 'Schwarzmarkt-Kontakte', desc: '+10 % auf alle Einnahmen aus der Stadt', max: 10, cost: 250, mul: 4.2 },
-  paste:  { name: 'Flüssigmetall', desc: 'Übertakten kostet 8 % weniger', max: 5, cost: 200, mul: 3.6 },
-  volt:   { name: 'Feine Spannung', desc: 'Übertaktete Server brauchen je Takt 1 % weniger Strom extra', max: 4, cost: 1500, mul: 8 },
-  repair: { name: 'Nano-Werkzeug', desc: 'Störungs-Minispiele werden leichter, Aufräumen geht 30 % schneller', max: 4, cost: 180, mul: 3.5 },
-  sort:   { name: 'Sortier-Reflexe', desc: '+25 % Erlös am Sortiertisch', max: 8, cost: 220, mul: 3.4 },
-  ice:    { name: 'Black ICE', desc: 'Störungen treten 20 % seltener auf', max: 7, cost: 600, mul: 4 },
-  fan:    { name: 'Turbolüfter', desc: '+25 % passive Kühlung je Rack', max: 8, cost: 350, mul: 4 },
-  tank:   { name: 'Reservetank', desc: 'Stromquellen laufen 30 % länger', max: 7, cost: 200, mul: 3.8 },
-  route:  { name: 'Kabel-Instinkt', desc: 'Stufe 1: Klick auf zwei Anschlüsse im Rack, das Kabel findet seinen Weg im Kanal. Stufe 2: auch bis zur Wand. Stufe 3: G verkabelt das ganze Rack', max: 3, cost: 500, mul: 7 },
-  suit:   { name: 'Taucheranzug', desc: 'Ein Scan mehr je Tauchgang in der Datenmine', max: 4, cost: 400, mul: 4 },
-  learn:  { name: 'Lernchip', desc: '+6 % Erfahrung aus allem, was du tust', max: 8, cost: 700, mul: 4.4 },
-  deal:   { name: 'Alte Freunde', desc: 'Teile und Geräte kosten 3 % weniger', max: 6, cost: 2500, mul: 6 },
-  legs:   { name: 'Cyberbeine', desc: '+15 % Lauftempo', max: 3, cost: 300, mul: 4 },
+// ---------- Fortschritt und Preise ----------
+// Elf Orte, drei Level je Ort: Ort c beginnt bei Level 3c + 1 und bringt eine neue Technikstufe.
+export const LPO = 3, lvOf = c => LPO * c + 1, ortOf = l => Math.min(ROOMS.length - 1, Math.floor((Math.max(1, l) - 1) / LPO));
+// Können bis zum jeweiligen Level, eingestellt mit tests/balance.mjs. Eine Minute zügiges Spielen bringt 25 bis 40 Punkte. Einkommen zählt dafür nie.
+export const LEVEL_XP = [0, 400, 1500, 3000, 4300, 5600, 6900, 8350, 9850, 11300, 13050, 14750, 16500, 18450, 20350, 22300, 24250, 26250, 28200, 30150, 32150, 34100, 36150, 38150, 40200, 42250, 44350, 46400, 48600, 50800, 53000, 57000, 61000];
+export const MAXLV = LEVEL_XP.length;
+// Was ein Ort am Ende ungefähr pro Minute einbringt und wie viele Server dort stehen. Daraus entstehen alle Preise:
+// Ein kompletter Server der passenden Technikstufe kostet elf bis fünfzehn Minuten davon, der nächste Ort rund anderthalb Stunden.
+export const EIN = [230, 1500, 5200, 23000, 1e5, 44e4, 19e5, 78e5, 33e6, 16e7, 7e8], SOLL = [5, 8, 11, 14, 17, 20, 23, 26, 30, 35, 40];
+export const WERT = EIN.map((v, c) => v * (c ? 15 : 11));
+const rund = v => { const p = 10 ** Math.max(0, Math.floor(Math.log10(v)) - 1); return Math.round(v / p) * p; };
+// Gerät: [ab Level, Anteil am Preis eines kompletten Servers dieser Zeit]
+const TECH = {
+  rack: [1, .15], rack_air: [7, .25], rack_safe: [11, .3], rack_ice: [14, .4], rack_gold: [19, .4], rack_mono: [26, .5], rack_void: [32, .6], tray: [2, .004], gully: [2, .005], bridge: [1, .006],
+  srv1: [1, .4], srv2: [7, .3], srv3: [10, .3], srv4: [16, .3], srv5: [19, .3], srv6: [25, .3], srv7: [28, .3],
+  pdu1: [1, .13], pdu2: [4, .1], pdu3: [10, .1], pdu4: [16, .1], pdu5: [22, .1], pdu6: [31, .1], sw1: [1, .13], sw2: [4, .1], sw3: [10, .1], sw4: [16, .1], sw5: [19, .1], sw6: [25, .1], sw7: [28, .1], duct1: [2, .03],
+  cool1: [4, .1], cool2: [8, .12], cool3: [13, .12], cool4: [18, .12], cool5: [24, .12], cool6: [30, .12], chil1: [4, .15], chil2: [8, .2], chil3: [13, .2], chil4: [18, .2], chil5: [24, .2], chil6: [30, .2],
+  d_melt: [11, .25], d_cat: [1, .3], d_lava: [1, .3], d_koi: [1, .3], d_bot: [1, .3], d_plant: [1, .06], d_seat: [1, .1], d_lamp: [1, .1], d_radio: [2, .18], d_vend: [3, .3], d_game: [5, .08], d_holo: [8, .2],
+  g_hand: [1, .12], g_fuel: [1, .4], g_oil: [4, .15], g_burn: [7, .3], g_rain: [8, .3], g_geo: [10, .3], g_h2: [13, .3], g_bolt: [16, .25], g_tide: [17, .35], g_fus: [19, .3], g_anti: [22, .35], g_star: [25, .35], g_null: [28, .35], g_moon: [31, .4], g_nova: [33, .6],
 };
+// Teile: CPU und RAM kommen mit dem Ort, die Grafikkarte einen Ort später, KI-Chips ab dem Stellwerk
+const TEIL = { cpu: [1, .28, 0], ram: [1, .17, 0], gpu: [5, .28, 1], npu: [14, .2, 4] }, NPUC = [4, 5, 6, 7, 8, 9, 10];
+for (const k in TECH) { const [l, a] = TECH[k]; ITEMS[k].lvl = l; ITEMS[k].price = rund(WERT[ortOf(l)] * a); }
+for (const k in ITEMS) { const x = ITEMS[k], q = TEIL[x.part]; if (!q) continue; const c = x.part === 'npu' ? NPUC[x.tier - 1] : x.tier - 1 + q[2], z = Math.min(10, c); x.lvl = Math.min(MAXLV, x.part === 'npu' ? LPO * c + 2 : q[0] + LPO * (x.tier - 1)); x.price = rund(WERT[z] * (c > 10 ? 2 : 1) * q[1] * (x.part === 'cpu' && !z ? 1.07 : 1) * (x.v ? VAR[x.v][3] : 1)); }
+ITEMS.srv1.price = 1000; ITEMS.cpu1.price = 700; ITEMS.ram1.price = 400; // der allererste Server soll runde Zahlen haben
+ROOMS.forEach((r, c) => { r.cost = c ? rund(EIN[c - 1] * (c > 1 ? 95 : 110)) : 0; r.lvl = lvOf(c); });
+export const SCRAP = WERT.map(v => rund(v * .24)); // Schrottkiste je Technikstufe
+UPLINK.forEach((u, c) => { u.cost = c ? rund(WERT[c] * .8) : 0; u.lvl = c ? lvOf(c) : 0; u.c = [80, 600, 2600, 12000, 52000, 230000, 1050000, 4300000, 19000000, 95000000, 450000000][c]; });
+
 export const CLIENTS = ['Kurogane Heavy', 'Neon Lotus', 'Helix Mutual', 'Ghostline', 'Vanta & Söhne', 'Sankt Chrom Klinik', 'Hafenbande 9', 'Orbital Nord'];
 export const CABLE = {
   power: { name: 'Strom', r: .009, colors: ['#ff8a1f', '#ffd23f', '#ff4d4d', '#e8eef0'] },

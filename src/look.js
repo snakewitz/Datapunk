@@ -1,4 +1,4 @@
-// Werkstatt: Aussehen für Kabel, Racks und die Hand. Freischalten kostet Kerne, umziehen geht ohne Verlust. Nur Daten und Regeln, gezeichnet wird in skin.js.
+// Werkstatt: Aussehen für Kabel, Racks und die Hand. Ein Anstrich kostet ein paar Minuten Einkommen, umziehen geht ohne Verlust. Nur Daten und Regeln, gezeichnet wird in skin.js.
 const S = (c, m, r) => [c, { m, r }];
 export const LOOKS = {
   cable: { n: 'Kabelmäntel', w: 'Gilt für alle Kabel. Die Farbe wählst du weiter beim Verlegen mit C.', L: {
@@ -28,13 +28,13 @@ export const LOOKS = {
     claw: { n: 'Drachenklaue', d: 'Rot und schwarz, frisch poliert.', c: 7, CH: S('#c81d32', .45, .24), YE: S('#15131c', .5, .35), PI: S('#ffb02e', .3, .3), G: ['#ff5a3d', '#ffb02e'] },
     gold: { n: 'Goldjunge', d: 'Klingt teuer, wenn sie zugreift.', c: 14, CH: S('#ffcf4f', .45, .22), YE: S('#ffffff', .2, .25), PI: S('#0b0914', .4, .35), G: ['#ffe09a', '#ffffff'] } } },
 };
-export const LOOKB = .01; // Erlös je freigeschaltetem Aussehen
 const MIX = ['night', 'pink', 'taxi', 'ice', 'deep', 'copper', 'std'];
 export const mixOf = i => MIX[(i * 5 + 1) % MIX.length];
 export const LOOK = { // Methoden für die Simulation. s.look = { own: { 'cable_candy': 1 }, cable, rack, hand }
   lookNow(t) { return this.s.look?.[t] || 'std'; },
   lookHas(t, k) { return k === 'std' || !!this.s.look?.own[t + '_' + k]; },
   lookN() { return Object.keys(this.s.look?.own || {}).length; },
-  buyLook(t, k) { const L = LOOKS[t]?.L[k]; if (!L || this.lookHas(t, k) || this.s.cores < L.c) return false; this.s.cores -= L.c; this.s.look.own[t + '_' + k] = 1; return this.wear(t, k); },
+  lookCost(t, k) { const v = this.lohn(LOOKS[t].L[k].c), p = 10 ** Math.max(0, Math.floor(Math.log10(v || 1)) - 1); return Math.round(v / p) * p; },
+  buyLook(t, k) { const L = LOOKS[t]?.L[k]; if (!L || this.lookHas(t, k) || this.s.credits < this.lookCost(t, k)) return false; this.s.credits -= this.lookCost(t, k); this.s.look.own[t + '_' + k] = 1; return this.wear(t, k); },
   wear(t, k) { if (!LOOKS[t]?.L[k] || !this.lookHas(t, k)) return false; this.s.look[t] = k; return true; },
 };
