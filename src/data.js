@@ -73,6 +73,8 @@ export const ITEMS = {
   chil5: { cat: 'kuehl', name: 'Chiller 750 kW', price: 140000000, lvl: 17, kind: 'chiller', cap: 750000, watt: 16000, desc: 'Steht am Boden, versorgt 4 Kühlmodule.' },
   chil6: { cat: 'kuehl', name: 'Chiller 2,2 MW', price: 11000000000, lvl: 22, kind: 'chiller', cap: 2200000, watt: 42000, desc: 'Steht am Boden, versorgt 4 Kühlmodule.' },
   d_melt:  { cat: 'bau', name: 'Schmelze', price: 650, lvl: 2, kind: 'deko', h: 1.1, desc: 'Verschmilzt drei gleiche Teile zu einem der nächsten Stufe. Klick sie an, wenn du genug beisammen hast.' },
+  tausch: { cat: 'kuehl', name: 'Wärmetauscher', price: 90000, lvl: 9, kind: 'deko', h: 1.1, desc: 'Gehört hinter heiße Racks. Leitet ihre Wärme hinunter zu den Marktständen, und die zahlen dafür.' },
+  vorhang: { cat: 'kuehl', name: 'Gangvorhang', price: 9000, lvl: 8, kind: 'deko', h: 2.3, desc: 'Durchsichtige Streifen, die kalte und warme Luft trennen. Mehrere nebeneinander ergeben einen Gang.' },
   d_lager: { cat: 'bau', name: 'Lagerschrank', price: 140, lvl: 2, kind: 'deko', h: 1.9, desc: 'Hebt auf, was im Gepäck nur stört. Anfangs 40 Plätze, später viel mehr. Die Schmelze bedient sich direkt daraus.' },
   d_cat:   { cat: 'rare', name: 'Glückskatze 9000', price: 900, lvl: 1, kind: 'deko', h: .95, desc: 'Winkt. Hört nicht auf. Nur aus Beutekisten.' },
   d_lava:  { cat: 'rare', name: 'Plasmalampe', price: 900, lvl: 1, kind: 'deko', h: 1.45, desc: 'Blubbert vor sich hin. Nur aus Beutekisten.' },
@@ -142,7 +144,7 @@ const TECH = {
   srv1: [1, .4], srv2: [7, .3], srv3: [10, .3], srv4: [16, .3], srv5: [19, .3], srv6: [25, .3], srv7: [28, .3],
   pdu1: [1, .13], pdu2: [4, .1], pdu3: [10, .1], pdu4: [16, .1], pdu5: [22, .1], pdu6: [31, .1], sw1: [1, .13], sw2: [4, .1], sw3: [10, .1], sw4: [16, .1], sw5: [19, .1], sw6: [25, .1], sw7: [28, .1], duct1: [2, .03],
   cool1: [4, .1], cool2: [8, .12], cool3: [13, .12], cool4: [18, .12], cool5: [24, .12], cool6: [30, .12], chil1: [4, .15], chilk: [4, .1], chil2: [8, .2], chil3: [13, .2], chil4: [18, .2], chil5: [24, .2], chil6: [30, .2],
-  d_melt: [11, .25], d_lager: [2, .05], d_cat: [1, .3], d_lava: [1, .3], d_koi: [1, .3], d_bot: [1, .3], d_plant: [1, .06], d_seat: [1, .1], d_lamp: [1, .1], d_radio: [2, .18], d_vend: [3, .3], d_game: [5, .08], d_holo: [8, .2],
+  d_melt: [11, .25], d_lager: [2, .05], tausch: [9, .6], vorhang: [8, .06], d_cat: [1, .3], d_lava: [1, .3], d_koi: [1, .3], d_bot: [1, .3], d_plant: [1, .06], d_seat: [1, .1], d_lamp: [1, .1], d_radio: [2, .18], d_vend: [3, .3], d_game: [5, .08], d_holo: [8, .2],
   g_hand: [1, .12], g_kanal: [4, .12], g_fuel: [1, .4], g_oil: [4, .15], g_burn: [7, .3], g_rain: [8, .34], g_geo: [10, .3], g_h2: [13, .3], g_bolt: [16, .25], g_tide: [17, .35], g_fus: [19, .3], g_anti: [22, .35], g_star: [25, .35], g_null: [28, .35], g_moon: [31, .4], g_nova: [33, .6],
 };
 // Teile: CPU und RAM kommen mit dem Ort, die Grafikkarte einen Ort später, KI-Chips ab dem Stellwerk

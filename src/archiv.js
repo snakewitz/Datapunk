@@ -2,7 +2,7 @@
 // Verloren geht nie etwas. Wer eine zweite Kopie in ein anderes Rack legt, bekommt mehr und kann in Ruhe umbauen.
 import { ITEMS, EIN, SOLL } from './data.js';
 export const GW = 6, GH = 4, ALT = 2400, EINGANG = 5; // Fächer je Platte, Sekunden bis zum vollen Alterswert, so viele Sammlungen warten höchstens
-export const ROLLEN = { antwort: { n: 'Antworten', d: 'Rechnet für die Viertel. Das macht jeder Server von Haus aus.', c: '#12dfff' }, archiv: { n: 'Archiv', d: 'Rechnet nicht, sondern bewahrt auf. Braucht eine Platte und nur halb so viel Strom.', c: '#ffb02e' }, spiel: { n: 'Spiel', d: 'Bedient Gäste. Abends viel Geld, tagsüber wenig. Braucht einen kurzen Weg zum Uplink.', c: '#ff2fa8' } };
+export const ROLLEN = { antwort: { n: 'Antworten', d: 'Rechnet für die Viertel. Das macht jeder Server von Haus aus.', c: '#12dfff' }, archiv: { n: 'Archiv', d: 'Rechnet nicht, sondern bewahrt auf. Braucht eine Platte und nur halb so viel Strom.', c: '#ffb02e' }, spiel: { n: 'Spiel', d: 'Bedient Gäste. Abends viel Geld, tagsüber wenig. Braucht einen kurzen Weg zum Uplink.', c: '#ff2fa8' }, bild: { n: 'Bild', d: 'Berechnet Bilder für Filmaufträge. Die Grafikkarte zählt am meisten, und es wird richtig heiß.', c: '#ff8a1f' } };
 // Formen auf dem Raster, [x, y] je Fach
 export const FORMEN = [[[0, 0], [1, 0]], [[0, 0], [1, 0], [2, 0]], [[0, 0], [0, 1], [1, 1]], [[0, 0], [1, 0], [0, 1], [1, 1]], [[0, 0], [0, 1], [1, 1], [2, 1]], [[2, 0], [0, 1], [1, 1], [2, 1]], [[1, 0], [0, 1], [1, 1], [2, 1]], [[1, 0], [2, 0], [0, 1], [1, 1]], [[0, 0], [1, 0], [2, 0], [3, 0]], [[0, 0], [1, 0], [0, 1], [1, 1], [2, 1]], [[0, 0], [2, 0], [0, 1], [1, 1], [2, 1]], [[0, 0], [1, 0], [2, 0], [0, 1], [1, 1], [2, 1]]];
 // Arten: Farbe und Zeichen, damit man auf dem Regal sofort sieht, was wo liegt
@@ -44,7 +44,7 @@ export const formOf = (f, r = 0) => { let L = FORMEN[f].map(q => [...q]); for (l
 const art = k => SAMML[k]?.[0];
 
 export const ARCHIV = { // Methoden für die Simulation. d.rolle = 'archiv'; s.arch = { L: [{ id, k, f, t Alter, p, q: [Server, x, y, Drehung] }], t bis zur nächsten Sammlung, w: schon dagewesene, frage, ft }
-  rolleOpen(r = 'archiv') { return r === 'antwort' || (r === 'spiel' ? this.spielOpen() : this.homeInit().own >= 1 && this.s.level >= 4); },
+  rolleOpen(r = 'archiv') { return r === 'antwort' || (r === 'spiel' ? this.spielOpen() : r === 'bild' ? this.bildOpen() : this.homeInit().own >= 1 && this.s.level >= 4); },
   // Welche Karte als Nächstes kommt. Mit dem zweiten Schacht wechselt ein Server zwischen seinen beiden Karten hin und her, n: eine andere nehmen
   naechste(d, n) { const L = Object.keys(ROLLEN).filter(r => this.rolleOpen(r)), r = d.rolle || 'antwort'; if (this.zweiOpen() && d.zwei && !n) return d.zwei; let q = L[(L.indexOf(r) + 1) % L.length]; if (n && q === d.zwei) q = L[(L.indexOf(q) + 1) % L.length]; return q; },
   hatArch(d) { return d.rolle === 'archiv' || d.zwei === 'archiv'; },

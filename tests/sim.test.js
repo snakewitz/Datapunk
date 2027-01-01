@@ -511,3 +511,26 @@ test('Turnierabend: mit kurzen Wegen und Umleitung zu schaffen, sonst nicht, jed
 test('Zweite Steckkarte: wechselt sofort zwischen zwei Karten, vorher startet der Server neu', () => {
   const { g } = cafe(), x = g.spieler()[0]; g.s.level = 8; assert.equal(g.zweiOpen(), false); g.setRolle(x.d, 'antwort'); assert.ok(x.d.boot > 0); delete x.d.boot; g.setRolle(x.d, 'archiv'); g.give('hdd3'); x.d.parts.hdd = 'hdd3'; g.s.level = 9; assert.ok(g.zweiOpen()); g.setRolle(x.d, 'spiel'); assert.equal(x.d.zwei, 'archiv'); assert.equal(x.d.parts.hdd, 'hdd3', 'die Platte bleibt'); delete x.d.boot; assert.equal(g.naechste(x.d), 'archiv'); g.setRolle(x.d, g.naechste(x.d)); assert.ok(!x.d.boot); assert.equal(g.naechste(x.d), 'spiel'); assert.equal(g.naechste(x.d, 1), 'antwort');
 });
+// ---------- Glashaus ----------
+const haus = (gpu = 'gpu4') => { const g = new Game(SCENES.mittel[2]()); g.s.room = 3; g.s.home = undefined; g.s.level = 14; g.s.net.d.film = { l: 2, x: 0 }; g.rebuild(); for (const { d } of g.dev.values()) if (isServer(d)) { d.parts.gpu = gpu; d.rolle = 'bild'; } return g; };
+const ruhig = (g, sek) => { for (let i = 0; i < sek * 4; i++) { for (const e of g.s.ents) if (e.kind === 'gen') e.charge = 1; for (const { d } of g.dev.values()) { d.fault = false; d.hack = 0; d.trip = false; } g.tick(.25); } };
+test('Glashaus: Abluft staut sich, Fenster helfen, ein verdrehtes Rack überhitzt die Reihe, anderswo bleibt alles beim Alten', () => {
+  const g = haus(), R = g.s.ents.filter(e => e.kind === 'rack'), heiss = () => Math.max(...R.map(e => e.temp)); ruhig(g, 240); const zu = heiss(), m = g.luftMittel(); assert.ok(m > 30 && m < 50, `Raum ${m}`); for (const e of R) { const h = g.gang(e, 'hinten'), v = g.gang(e, 'vorn'); assert.ok(h.length && v.length); assert.ok(g.luft[h[0]] > g.luft[v[0]] + 15, 'hinten ist es heißer als vorn'); }
+  for (let i = 0; i < 3; i++) assert.ok(g.fensterAuf(i)); ruhig(g, 240); assert.ok(heiss() < zu - 6, `${zu} → ${heiss()}`); const auf = heiss(); R[1].rot = 2; ruhig(g, 240); assert.ok(heiss() > auf + 10, 'falsch herum');
+  const k = new Game(SCENES.mittel[2]()); ruhig(k, 5); assert.equal(k.luft, null); assert.equal(k.zuluft(k.s.ents.find(e => e.kind === 'rack')), 22); assert.equal(k.fensterAuf(0), false);
+});
+test('Glashaus: Regen kommt nur durch offene Fenster herein', () => {
+  const g = haus(); g.rain = true; let n = 0; g.on('nass', () => n++); ruhig(g, 60); assert.equal(n, 0); for (let i = 0; i < 3; i++) g.fensterAuf(i); ruhig(g, 60); assert.ok(n > 0); g.rain = false; ruhig(g, 40); assert.ok([...g.dev.values()].every(x => !x.d.nass));
+});
+test('Abwärme: Tauscher im Warmgang heizt Stände und verdient, im kalten Gang nicht', () => {
+  const g = haus(), e = g.s.ents.find(e => e.kind === 'rack'), ort = g.gang(e, 'hinten')[0], W = g.room.w, v0 = g.s.ents.length; ruhig(g, 200); assert.equal(g.abwV, 0); g.s.ents.push({ id: 99001, kind: 'deko', item: 'tausch', cx: ort % W, cz: Math.floor(ort / W), rot: 0 }); g.rebuild(); ruhig(g, 120); assert.ok(g.standN() >= 1); assert.ok(g.abwV > 0); assert.ok(g.s.glas.staende >= 1);
+  g.s.ents.length = v0; g.s.ents.push({ id: 99002, kind: 'deko', item: 'tausch', cx: 1, cz: g.room.d - 2, rot: 0 }); g.rebuild(); ruhig(g, 120); assert.equal(g.standN(), 0); assert.ok(g.abwRate(10) * 60 < 23000 * .35);
+});
+test('Filmaufträge: drei Angebote, eins nehmen, pünktlich voller Lohn, zu spät die Hälfte', () => {
+  const g = haus(); g.s.level = 9; g.filmTick(.25); assert.equal(g.s.film?.L.length || 0, 0, 'erst ab Level 10'); g.s.level = 14; ruhig(g, 1); const f = g.s.film; assert.equal(f.L.length, 3); const o = f.L[0]; assert.ok(g.filmAn(o.id)); assert.equal(g.filmAn(o.id), false); let v = 0; g.on('film', q => { if (q.st === 'fertig') v = q.v; }); o.have = o.need - 1; ruhig(g, 2); assert.equal(v, o.pay); assert.equal(f.puenkt, 1);
+  ruhig(g, 8); const p = f.L[2]; assert.ok(g.filmAn(p.id)); p.t = .5; ruhig(g, 2); assert.equal(p.spaet, 1); p.have = p.need; ruhig(g, 1); assert.equal(v, Math.round(p.pay * .5)); assert.equal(f.fertig, 2);
+});
+test('Premiere: schaffbar mit offenen Fenstern, zu heiß scheitert ohne Strafe, danach geht es ins Stellwerk', () => {
+  const g = haus('gpu2'), A = () => g.moveAsk(4)[0].ok; ruhig(g, 30); for (let i = 0; i < 3; i++) g.fensterAuf(i); ruhig(g, 200); assert.equal(g.premWhy(), null); assert.ok(g.premStart()); const c = g.s.credits; for (const e of g.s.ents) if (e.kind === 'rack') e.temp = 90; g.s.film.prem.luft = 1; ruhig(g, 3); assert.equal(g.s.film.prem, undefined, 'zu heiß'); assert.ok(g.s.credits >= c); assert.equal(A(), false); ruhig(g, 150); assert.ok(g.premStart()); assert.ok(g.premLuft() > 12); ruhig(g, 600); assert.ok(g.s.m.premiere, JSON.stringify(g.s.film)); assert.ok(A());
+});
+test('Die Pflanze blüht nach zehn kühlen Minuten', () => { const g = haus('gpu1'); let b = 0; g.on('blume', () => b++); g.kuehl = () => true; ruhig(g, 590); assert.equal(b, 0); ruhig(g, 20); assert.equal(b, 1); });
