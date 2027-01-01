@@ -65,6 +65,7 @@ export class Fall {
     const F = FAELLE[q.k], r = this.rnd = rng(q.seed); this.q = q; this.f = F; this.m = F.m; this.hilf = hilf; let L = [...F.teile]; const n = Math.min(L.length, q.n || L.length);
     while (L.length > n) L.splice(Math.floor(r() * L.length), 1); if (this.m === 'gruppe' || this.m === 'werte') for (let i = L.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [L[i], L[j]] = [L[j], L[i]]; }
     this.teile = L; this.n = L.length; this.bad = q.k === 'kasse' ? [0, 1, 2][q.seed % 3] : Math.floor(r() * this.n); this.read = {}; this.raus = new Set(); this.zug = 0; this.falsch = 0; this.ende = false; this.sym = F.sym[Math.floor(r() * F.sym.length)];
+    if (q.zwei && this.m === 'kette' && this.n > 3) { this.bad = Math.floor(r() * (this.n - 2)); this.zweite = this.bad + 1 + Math.floor(r() * (this.n - this.bad - 1)); this.par2 = Math.ceil(Math.log2(Math.max(2, this.n - 1 - this.bad))); } // zwei Ursachen hintereinander: Die zweite zeigt sich erst, wenn die erste behoben ist
     if (this.m === 'spur') { if (this.bad < 1) this.bad = 1 + Math.floor(r() * (this.n - 1)); this.basis = 12 + Math.floor(r() * 30); this.luege = new Set(); for (let i = 0; i < this.bad - 1; i++) if (r() < .34) this.luege.add(i); } // unhöfliche Stationen: selbst schlecht, danach wieder gut
     if (this.m === 'gruppe') { this.an = new Set(L.map((_, i) => i)); this.proben = []; }
     if (this.m === 'werte') this.val = L.map((p, i) => NORM[p.a].map((g, w) => { const bad = i === this.bad && w === F.w, hoch = w === 1, f = r(); return hoch ? Math.round(bad ? g + 9 + f * 16 : g * (.62 + f * .3)) : +(bad ? g * (w === 2 ? .2 + f * .3 : .72 + f * .12) : g * (1.01 + f * (w === 2 ? .12 : .035))).toFixed(w === 2 ? 0 : 1); }));
@@ -72,7 +73,7 @@ export class Fall {
     if (hilf.ohr && this.n > 2) { const I = [...L.keys()].filter(i => i !== this.bad && !(this.m === 'kette' && this.read[i]?.ok)), i = I[Math.floor(r() * I.length)]; if (i !== undefined) this.raus.add(i); }
   }
   // Wie viele Messungen ein Könner braucht
-  get par() { const l = Math.ceil(Math.log2(Math.max(2, this.n))); return this.m === 'werte' ? this.n : this.m === 'spur' ? l + 1 : l; }
+  get par() { const l = Math.ceil(Math.log2(Math.max(2, this.n))); return (this.m === 'werte' ? this.n : this.m === 'spur' ? l + 1 : l) + (this.par2 || 0); }
   at(i, w) { // Messwert an Stelle i, ohne zu zählen
     if (this.m === 'kette') return { ok: i < this.bad }; if (this.m === 'werte') { const v = this.val[i][w], g = NORM[this.teile[i].a][w]; return { v, g, w, ok: w === 1 ? v <= g : v >= g }; }
     if (this.m === 'spur') { const ok = i < this.bad && !this.luege.has(i), v = ok ? Math.floor((i * 7 + this.q.seed) % 3) : i < this.bad ? 30 + (i * 37 + this.q.seed) % 50 : this.basis + (i * 5 + this.q.seed) % 4; return { v, ok }; } return null;
@@ -89,11 +90,12 @@ export class Fall {
     let L = [...this.teile.keys()].filter(i => !this.raus.has(i)); if (this.m === 'kette') for (const k in this.read) L = L.filter(i => this.read[k].ok ? i > +k : i <= +k); if (this.m === 'gruppe') for (const p of this.proben) L = L.filter(i => p.ok ? !p.an.includes(i) : p.an.includes(i));
     if (this.m === 'spur') { const R = Object.keys(this.read).map(Number); for (const k of R) if (this.read[k].ok) L = L.filter(i => i > k); } if (this.m === 'werte') for (const k in this.read) { const [i, w] = k.split(':').map(Number); if (w === this.f.w) L = L.filter(j => this.read[k].ok ? j !== i : j === i); } return L;
   }
-  sagen(i) { if (this.ende || this.raus.has(i)) return null; if (i === this.bad) { this.ende = true; return { ok: true, rank: this.rank, teil: this.teile[i] }; } this.falsch++; this.raus.add(i); return { ok: false }; }
+  sagen(i) { if (this.ende || this.raus.has(i)) return null; if (i === this.bad && this.zweite !== undefined) { const teil = this.teile[i]; this.bad = this.zweite; this.zweite = undefined; this.raus.clear(); this.raus.add(i); for (const k in this.read) if (!this.read[k].ok) delete this.read[k]; this.read[i] = this.at(i); return { ok: false, weiter: true, teil }; }
+    if (i === this.bad) { this.ende = true; return { ok: true, rank: this.rank, teil: this.teile[i] }; } this.falsch++; this.raus.add(i); return { ok: false }; }
   get rank() { const { zug: m, falsch: w, par } = this; return !w && m <= par ? 'S' : !w && m <= par + 2 ? 'A' : w < 2 ? 'B' : 'C'; }
 }
 export const artDran = l => Object.keys(FAELLE).filter(k => k !== 'kasse' && (FAELLE[k].m === 'kette' || FAELLE[k].m === 'gruppe' && l >= 3 || FAELLE[k].m === 'werte' && l >= 4 || FAELLE[k].m === 'spur' && l >= 6)); // welche Fälle ab welchem Level kommen
-export const TIX = { first: 20, min: 400, span: 240, max: 3, pay: { S: 1.35, A: 1.15, B: 1, C: .8 } };
+export const TIX = { first: 20, min: 400, span: 240, max: 3, zwei: 12, pay: { S: 1.35, A: 1.15, B: 1, C: .8 } };
 export const TICKETS = { // Methoden für die Simulation. s.tix = { L: [{ id, k, seed, n, d Viertel, c wer }], t bis zum nächsten, was: zuletzt }
   ticketOpen() { return !!this.s.tix; },
   ticketTick(dt) { const q = this.s.tix; if (!q || this.busy || this.s.probe || q.L.length >= TIX.max) return; if ((q.t -= dt) <= 0) this.newTicket(); },
@@ -101,10 +103,10 @@ export const TICKETS = { // Methoden für die Simulation. s.tix = { L: [{ id, k,
   firstTicket() { const s = this.s; if (s.tix) return null; s.tix = { L: [], t: TIX.min, was: [] }; return this.newTicket('kasse'); },
   newTicket(k) {
     const s = this.s, q = s.tix ||= { L: [], t: 0, was: [] }, r = this.rnd; if (q.L.length >= TIX.max + 1) return null; if (!k) { const A = artDran(s.level), M = A.filter(x => !q.was.includes(x) && !q.L.some(t => t.k === x)), P = M.length ? M : A; k = P[Math.floor(r() * P.length)]; }
-    const D = Object.keys(s.net.d), d = k === 'kasse' || !D.length ? 'nudel' : D[Math.floor(r() * D.length)], N = LEUTE[d], m = FAELLE[k].m, l = s.level, n = k === 'kasse' ? 3 : m === 'kette' ? 4 + Math.floor(l / 4) : m === 'werte' ? 4 + Math.floor(l / 9) : 4 + Math.floor(l / 5), t = { id: this.id(), k, seed: 1 + Math.floor(r() * 1e9), n: Math.min(FAELLE[k].teile.length, n), d, c: k === 'kasse' ? N[0] : N[Math.floor(r() * N.length)] };
+    const D = Object.keys(s.net.d), d = k === 'kasse' || !D.length ? 'nudel' : D[Math.floor(r() * D.length)], N = LEUTE[d], m = FAELLE[k].m, l = s.level, n = k === 'kasse' ? 3 : m === 'kette' ? 4 + Math.floor(l / 4) : m === 'werte' ? 4 + Math.floor(l / 9) : 4 + Math.floor(l / 5), t = { id: this.id(), k, seed: 1 + Math.floor(r() * 1e9), n: Math.min(FAELLE[k].teile.length, n), zwei: m === 'kette' && k !== 'kasse' && l >= TIX.zwei && r() < .5 ? 1 : 0, d, c: k === 'kasse' ? N[0] : N[Math.floor(r() * N.length)] };
     q.L.push(t); q.was = [...q.was, k].slice(-5); q.t = TIX.min + r() * TIX.span; this.emit('ticket', t); return t;
   },
-  ticketPay(t, rank = 'B') { return Math.round(this.lohn(3.2) * TIX.pay[rank] * (1 + this.leg('fix'))); },
+  ticketPay(t, rank = 'B') { return Math.round(this.lohn(3.2) * TIX.pay[rank] * (t.zwei ? 1.45 : 1) * (1 + this.leg('fix'))); },
   openFall(id) { const t = this.s.tix?.L.find(t => t.id === id); return t ? new Fall(t, { ohr: this.ab('ohr'), doppel: this.ab('doppel') }) : null; },
   ticketDone(id, rank) {
     const s = this.s, q = s.tix, t = q?.L.find(t => t.id === id); if (!t) return null; q.L = q.L.filter(x => x !== t); const v = this.ticketPay(t, rank), st = s.stats; st.tickets = (st.tickets || 0) + 1; this.earn(v, 'ticket'); this.tat('ticket', { S: 1.3, A: 1.1, B: 1, C: .8 }[rank], 'ticket:' + t.k); const core = rank === 'S' ? this.sRank() : 0, tr = this.trustAdd(t.d, .3 * { S: 1.3, A: 1.1, B: 1, C: .8 }[rank] * (this.ab('stamm') ? 2 : 1)); this.emit('ticketdone', { t, v, rank, trust: tr, viertel: DIST[t.d].n, core }); return { v, core, trust: tr, d: t.d };

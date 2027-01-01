@@ -74,6 +74,7 @@ export class Ticket {
   }
   tausch(o) {
     const F = this.F, f = this.fall, r = f.sagen(o.k), at = V(o.x, o.y, .06); if (!r) { o.sh = .5; F.h.sound('tick'); return; } o.war = true;
+    if (r.weiter) { o.war = false; o.hop = 1; this.mood = 'fear'; this.mst = 2; F.slam = 1; F.shake = .16; F.h.sound('mount'); F.h.sound('hit', 2); F.dust.burst(at, '#ffd92e', 40, 1, .009, { k: 3 }); F.pow(at.clone().add(V(0, .08, .05)), 'KLACK!', 'Eins von zwei', 'gold', 'w'); this.sag(r.teil.w, 'Trotzdem kommt noch nichts an. Weiter hinten steckt ein zweiter Fehler', '#ffd92e'); this.nach = 5; this.status(); return; }
     if (r.ok) { this.st = 'win'; this.wt = 0; this.wo = o; this.rk = r.rank; this.mood = 'yum'; this.mst = 99; F.h.sound('grab'); this.sag(o.p.n, r.teil.w, GUT); F.pow(at.clone().add(V(0, .09, .05)), 'GEFUNDEN!', '', 'xl', 'w'); F.dust.burst(at, '#cfc6e8', 40, .7, .014, { k: 2 }); F.shake = .12; this.status(); return; }
     o.sh = 1; this.mood = 'bad'; this.mst = 1.6; F.h.sound('bad'); F.shake = .1; F.pow(at.clone().add(V(0, .07, .05)), 'NÖ!', 'Das war in Ordnung', 'bad', 'w'); this.sag(`${o.p.n} war es nicht`, 'Miss lieber noch einmal nach', WEG); this.nach = 2.2; this.status();
   }

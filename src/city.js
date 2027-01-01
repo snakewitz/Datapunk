@@ -1,5 +1,6 @@
 // Die Stadt vor dem Fenster: prozedurale Hochhäuser, Werbung, Verkehr, Kanal mit Spiegelung, Dunst und Regen.
 // Alles liegt bei x < 0, das Fenster schaut nach -x. Straßenniveau ist y = GY. Marken und Motive sind erfunden.
+import { Trailer } from './trailer.js';
 import { ff, fit } from './wallart.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -90,13 +91,14 @@ ${NAH_M}  gl_FragColor=vec4(haze(c*dim,vW),1.);
 const SCREEN_V = `attribute vec4 aR,aP; varying vec2 vU; varying vec4 vR,vP; varying vec3 vW; varying vec2 vZ;
 void main(){ vU=uv; vR=aR; vP=aP; vZ=vec2(length(instanceMatrix[0].xyz),length(instanceMatrix[1].xyz)); vec4 w=modelMatrix*instanceMatrix*vec4(position,1.);
 vW=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }`;
-const SCREEN_F = `uniform sampler2D uA; varying vec2 vU; varying vec4 vR,vP; varying vec3 vW; varying vec2 vZ;
+const SCREEN_F = `uniform sampler2D uA,uF; uniform float uFm; varying vec2 vU; varying vec4 vR,vP; varying vec3 vW; varying vec2 vZ;
 ${HAZE}
 vec3 ad(vec2 u,float n){ vec2 dx=dFdx(vU)*vR.zw*vec2(vP.w,1.),dy=dFdy(vU)*vR.zw*vec2(vP.w,1.); u=clamp(u,.004,.996); vec2 o=vR.xy; if(vP.y>.5&&vP.y<1.5) o.x=mod(vR.x+vR.z*n*3.,1.); return textureGrad(uA,o+u*vR.zw,dx,dy).rgb; }
 void main(){ float s=vP.x,k=vP.z; vec2 u=vec2(fract(vU.x*vP.w+(vP.w>1.?uT*.02:0.)),vU.y);
   float n=floor(uT*.11+s*9.),ph=fract(uT*.11+s*9.),gl=smoothstep(.965,.98,ph);
   if(vP.y>1.5&&vP.y<2.5) u.y=fract(u.y+uT*.025+s);
   u.x+=gl*(h1(vec2(floor(u.y*22.),floor(uT*14.)))-.5)*.35; vec3 c=ad(fract(u),n); c=mix(c,c.gbr,gl*.6);
+  if(vP.y<1.5&&vP.w<1.5&&h1(vec2(floor(s*997.),3.))<uFm){ vec2 f=vU; float q=vZ.x/vZ.y,A=q<1.?.5:2.; if(q>A) f.y=(f.y-.5)*A/q+.5; else f.x=(f.x-.5)*q/A+.5; f=clamp(f,.004,.996); f=q<1.?f*vec2(1./3.,1.):f*vec2(2./3.,.5)+vec2(1./3.,.5); c=texture2D(uF,f).rgb*1.15; } // der fertige Film
   vec2 px=vU*vZ*vec2(vP.w>1.?3.:1.,1.)*3.2,fw=fwidth(px); float led=mix(1.,.55+.9*smoothstep(.5,.15,length(fract(px)-.5)),1.-smoothstep(.2,.6,max(fw.x,fw.y)));
   c*=led*(.93+.07*sin(vU.y*vZ.y*5.-uT*7.)); c=c*c*.6+c*.75;
 #ifdef ADD
@@ -208,7 +210,7 @@ const Z3 = [0, 0, 0], DAY = { // Zuschlag auf Himmel oben und unten, Anteil hell
 };
 export class City {
   constructor() {
-    this.g = new THREE.Group(); this.u = { uT: { value: 0 }, uA: { value: atlas() }, uFlash: { value: 0 }, uFog: { value: 0 }, uRain: { value: 1 }, uSnow: { value: 0 }, uPx: { value: 800 }, uWhite: { value: 0 }, uRoom: { value: new THREE.Vector4(0, 3, 0, 0) }, uClear: { value: 0 }, uW: { value: -99 }, uWc: { value: new THREE.Vector3() }, uC: { value: null }, uPl: { value: new THREE.Matrix4() }, uPli: { value: new THREE.Matrix4() }, uCut: { value: new THREE.Vector3() }, uHz: { value: new THREE.Vector3() }, uHh: { value: new THREE.Vector3() }, uHk: { value: 1 }, uLit: { value: 1 }, uSun: { value: new THREE.Vector4(-1, .1, 0, 0) }, uSunC: { value: new THREE.Vector3(1, .5, .3) }, uDn: { value: 1 }, uTurm: { value: 0 }, uDp: { value: Array.from({ length: DL }, () => new THREE.Vector4(0, -999, 0, 1)) }, uDc: { value: Array.from({ length: DL }, () => new THREE.Color(0, 0, 0)) } }; seed = 7; this.boxes = []; this.cyls = []; this.scr = []; this.add = []; this.ring = []; this.holo = []; this.blink = [];
+    this.g = new THREE.Group(); this.u = { uT: { value: 0 }, uA: { value: atlas() }, uFlash: { value: 0 }, uFog: { value: 0 }, uF: { value: null }, uFm: { value: 0 }, uRain: { value: 1 }, uSnow: { value: 0 }, uPx: { value: 800 }, uWhite: { value: 0 }, uRoom: { value: new THREE.Vector4(0, 3, 0, 0) }, uClear: { value: 0 }, uW: { value: -99 }, uWc: { value: new THREE.Vector3() }, uC: { value: null }, uPl: { value: new THREE.Matrix4() }, uPli: { value: new THREE.Matrix4() }, uCut: { value: new THREE.Vector3() }, uHz: { value: new THREE.Vector3() }, uHh: { value: new THREE.Vector3() }, uHk: { value: 1 }, uLit: { value: 1 }, uSun: { value: new THREE.Vector4(-1, .1, 0, 0) }, uSunC: { value: new THREE.Vector3(1, .5, .3) }, uDn: { value: 1 }, uTurm: { value: 0 }, uDp: { value: Array.from({ length: DL }, () => new THREE.Vector4(0, -999, 0, 1)) }, uDc: { value: Array.from({ length: DL }, () => new THREE.Color(0, 0, 0)) } }; seed = 7; this.boxes = []; this.cyls = []; this.scr = []; this.add = []; this.ring = []; this.holo = []; this.blink = [];
     this.layout(); this.umland(); this.altstadt(); this.build();
   }
   sm(v, f, o = {}) { return new THREE.ShaderMaterial({ uniforms: this.u, vertexShader: v, fragmentShader: f, ...o }); }
@@ -284,6 +286,8 @@ export class City {
   }
   // Alte Luke an der Kaimauer: dahinter liegt das Kellergewölbe, in dem nachts ein Licht brennt
   luke(x, z) { const P = this.props; P.push(bx(1.8, 6.6, 9, x, GY + 1.1, z, '#4c4a5c'), bx(2.3, .7, 10, x, GY + 4.6, z, '#5d5a70'), paint(new THREE.CircleGeometry(2.5, 26, 0, Math.PI).rotateY(Math.PI / 2).translate(x + .93, GY + .3, z), '#ff9a3c', 1.5), paint(new THREE.PlaneGeometry(5, 1.9).rotateY(Math.PI / 2).translate(x + .93, GY - .65, z), '#ff8a2c', 1.2), paint(new THREE.TorusGeometry(2.65, .32, 6, 24, Math.PI).rotateY(Math.PI / 2).translate(x + 1, GY + .3, z), '#77738c')); for (let i = -2; i <= 2; i++) P.push(bx(.12, 4.3 - Math.abs(i) * .5, .14, x + 1.05, GY + .45 - Math.abs(i) * .22, z + i * .85, '#15151f')); P.push(bx(3, .3, 5.6, x + 2.2, GY - 1.2, z, '#3e3c4e')); this.lukeP = [x + 3, GY - .4, z]; }
+  film(titel, alle) { (this.kino ||= new Trailer(this)).start(titel, alle); } // fertiger Film läuft auf den Bildwänden
+  heiz(n) { this.near2?.heiz?.forEach((m, i) => { m.visible = i < n; }); } // geheizte Boote auf dem Nachtmarkt
   turm(on, quick) { const u = this.u.uTurm; if (quick) { u.value = on ? 11 : 0; this.tz = null; } else if (on && u.value < 11) this.tz = .5; else if (!on) { u.value = 0; this.tz = null; } this.neunM.forEach((m, i) => { m.visible = u.value >= 11 === !!i; }); }
   turmStep(dt) { if (this.tz == null || (this.tz -= dt) > 0) return; const u = this.u.uTurm, n = ++u.value; this.tz = n < 11 ? .34 : null; this.onEtage?.(n); if (n === 11) this.turm(1, 1); }
   build() {
@@ -328,6 +332,6 @@ export class City {
     if (w.blitz && !this.space && (this.nextFlash -= dt) <= 0) { this.nextFlash = rr(6, 14); this.strike(); } if (this.boom && (this.boom[0] -= dt) <= 0) { this.sound?.('thunder', this.boom[1]); this.boom = null; }
     // Blitz: ein weicher Doppelpuls, danach klingt er aus. Mit flashK = 0 bleibt es bei leisem Wetterleuchten.
     const a = this.fl = (this.fl ?? 9) + dt, f = Math.min(1, a / .06) * Math.exp(-a * 5) + (a > .32 ? Math.min(1, (a - .32) / .08) * Math.exp(-(a - .32) * 3.2) * .7 : 0); this.flash = f * (this.fk || 0) * (this.flashK ?? 1); u.uFlash.value = this.flash;
-    this.turmStep(dt); this.viertel?.update(t, dt); this.wh.rotation.z = t * .05; const z = ((t * 2.2 + 150) % 340) - 170; this.ship.position.set(-74 - Math.sin(z * .012) * 10, 27 + Math.sin(t * .2) * 1.2, z); this.beams.forEach((b, i) => { b.rotation.set(Math.sin(t * .11 + i * 2) * .5, 0, .1 + Math.sin(t * .07 + i) * .18); }); if (!this.space) this.life?.update(t, dt); this.near2?.update(t, dt); this.fern?.update(t, dt); this.giants?.update(t, dt); this.show2?.update(t, dt);
+    this.turmStep(dt); this.viertel?.update(t, dt); this.kino?.update(dt); this.wh.rotation.z = t * .05; const z = ((t * 2.2 + 150) % 340) - 170; this.ship.position.set(-74 - Math.sin(z * .012) * 10, 27 + Math.sin(t * .2) * 1.2, z); this.beams.forEach((b, i) => { b.rotation.set(Math.sin(t * .11 + i * 2) * .5, 0, .1 + Math.sin(t * .07 + i) * .18); }); if (!this.space) this.life?.update(t, dt); this.near2?.update(t, dt); this.fern?.update(t, dt); this.giants?.update(t, dt); this.show2?.update(t, dt);
   }
 }
