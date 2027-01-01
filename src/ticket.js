@@ -98,17 +98,17 @@ export const artDran = l => Object.keys(FAELLE).filter(k => k !== 'kasse' && (FA
 export const TIX = { first: 20, min: 400, span: 240, max: 3, zwei: 12, pay: { S: 1.35, A: 1.15, B: 1, C: .8 } };
 export const TICKETS = { // Methoden für die Simulation. s.tix = { L: [{ id, k, seed, n, d Viertel, c wer }], t bis zum nächsten, was: zuletzt }
   ticketOpen() { return !!this.s.tix; },
-  ticketTick(dt) { const q = this.s.tix; if (!q || this.busy || this.s.probe || q.L.length >= TIX.max) return; if ((q.t -= dt) <= 0) this.newTicket(); },
+  ticketTick(dt) { const q = this.s.tix; if (!q || this.busy || this.s.probe || q.L.length >= TIX.max + this.leg('tix')) return; if ((q.t -= dt) <= 0) this.newTicket(); },
   // Das allererste: Junos Kasse
   firstTicket() { const s = this.s; if (s.tix) return null; s.tix = { L: [], t: TIX.min, was: [] }; return this.newTicket('kasse'); },
   newTicket(k) {
-    const s = this.s, q = s.tix ||= { L: [], t: 0, was: [] }, r = this.rnd; if (q.L.length >= TIX.max + 1) return null; if (!k) { const A = artDran(s.level), M = A.filter(x => !q.was.includes(x) && !q.L.some(t => t.k === x)), P = M.length ? M : A; k = P[Math.floor(r() * P.length)]; }
+    const s = this.s, q = s.tix ||= { L: [], t: 0, was: [] }, r = this.rnd; if (q.L.length >= TIX.max + 1 + this.leg('tix')) return null; if (!k) { const A = artDran(s.level), M = A.filter(x => !q.was.includes(x) && !q.L.some(t => t.k === x)), P = M.length ? M : A; k = P[Math.floor(r() * P.length)]; }
     const D = Object.keys(s.net.d), d = k === 'kasse' || !D.length ? 'nudel' : D[Math.floor(r() * D.length)], N = LEUTE[d], m = FAELLE[k].m, l = s.level, n = k === 'kasse' ? 3 : m === 'kette' ? 4 + Math.floor(l / 4) : m === 'werte' ? 4 + Math.floor(l / 9) : 4 + Math.floor(l / 5), t = { id: this.id(), k, seed: 1 + Math.floor(r() * 1e9), n: Math.min(FAELLE[k].teile.length, n), zwei: m === 'kette' && k !== 'kasse' && l >= TIX.zwei && r() < .5 ? 1 : 0, d, c: k === 'kasse' ? N[0] : N[Math.floor(r() * N.length)] };
     q.L.push(t); q.was = [...q.was, k].slice(-5); q.t = TIX.min + r() * TIX.span; this.emit('ticket', t); return t;
   },
   ticketPay(t, rank = 'B') { return Math.round(this.lohn(3.2) * TIX.pay[rank] * (t.zwei ? 1.45 : 1) * (1 + this.leg('fix'))); },
   openFall(id) { const t = this.s.tix?.L.find(t => t.id === id); return t ? new Fall(t, { ohr: this.ab('ohr'), doppel: this.ab('doppel') }) : null; },
   ticketDone(id, rank) {
-    const s = this.s, q = s.tix, t = q?.L.find(t => t.id === id); if (!t) return null; q.L = q.L.filter(x => x !== t); const v = this.ticketPay(t, rank), st = s.stats; st.tickets = (st.tickets || 0) + 1; this.earn(v, 'ticket'); this.tat('ticket', { S: 1.3, A: 1.1, B: 1, C: .8 }[rank], 'ticket:' + t.k); const core = rank === 'S' ? this.sRank() : 0, tr = this.trustAdd(t.d, .3 * { S: 1.3, A: 1.1, B: 1, C: .8 }[rank] * (this.ab('stamm') ? 2 : 1)); this.emit('ticketdone', { t, v, rank, trust: tr, viertel: DIST[t.d].n, core }); return { v, core, trust: tr, d: t.d };
+    const s = this.s, q = s.tix, t = q?.L.find(t => t.id === id); if (!t) return null; q.L = q.L.filter(x => x !== t); const v = this.ticketPay(t, rank), st = s.stats; st.tickets = (st.tickets || 0) + 1; this.megaFall(); this.earn(v, 'ticket'); this.tat('ticket', { S: 1.3, A: 1.1, B: 1, C: .8 }[rank], 'ticket:' + t.k); const core = rank === 'S' ? this.sRank() : 0, tr = this.trustAdd(t.d, .3 * { S: 1.3, A: 1.1, B: 1, C: .8 }[rank] * (this.ab('stamm') ? 2 : 1)); if (this.leg('weiter')) { const a = Object.keys(s.net.d).filter(k => k !== t.d).sort((a, b) => s.net.d[a].l + s.net.d[a].x - s.net.d[b].l - s.net.d[b].x)[0]; if (a) this.trustAdd(a, tr * .5); } this.emit('ticketdone', { t, v, rank, trust: tr, viertel: DIST[t.d].n, core }); const neu = !(s.lern ||= {})[t.k]; s.lern[t.k] = 1; return { v, core, trust: tr, d: t.d, echt: neu ? FAELLE[t.k].echt : 0 }; // die Lehre gibt es je Fehlerart einmal
   },
 };

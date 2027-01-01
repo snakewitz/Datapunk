@@ -27,9 +27,8 @@ export const GROW = {
   grow() { const s = this.s; if (s.ties || s.stats?.ties) { delete s.ties; const T = s.stats, n = T.ties || 0; delete T.ties; T.ports = Math.max(T.ports || 0, n); if (s.stick?.ties) { s.stick.ports = Math.max(s.stick.ports || 0, s.stick.ties); delete s.stick.ties; } } // Klettbänder gibt es nicht mehr, der alte Stand zählt für die Durchführungen weiter
     if (s.hunt) s.hunt = s.hunt.filter(h => h.k !== 'ties'); if (s.seen?.tie) { s.seen.port = s.seen.tie; delete s.seen.tie; } for (const e of s.ents) for (const w of e.ten?.w || []) if (w[0] === 'tie') w[0] = 'port'; for (const q of Object.values(s.chat || {})) if (q.fav?.k === 'ties' || q.fav?.[0] === 'ties') q.fav = null;
     for (const [k, c, m] of [['buf', 200, 3.6], ['grab', 1500, 14]]) if (s.up?.[k]) { for (let i = 0; i < s.up[k]; i++) s.credits += Math.round(c * m ** i); delete s.up[k]; } if (s.net?.c) { for (const [a, b, f] of [['push', 'takt', 1], ['hold', 'watt', .25]]) if (s.net.c[a]) { s.net.c[b] = (s.net.c[b] || 0) + Math.round(s.net.c[a] * f); delete s.net.c[a]; } for (const P of s.net.pick || []) for (const c of P.o) c[0] = { push: 'takt', hold: 'watt' }[c[0]] || c[0]; } if (s.hunt) s.hunt = s.hunt.filter(h => h.k !== 'harvests'); for (const q of Object.values(s.chat || {})) if (q.fav?.k === 'harvests' || q.fav?.[0] === 'harvests') q.fav = null; s.drone ||= {}; s.tafel ||= {}; s.tat ||= {}; s.erst ||= {}; s.m ||= {}; s.zeit ||= {}; s.rep ||= {}; s.ghostT ??= 160; s.courT ??= 280; s.hunt ||= []; s.done ||= {}; s.gal ||= {}; s.arts ||= []; s.peakC ??= s.cables.length; s.chat ||= {}; s.brain ||= {}; s.look ||= { own: {} }; s.tenLv ||= {}; s.fans ??= 0; s.seen ||= {}; s.foto ||= { n: 3, t: s.stats?.time || 0, best: 0 }; this.exMove(); },
-  // Jedes dritte Mal Rang S gibt ein ◈ Können. sNote sagt dem Spieler, wie weit es noch ist.
-  sRank() { const st = this.s.stats, n = st.srank = (st.srank || 0) + 1, c = n % 3 ? 0 : 1 + this.br('gold'); if (c) this.addCores(c); return c; },
-  sNote(c) { const n = 3 - (this.s.stats.srank || 0) % 3; return c ? `${kn(c)} ◈ für dreimal Rang S` : `Noch ${n === 1 ? 'einmal' : 'zweimal'} Rang S bis zum nächsten ◈`; },
+  // Jedes dritte Mal Rang S gibt ein ◈ Können
+  sRank() { const st = this.s.stats, n = st.srank = (st.srank || 0) + 1, c = n % (this.leg('fisch') ? 2 : 3) ? 0 : 1 + this.br('gold'); if (c) this.addCores(c); return c; },
   // Drohnen kommen von allein, sobald man eine Arbeit oft genug selbst gemacht hat. wach: nur, wenn sie gerade eingeschaltet ist
   droneLv(k, wach) { return wach && this.s.droneAus?.[k] ? 0 : this.s.drone[k] || 0; },
   droneNext(k) { const D = DRONES[k], n = this.droneLv(k); return !D || n >= D.need.length ? null : { a: Math.min(D.need[n], Math.floor(this.s.stats[D.cnt] || 0)), b: D.need[n] }; },
@@ -48,7 +47,7 @@ export const GROW = {
   slowest() { let b = null; for (const { d } of this.dev.values()) if (this.canOc(d) && d.id !== this.busy && this.ocCost(d) <= this.s.credits * .05 && (!b || this.ocLv(d) < this.ocLv(b))) b = d; return b; },
   // Kabelspinne: schlechtestes Kabel, bei dem sie noch nicht aufgegeben hat
   spinSig() { return this.s.cables.length + '|' + (this.s.cables.at(-1)?.id || 0); },
-  spinNext() { const N = this.spinNo ||= new Map(), sig = this.spinSig(); let b = null; for (const c of this.s.cables) if (c.q && c.q.stars < 3 && !c.br && N.get(c.id) !== sig && (!b || c.q.stars < b.q.stars)) b = c; return b; },
+  spinNext() { const N = this.spinNo ||= new Map(), sig = this.spinSig(); let b = null; for (const c of this.s.cables) if (c.q && c.q.stars < 3 && N.get(c.id) !== sig && (!b || c.q.stars < b.q.stars)) b = c; return b; },
   respin(c) { // neu verlegen, aber nur, wenn danach insgesamt mehr Sterne da sind
     const s = this.s, L = s.cables, i = L.indexOf(c), sum = () => s.cables.reduce((a, q) => a + (q.q?.stars || 0), 0), a0 = sum(), old = c.pts, put = () => { s.cables = L; this.indexCables(); this.update(0); };
     s.cables = L.filter(q => q !== c); this.indexCables(); const r = this.smart(c.a, c.b), q = r && this.evalPath(r.pts, c.type, c.a, c.b); if (q && q.stars > c.q.stars) c.pts = r.pts; put();
@@ -85,13 +84,13 @@ export const GROW = {
   noodles() { const v = Math.round(this.huntPay() * .25), s = this.s; if (s.credits < v) return { v }; s.credits -= v; s.food = this.friend('juno') ? 360 : 180; return { v, ok: true }; },
   ready(k, sec) { const s = this.s, T = s.fun ||= {}; if ((T[k] || 0) > s.stats.time) return false; T[k] = s.stats.time + sec; return true; },
   petCat() { if (!this.ready('cat', 150)) return 0; const v = Math.round(this.huntPay() * .4); this.earn(v); return v; },
-  botGift() { if (!this.ready('bot', 280)) return null; const q = this.rnd() < .5 ? ['bridge', 1] : ['tray', 2]; this.give(...q); return { k: q[0], n: q[1] }; },
+  botGift() { if (!this.ready('bot', 280)) return null; const q = ['tray', 2]; this.give(...q); return { k: q[0], n: q[1] }; },
   // Kurierdrohne: lässt ein Paket mit Teilen, Geld und manchmal Können da
   courierTick(dt) { const s = this.s; if (this.ghostOn || this.courierOn || this.busy || s.probe || this.deeds < 20) return; s.courT -= dt * this.mod('luck'); if (s.courT <= 0) this.callCourier(); },
   callCourier() { this.courierOn = true; this.s.courT = 330 + this.rnd() * 260; this.emit('courier'); return true; },
   courierLoot() {
     const s = this.s, v = Math.round(this.lohn(.5)), out = [{ v }]; this.earn(v); const TT = ['cpu', 'ram', 'gpu'].filter(t => ITEMS[t + 1].lvl <= s.level), T = TT[Math.floor(this.rnd() * TT.length)]; let t = 1; while (ITEMS[T + (t + 1)] && ITEMS[T + (t + 1)].lvl < s.level) t++; if (t > 1 && this.rnd() < .6) t--; const k = T + t; this.give(k); out.push({ k, n: 1 });
-    const x = this.rnd(); if (x < .3) { this.give('bridge', 2); out.push({ k: 'bridge', n: 2 }); } else if (x < .5) { this.give('tray', 4); out.push({ k: 'tray', n: 4 }); } else if (x < .75) { this.addCores(1); out.push({ core: 1 }); } s.stats.couriers = (s.stats.couriers || 0) + 1; this.emit('inv'); return out;
+    const x = this.rnd(); if (x < .5) { this.give('tray', 4); out.push({ k: 'tray', n: 4 }); } else if (x < .75) { this.addCores(1); out.push({ core: 1 }); } s.stats.couriers = (s.stats.couriers || 0) + 1; this.emit('inv'); return out;
   },
   ghostTick(dt) { this.courierTick(dt); const s = this.s; if (this.courierOn) return; if (this.ghostOn || this.busy || s.probe || this.deeds < 10) return; s.ghostT -= dt * this.mod('luck'); if (s.ghostT <= 0) this.callGhost(this.rnd() < .12); },
   callGhost(gold = false) { this.ghostOn = true; this.emit('ghost', { gold }); return true; },

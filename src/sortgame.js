@@ -1,4 +1,5 @@
 // Sortiertisch als Minispiel: Fresser (die Kisten), Cyberhand, Kiste zum Aufbrechen und die Sicht von oben.
+import { rankCard } from './rang.js';
 import { LOOKS } from './look.js';
 import * as THREE from 'three';
 import { Kit, kitMat, rod, ring, bev, STEEL, DARK, BLACK, RUB, GOLD } from './gear.js';
@@ -96,7 +97,6 @@ const reset = c => { for (const m of c.userData.P) { m.position.copy(m.userData.
 const YUM = ['HAPS!', 'MAMPF!', 'ZACK!', 'SCHLUCK!', 'LECKER!', 'KNUSPER!'], HOT = ['HEISS!', 'IRRE!', 'WAHNSINN!', 'CYBERKRASS!'], BAH = ['BÄH!', 'PFUI!', 'IGITT!'], HIT = ['KRACH!', 'WUMMS!', 'KNACK!'];
 // Comicwort am Bildschirmpunkt s
 export function comic(s, a, b = '', cls = '', slot = 'x') { const pw = document.getElementById('pows'); pw.querySelector(`[data-s="${slot}"]`)?.remove(); const e = document.createElement('div'); e.className = 'pow ' + cls; e.dataset.s = slot; e.style.left = clamp(s.x, 120, innerWidth - 120) + 'px'; e.style.top = clamp(s.y, 90, innerHeight - 90) + 'px'; e.style.setProperty('--r', (Math.random() * 16 - 8) + 'deg'); e.innerHTML = `<b>${a}</b>${b ? `<i>${b}</i>` : ''}`; pw.append(e); setTimeout(() => e.remove(), 950); }
-export const rankCard = (rank, title, sub) => `<div class="rank r${rank}"><small>Rang</small><b>${rank}</b><strong>${title}</strong><span>${sub}</span></div>`;
 export class SortGame {
   // h: sound(name, n), money(v), item(k), save(), shake(v), hot()
   constructor(world, game, ui, h) { Object.assign(this, { world, game, ui, h, on: false, k: 0, held: null, hover: null, cur: { x: 0, y: 0 }, pos: V(.8, 1.1, 3.6), vel: V(0, 0, 0), grip: 0, dip: 0, heat: 0, end: null }); this.hand = makeHand(world.kitOn, LOOKS.hand.L[game.lookNow('hand')]); this.crate = makeCrate(world.kitOn); this.crate.position.set(.74, .9, 3.6); world.scene.add(this.hand, this.crate); this.el = document.getElementById('sort'); this.pw = document.getElementById('pows'); }
@@ -128,7 +128,7 @@ export class SortGame {
     if (!r.ok) { if (!r.frei) this.heat = 0; this.world.bots.feed(b, false, () => { this.h.sound('spit'); this.h.shake(.15); this.world.grade.uniforms.hit.value = .6; this.pow(top, r.frei ? 'HOPPLA!' : pick(BAH), r.frei ? 'Ruhige Finger: zählt nicht' : 'Falsche Kiste', 'bad', b); it.x = Math.random() * .2; it.z = clamp(q.b.z - HOME.z + (Math.random() - .5) * .5, -.85, .85); if (m) { m.userData.fly = null; this.toss(it.id, .45, .5, V(q.b.x, 1.1, q.b.z)); } this.hud(); }); return; }
     this.heat = Math.min(1, this.heat + (thrown ? .24 : .17)); const c = r.combo; this.world.bots.feed(b, true, () => { this.h.sound('chomp', c); this.world.burst(top, q.hex, 12 + c * 2, .8 + this.heat * .6); if (r.lucky) { this.h.sound('jackpot'); this.world.burst(top, '#ffd92e', 60, 1.6); } this.pow(top, r.lucky ? 'JACKPOT!' : c >= 5 && c % 2 ? HOT[Math.min(3, (c - 5) >> 1)] : thrown ? 'TREFFER!' : pick(YUM), r.item ? this.h.item(r.item) + (r.v ? ' ' + this.h.money(r.v) : '') : this.h.money(r.v), r.lucky ? 'gold' : c >= 5 ? 'hot' : '', b); this.hud(); if (r.done) this.finish(r.done); }); this.h.hot();
   }
-  finish(d) { this.end = { t: 0, ...d }; this.h.sound(d.rank === 'S' ? 'jackpot' : 'cash'); this.h.shake(.2); this.h.save(); const T = { S: 'Fehlerfrei und blitzschnell', A: 'Alles richtig sortiert', B: 'Fast sauber', C: 'Tisch ist leer' }[d.rank]; this.el.innerHTML = rankCard(d.rank, T, this.box ? 'Zum Üben, dein Spielstand bleibt gleich' : d.bonus ? 'Bonus ' + this.h.money(d.bonus) : d.rank === 'B' ? 'Ohne Fehler gibt es einen Bonus' : 'Weiter so'); this.el.className = 'fin'; this.pw.textContent = ''; }
+  finish(d) { this.end = { t: 0, ...d }; this.h.sound(d.rank === 'S' ? 'jackpot' : 'cash'); this.h.shake(.2); this.h.save(); this.el.innerHTML = rankCard(d.rank, { S: 'Blitzsauber', A: 'Alles richtig', B: 'Fast sauber', C: 'Tisch ist leer' }[d.rank], this.box ? ['Übung'] : [d.bonus && this.h.money(d.bonus), d.core && `${d.core * 10} ◈`]); this.el.className = 'fin'; this.pw.textContent = ''; }
   pow(p, a, b, cls, slot) { comic(this.screen(p), a, b, cls, slot); }
   hud() {
     if (!this.on || this.end) return; const S = this.game.s.sort; if (!S) return; const n = S.n || S.items.length, par = this.game.sortPar(S), f = Math.max(0, 1 - (S.time || 0) / par), done = n - S.items.length; this.el.className = S.box > 0 ? 'box' : S.combo >= 5 ? 'hot' : '';

@@ -35,7 +35,7 @@ import { makeHand, curl } from './sortgame.js';
 import { Toon } from './toon.js';
 import { layout, combs, brushes } from './lay.js';
 import { Traffic, cableMaterial, cableGeo, combKit, collar } from './wire.js';
-import { LOOK as DEVC, STEEL, DARK, RUB, BLACK, Kit, KITS, kitMat, SOCK, PART, LAY, bev, bridgeKit, rankPlate, device, rackGeo, trayGeo, setHeight, gullyGeo, gullyGlass, benchGeo, junk, crystal, genKit, chillerKit, skin, proj, trunkGeo, holdKit } from './gear.js';
+import { LOOK as DEVC, STEEL, DARK, RUB, BLACK, Kit, KITS, kitMat, SOCK, PART, LAY, bev, rankPlate, device, rackGeo, trayGeo, setHeight, gullyGeo, gullyGlass, benchGeo, junk, crystal, genKit, chillerKit, skin, proj, trunkGeo, holdKit } from './gear.js';
 import { FINDS } from './finds.js';
 import { cityModel, cityMat } from './citymodels.js';
 import { info, isServer, baseId, centerOf, DIRS, PANEL } from './sim.js';
@@ -371,15 +371,14 @@ export class World {
   }
   // Lichtlauf über ein Rack, wenn es im Rang steigt
   sweep(id, color) { const r = this.ents.get(id); if (!r) return; const m = new THREE.Mesh(new THREE.BoxGeometry(1.22, .05, .64), new THREE.MeshBasicMaterial({ color: new THREE.Color(color).multiplyScalar(2.2), transparent: true, opacity: .8, blending: THREE.AdditiveBlending, depthWrite: false })); r.g.add(m); (this.sweeps ||= []).push({ m, t: 0, c: color }); }
-  syncHolds() { // Kämme über alle Kabel einer Stelle, Abhängungen an freien Stücken, Stahlbögen unter Brücken
+  syncHolds() { // Kämme über alle Kabel einer Stelle, Abhängungen an freien Stücken
     if (this.holdM) { this.holdM.removeFromParent(); this.holdM.geometry.dispose(); this.holdM = null; } const k = new Kit(), H = combs(this.g, this.lay); let n = H.combs.length + H.free.length; this.combN = H.combs.length;
     const br = brushes(this.g, this.lay); n += br.length; for (const o of br) collar(k, o); for (const o of H.combs) combKit(k, o); for (const h of H.free) holdKit(k, h, CABLE[h.c.type].r, CABLE[h.c.type].colors[h.c.color], h.c.id);
-    for (const c of this.g.s.cables) for (const key of c.br || []) { const q = this.g.bridgeAt(c, key), h = q && this.lay.get(c.id).hops?.slice().sort((a, b) => dist3(a.p, q.p) - dist3(b.p, q.p))[0], o = h && dist3(h.p, q.p) < 9 ? h : q; if (o) { bridgeKit(k, o.p, o.d, o.n, CABLE[c.type].colors[c.color]); n++; } }
     if (n) { this.holdM = new THREE.Mesh(k.build(), this.kitOn); this.holdM.castShadow = this.holdM.receiveShadow = true; this.scene.add(this.holdM); }
   }
   labelBox(k, n) { return canvasTex(256, 256, x => { x.fillStyle = '#a27c52'; x.fillRect(0, 0, 256, 256); x.fillStyle = '#c9a677'; x.fillRect(108, 0, 40, 256); x.fillStyle = '#f2f0e6'; x.fillRect(16, 84, 224, 104); x.fillStyle = '#14191b'; x.font = font(34); x.textAlign = 'center'; const w = info(k).name.split(' '); x.fillText(w[0].slice(0, 12), 128, 122); x.fillText((w.slice(1).join(' ') + (n > 1 ? ' ×' + n : '')).slice(0, 13), 128, 166); }); }
 
-  itemMesh(k, bin) { if (/^boss\d$/.test(k || '')) { const g = new THREE.Group(), q = bossModel(+k[4], this.kitOn).g; q.traverse(o => { if (o.material?.map) o.material.toneMapped = false; }); g.add(q); return g; } if (k === 'crate') { const g = new THREE.Group(), m = new THREE.Mesh(crateGeo(), this.kitOn); m.castShadow = true; g.add(m); return g; } if (k === 'bridge') { if (!this.brG) { const q = new Kit(); bridgeKit(q, [0, 0, 0], [1, 0, 0], [0, 1, 0], '#19e3ff'); q.add(new THREE.CylinderGeometry(.0075, .0075, .05, 12).rotateZ(Math.PI / 2).translate(0, .034, 0), '#19e3ff', { m: 0, r: .4, e: .3 }); this.brG = q.build(); } const m = new THREE.Mesh(this.brG, this.kitOn), g = new THREE.Group(); g.add(m); return g; }
+  itemMesh(k, bin) { if (/^boss\d$/.test(k || '')) { const g = new THREE.Group(), q = bossModel(+k[4], this.kitOn).g; q.traverse(o => { if (o.material?.map) o.material.toneMapped = false; }); g.add(q); return g; } if (k === 'crate') { const g = new THREE.Group(), m = new THREE.Mesh(crateGeo(), this.kitOn); m.castShadow = true; g.add(m); return g; }
     const g = new THREE.Group(), C = this.itemG ||= new Map(), put = (key, make) => { if (!C.has(key)) C.set(key, make()); const m = new THREE.Mesh(C.get(key), this.kitOn); m.castShadow = m.receiveShadow = true; g.add(m); return g; }; if (!k) return bin >= 0 ? put('s' + bin, () => crystal(SHARD[bin])) : g;
     const it = info(k); if (it.part) put(k, () => new Kit().at(it.part === 'gpu' ? LAY.clone().multiply(new THREE.Matrix4().makeRotationZ(Math.PI / 2)) : LAY, n => PART[it.part](n, it.tier)).build());
     else if (it.u) { const f = device(baseId(k), isServer({ item: k }) ? Object.fromEntries(k.split('|').slice(1).map(p => [ITEMS[p].part, p])) : null, this.time); for (const m of [new THREE.Mesh(f.geo, f.kit[1]), new THREE.Mesh(f.front, f.face[1])]) { m.position.set(0, -.12, -.1); g.add(m); } }

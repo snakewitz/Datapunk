@@ -8,7 +8,7 @@ const own = g => Math.max(g.s.home?.own || 0, g.s.room);
 const srv = g => [...g.dev.values()].filter(x => x.d.parts).map(x => x.d), on = g => srv(g).filter(d => d.on), kind = (g, k) => [...g.dev.values()].filter(x => ITEMS[x.d.item].kind === k).map(x => x.d);
 const racks = g => g.s.ents.filter(e => e.kind === 'rack'), yes = b => [b ? 1 : 0, 1], any = (g, k) => Math.min(1, kind(g, k).length) + Math.min(1, kind(g, k).filter(d => d.on).length);
 const gens = g => g.s.ents.filter(e => e.kind === 'gen');
-const Q = (id, t, h, p, c, m, items) => ({ id, t, h, p, c, m, items }), Z = (id, t, h, p, c, core, crates) => ({ id, t, h, p, c, core, items: Array(crates).fill('crate'), big: 1 });
+const Q = (id, t, h, p, c, m, items) => ({ id, t, h, p, c, m, items }), Z = (id, t, h, p, c, core, crates) => ({ id, t, h, p, c, core, items: Array(Math.min(2, crates)).fill('crate'), big: 1 });
 export const QUESTS = [
   Q('clean', 'Räum die Garage auf', 'Der Vormieter war ein Schwein. Geh zum Müll und halt die Maus gedrückt. Brauchbares landet bei dir.', g => [g.s.stats.cleaned || 0, 6], 100, 'mess'),
   Q('gen', 'Mach deinen eigenen Strom', 'Schwungrad mit dem Mausrad wählen und aufstellen. Dann leere Hand (Q), draufzielen und Maus halten, bis es voll läuft.', g => [Math.min(1, gens(g).length) + yes(gens(g).some(e => !ITEMS[e.item].care || e.charge > .5))[0], 2], 60, 'brk'),
@@ -18,11 +18,11 @@ export const QUESTS = [
   Q('dist', 'Schließ die Nudelgasse an', 'Dein Server rechnet, aber noch für niemanden. Klick die große Monitorwand an und halt im Stadtnetz auf „Anschließen“. Ab dann fließt Geld.', g => [distCount(g), 1], 100, 'cmd'),
   Q('job1', 'Erledige einen Auftrag', 'An der Monitorwand unter Aufträge die Datensplitter annehmen. Dann am Tisch unterm Fenster ausleeren, aufbrechen und jedes Teil ins Maul mit seiner Farbe ziehen.', g => [g.s.tut.jobs, 1], 150, 'table', ['pdu1', 'sw1']),
   Q('infra', 'Setz Stromleiste und Switch ein', 'Liegen im Gepäck und gehören ganz oben ins Rack. Stromleiste an deine Stromquelle, Switch an den UPLINK. So bleiben die Serverkabel im Rack.', g => [any(g, 'pdu') + any(g, 'switch'), 4], 250, 'rack', ['cpu1', 'scrap']),
-  Q('two', 'Bring zwei Server zum Laufen', 'Gehäuse und RAM gibt es im Tablet (Tab). Ein Prozessor liegt schon im Gepäck. Fehlt Geld, sortier die Schrottkiste: Was drinsteckt, kannst du einbauen oder verkaufen.', g => [on(g).length, 2], 250, 'rack', ['bridge', 'bridge']),
+  Q('two', 'Bring zwei Server zum Laufen', 'Gehäuse und RAM gibt es im Tablet (Tab). Ein Prozessor liegt schon im Gepäck. Fehlt Geld, sortier die Schrottkiste: Was drinsteckt, kannst du einbauen oder verkaufen.', g => [on(g).length, 2], 250, 'rack'),
   Q('ticket', 'Junos Kasse spinnt', 'Juno wartet an der Monitorwand unter Aufträge. Miss mit dem Prüfgerät nach, bis wohin das Netz noch kommt. Der Fehler liegt gleich dahinter.', g => [g.s.stats.tickets || 0, 1], 200, 'cmd'),
   // Ab hier große Ziele
   Z('wohn', 'Licht für Wohnturm 9', 'Strom haben sie gegenüber genug. Aber Lotus hat den Server abgeschaltet, der dort Licht, Türen und Aufzüge steuert. Elftausend Leute warten, dass jemand übernimmt.', g => [g.distOn('wohn') || own(g) ? 1 : 0, 1], 5, 2, 1),
-  Z('probe', 'Die Nachtprobe', 'Fünf Server, acht Minuten, und niemand fasst etwas an. Erst dann weißt du, ob es wirklich hält.', g => [g.s.m.probe || own(g) ? 1 : 0, 1], 4, 0, 0),
+  Z('probe', 'Die Nachtprobe', 'Fünf Server, acht Minuten im Dunkeln, und keiner davon darf ausgehen. Erst dann weißt du, ob es wirklich hält.', g => [g.s.m.probe || own(g) ? 1 : 0, 1], 4, 0, 0),
   Z('garage', 'Raus aus der Garage', 'Unten am Kanal ist eine alte Luke. Nachts brennt dahinter Licht. Eines Tages gehört das Gewölbe dir.', g => [Math.min(1, own(g)), 1], 5, 2, 2),
   Z('archiv', 'Was, wenn alles weg ist?', 'Die Leute am Kanal bringen dir, was sie auf keinen Fall verlieren dürfen. Sechs Sammlungen, und jede liegt an zwei Orten.', g => [own(g) >= 2 ? 6 : Math.min(6, g.doppelt()), 6], 5, 3, 1),
   Z('flut', 'Die Hochwassernacht', 'Der Hafen braucht jemanden, der auch dann noch alles hat, wenn das Wasser höher steht als je zuvor.', g => [g.s.m.flut || own(g) >= 2 ? 1 : 0, 1], 5, 2, 1),
@@ -41,7 +41,7 @@ export const QUESTS = [
   Z('tafel', 'Dein Name in Neon', 'Gegenüber steht eine Tafel leer. Sie wartet auf jemanden mit zu viel Selbstvertrauen.', g => [g.s.board ? 1 : 0, 1], 8, 4, 3),
   Z('nacht', 'Über dem Nachtmarkt', 'Ein Glashaus voller Regen, darunter hundert Lampions. Oben ist noch etwas frei.', g => [own(g) >= 3 ? 1 : 0, 1], 8, 5, 4),
   Z('reich', 'Zehntausend in jeder Minute', 'So viel verdient der Konzern gegenüber mit dem Fahrstuhl.', g => [Math.floor((g.income || 0) * 60), 1e4], 8, 5, 4),
-  Z('bau', 'Bau der Stadt etwas, das bleibt', 'Ein Werk, so groß, dass man es von überall sieht. Fünf Stufen, dein Name am Sockel.', g => [Math.max(0, ...Object.values(g.s.mega || {}).map(m => m.st || 0)), 5], 12, 10, 6),
+  Z('bau', 'Bau der Stadt etwas, das bleibt', 'Ein Werk, so groß, dass man es von überall sieht. Jede Stufe braucht etwas anderes, und dein Name steht am Sockel.', g => [Math.max(0, ...Object.values(g.s.mega || {}).map(m => m.st || 0)), 5], 12, 10, 6),
   Z('ki', 'Es fängt an zu denken', 'Fünf Server, die eigene Einfälle haben. Bleib nett zu ihnen.', g => [on(g).filter(d => d.parts.npu).length, 5], 8, 6, 4),
   Z('licht', 'Halt die Lichter an', 'Irgendwann wird es da draußen dunkel. Dann zählt, wer noch Strom übrig hat.', g => [Math.min(1, g.s.stats.lights || 0), 1], 8, 6, 4),
   Z('zehn', 'Zehn Viertel, ein Name', 'Kinder malen dein Logo an Wände, die gar nicht mehr stehen.', g => [distCount(g), 10], 10, 7, 5),
