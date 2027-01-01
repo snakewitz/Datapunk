@@ -9,7 +9,7 @@ const V = (c, n) => lvOf(c) + n, K = (c, min) => EIN[c] * min, netz = (k, n) => 
 export const DIST = {
   nudel: { n: 'Nudelgasse', wo: 'der Nudelgasse', s: 'Kassen und Bestellfunk', d: 'Vierzig Küchen, ein Funknetz. Fällt es aus, gibt es kalte Suppe.', lv: 1, c: 0, need: 20, p: .1, col: '#ffb02e', ask: [['Ein laufender Server', g => srv(g).length, 1]] },
   wohn: { n: 'Wohnturm 9', s: 'Filme und Serien', d: 'Elftausend Menschen, die nachts nicht schlafen können. Seit Wochen ist dort alles dunkel.', lv: 2, c: K(0, 3), need: 30, p: .05, col: '#ff5fa8' },
-  hafen: { n: 'Hafen', s: 'Frachtlisten', d: 'Jede Kiste hat eine Nummer. Manche haben zwei.', lv: V(1, 0), c: K(1, 6), need: 250, p: .05, col: '#3fa0ff', ask: [['Vier Server mit RAM der Stufe 2', g => tier(g, 'ram', 2), 4]] },
+  hafen: { n: 'Hafen', s: 'Frachtlisten', d: 'Jede Kiste hat eine Nummer. Manche haben zwei.', lv: V(1, 0), c: K(1, 6), need: 90, p: .05, arch: 1, col: '#3fa0ff', ask: [['Drei Sammlungen doppelt gesichert', g => g.doppelt(), 3]] },
   spiel: { n: 'Spielhallen', s: 'Spieleserver', d: 'Wer hier ruckelt, fliegt raus.', lv: V(2, 0), c: K(2, 6), need: 700, p: .041, col: '#8d6bff', ask: [['80 % Ordnung', g => Math.round(g.order), 80], ['Acht laufende Server', g => srv(g).length, 8]] },
   unter: { n: 'Unterstadt', s: 'Verschwiegenes Hosting', d: 'Zahlt am besten und fragt nie. Dafür gibt es 20 % mehr Störungen.', lv: V(2, 1), c: K(2, 10), need: 450, p: .046, col: '#ff3b4e', risk: 1.2, ask: [['Fünf erledigte Kopfgelder', g => g.s.stats.bounties || 0, 5]] },
   film: { n: 'Filmstudios', s: 'Bilder berechnen', d: 'Der zwölfte Teil. Es explodiert wieder alles.', lv: V(3, 0), c: K(3, 8), need: 5000, p: .038, col: '#ff8a1f', ask: [['Acht Server mit GPU der Stufe 2', g => tier(g, 'gpu', 2), 8]] },
@@ -65,12 +65,12 @@ export const NETWORK = { // Methoden für die Simulation. s.net = { d: { Viertel
   // Verteilt R TB/s auf die Viertel: erst der Vorrang, dann nach Preis. Was übrig bleibt, geht billig an die Rechenbörse
   deal(R, out, calm) {
     const N = this.s.net; let v = 0; const L = Object.keys(N.d).map(k => [k, this.distPrice(k, calm)]).sort((a, b) => (b[0] === N.first) - (a[0] === N.first) || b[1] - a[1]);
-    for (const [k, p] of L) { const n = this.distNeed(k, calm), q = Math.min(R, n); v += q * p; R -= q; if (out) out[k] = { q, n, v: q * p }; } if (out) out.rest = R; return v + R * SPOT * (1 + this.card('rest'));
+    for (const [k, p] of L) { const n = this.distNeed(k, calm); let q = 0; if (DIST[k].arch) { q = Math.min(n, this.archTB()); if (N.d[k].tb) { const z = Math.min(R, n - q); q += z; R -= z; } } else { q = Math.min(R, n); R -= q; } v += q * p; if (out) out[k] = { q, n, v: q * p }; } if (out) out.rest = R; return v + R * SPOT * (1 + this.card('rest'));
   },
   get netMult() { return this.mult * (this.s.food > 0 ? 1.25 : 1) * (this.s.rest > 0 ? 1.1 : 1); },
-  netPay() { const m = this.netMult; this.flow = {}; this.income = this.deal(this.rate * this.free, this.flow) * m; this.gross = this.free === 1 ? this.income : this.deal(this.rate) * m; if (this.storm > 0) this.extra = this.income - this.deal(this.rate * this.free, null, true) * m; },
+  netPay() { const m = this.netMult; this.flow = {}; this.web = this.deal(this.rate * this.free, this.flow) * m; this.income = this.web + (this.archV || 0); this.gross = this.free === 1 ? this.income : this.deal(this.rate) * m + (this.archV || 0); if (this.storm > 0) this.extra = this.web - this.deal(this.rate * this.free, null, true) * m; },
   netTick(dt) {
-    if (!(this.rate > 0)) return; if (this.income > 0) this.earn(this.income * dt, 'web'); if (this.storm > 0) this.stormV += Math.max(0, this.extra || 0) * dt;
+    if (!(this.rate > 0) && !(this.web > 0)) return; if (this.web > 0) this.earn(this.web * dt, 'web'); if (this.storm > 0) this.stormV += Math.max(0, this.extra || 0) * dt;
     for (const k in this.s.net.d) { const f = this.flow?.[k], q = this.s.net.d[k]; if (!f || q.l >= TRUST || this.storm > 0 && this.wave === k) continue; q.x += dt / this.distTime(k) * this.fillGrow(f); if (q.x >= 1) this.distUp(k); }
   },
   // Voll versorgt wächst das Vertrauen am schnellsten, halb versorgt immer noch ein bisschen

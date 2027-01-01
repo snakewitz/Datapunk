@@ -8,11 +8,11 @@ const V = (x, y, z = 0) => new THREE.Vector3(x, y, z), clamp = (v, a, b) => Math
 const YEL = C('#ffd92e'), PINK = C('#ff2f6d'), CYAN = C('#17c4de'), INK = C('#14111f', .2, .6), GUT = '#3dff9e', WEG = '#ff3b5c', F7 = (s, b = 700) => `${b} ${s}px "Chakra Petch", sans-serif`;
 const gummi = c => new THREE.MeshStandardMaterial({ color: c, roughness: .42, metalness: .1, emissive: '#000', emissiveIntensity: 0 });
 // Beschriftetes Schild: zeichnet nur neu, wenn sich etwas ändert
-class Schild {
+export class Schild {
   constructor(w, h, px) { const c = this.c = document.createElement('canvas'); c.width = px; c.height = Math.round(px * h / w); this.T = new THREE.CanvasTexture(c); this.T.colorSpace = THREE.SRGBColorSpace; this.T.anisotropy = 8; this.m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: this.T, transparent: true, color: new THREE.Color(.95, .95, .95) })); }
   draw(key, fn) { if (key === this.k) return; this.k = key; const x = this.c.getContext('2d'); x.clearRect(0, 0, this.c.width, this.c.height); fn(x, this.c.width, this.c.height); this.T.needsUpdate = true; }
 }
-const passt = (x, t, w, s, b = 700) => { x.font = F7(s, b); while (x.measureText(t).width > w && s > 14) x.font = F7(s -= 2, b); return s; }, zeilen = (x, t, w) => { const L = []; let a = ''; for (const q of t.split(' ')) { if (a && x.measureText(a + ' ' + q).width > w) { L.push(a); a = q; } else a = a ? a + ' ' + q : q; } L.push(a); return L; };
+export const passt = (x, t, w, s, b = 700) => { x.font = F7(s, b); while (x.measureText(t).width > w && s > 14) x.font = F7(s -= 2, b); return s; }, zeilen = (x, t, w) => { const L = []; let a = ''; for (const q of t.split(' ')) { if (a && x.measureText(a + ' ' + q).width > w) { L.push(a); a = q; } else a = a ? a + ' ' + q : q; } L.push(a); return L; };
 const wrench = (x, a, b, s, c) => { x.save(); x.translate(a, b); x.rotate(.78); x.scale(s, s); x.fillStyle = c; x.fillRect(-.14, -.3, .28, .85); x.beginPath(); x.arc(0, -.42, .33, 2.1, 7.3); x.lineTo(0, -.42); x.fill(); x.restore(); };
 export class Ticket {
   constructor(F) {

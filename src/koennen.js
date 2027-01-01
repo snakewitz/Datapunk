@@ -4,7 +4,7 @@ import { ITEMS, LEVEL_XP, MAXLV, EIN, SOLL, ortOf } from './data.js';
 
 // Tätigkeiten: Name und Punkte je Mal
 export const TAT = {
-  kabel: { n: 'Kabel verlegen', p: 2 }, bau: { n: 'Server bauen', p: 30 }, teil: { n: 'Teile einbauen', p: 3 }, sort: { n: 'Sortieren', p: 1 }, fix: { n: 'Störungen beheben', p: 3 }, takt: { n: 'Übertakten', p: 2.5 }, ticket: { n: 'Tickets lösen', p: 26 },
+  kabel: { n: 'Kabel verlegen', p: 2 }, bau: { n: 'Server bauen', p: 30 }, teil: { n: 'Teile einbauen', p: 3 }, sort: { n: 'Sortieren', p: 1 }, fix: { n: 'Störungen beheben', p: 3 }, takt: { n: 'Übertakten', p: 2.5 }, ticket: { n: 'Tickets lösen', p: 26 }, arch: { n: 'Daten einlagern', p: 7 },
   job: { n: 'Aufträge', p: 12 }, jagd: { n: 'Kopfgelder', p: 10 }, putz: { n: 'Aufräumen', p: 4 }, strom: { n: 'Strom machen', p: 2 }, netz: { n: 'Viertel anschließen', p: 60 }, kern: { n: 'Besonderes', p: 10 }, meister: { n: 'Meisterstücke', p: 250 },
 };
 export const kn = n => n * 10; // ◈ steht für Können: so viel bringt eine Belohnung „n“ mindestens

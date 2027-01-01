@@ -7,7 +7,7 @@ const L = {
   l_umb: ['Schirm der Unbekannten', 1.5, 'rent', .2, 'Mieter zahlen 20 % mehr', 'Jemand hat ihn vergessen. Er leuchtet noch.'],
   l_lamp: ['Lampion der ersten Nacht', 1.4, 'grow', .25, 'Viertel wachsen 25 % schneller', 'Hing am ersten Stand, den der Nachtmarkt je hatte.'],
   l_lever: ['Hebel 88', 1.3, 'calm', .25, 'Störungen kommen 25 % seltener', 'Keiner weiß, welche Weiche er stellt. Bloß nicht umlegen.'],
-  l_fish: ['Der letzte Goldfisch', 1.35, 'learn', .15, '15 % mehr Erfahrung', 'Der einzige echte Fisch der Stadt. Er schaut dir gern zu.'],
+  l_fish: ['Der letzte Goldfisch', 1.35, 'learn', .15, '15 % mehr Können', 'Der einzige echte Fisch der Stadt. Er schaut dir gern zu.'],
   l_key: ['Schlüssel zu Zimmer 000', 1.35, 'price', .06, 'Teile und Geräte kosten 6 % weniger', 'Das Zimmer steht auf keinem Plan.'],
   l_tube: ['Die letzte Röhre', 1.4, 'fix', .25, 'Reparaturen bringen 25 % mehr', 'Sendet auf einer Frequenz, die es nicht gibt.'],
   l_sun: ['Sonnenuntergang im Glas', 1.4, 'data', .12, '12 % mehr Erlös', 'Geht unter, seit du ihn hast. Ist noch nicht fertig.'],
@@ -16,10 +16,11 @@ const L = {
   l_jar: ['Glas voller Fensterlichter', 1.3, 'sort', .3, 'Sortieren bringt 30 % mehr', 'Ein Licht für jedes Fenster, das du angemacht hast.'],
   l_halo: ['Halo für die Tasche', 1.4, 'job', .2, 'Aufträge bringen 20 % mehr', 'Ein Splitter vom großen Ring.'],
   l_scale: ['Drachenschuppe', 1.35, 'data', .12, '12 % mehr Erlös', 'Warm. Hologramme sollten nicht warm sein.'],
-  l_moon: ['Zweitmond', 1.45, 'learn', .2, '20 % mehr Erfahrung', 'Der Prototyp. Passt auf jeden Schreibtisch.'],
+  l_moon: ['Zweitmond', 1.45, 'learn', .2, '20 % mehr Können', 'Der Prototyp. Passt auf jeden Schreibtisch.'],
   l_star: ['Stern in der Flasche', 1.4, 'data', .2, '20 % mehr Erlös', 'Bitte nicht schütteln.'],
   l_dove: ['Neontaube', 1.25, 'grow', .15, 'Viertel wachsen 15 % schneller', 'Dankeschön der Stadt: Fünfmal hast du ihr Strom geliehen.'],
-  l_disc: ['Platte ohne Namen', 1.25, 'learn', .1, '10 % mehr Erfahrung', 'Ein Lied. Jeder hört ein anderes.'],
+  l_disc: ['Platte ohne Namen', 1.25, 'learn', .1, '10 % mehr Können', 'Ein Lied. Jeder hört ein anderes.'],
+  l_helm: ['Taucherhelm aus dem Kanal', 1.35, 'calm', .1, 'Störungen kommen 10 % seltener', 'Lag nach dem ersten Hochwasser im Schlamm. Innen ist er trocken.'],
   l_eye: ['Glas der Nachtwache', 1.35, 'hunt', .15, 'Kopfgelder und Beute bringen 15 % mehr', 'Hat jedes Geheimnis der Stadt einmal gesehen.'],
 };
 for (const k in L) { const [name, h, , , t, desc] = L[k]; ITEMS[k] = { cat: 'rare', name, price: 0, lvl: 1, kind: 'deko', h, leg: 1, desc: `${desc} Vorteil, solange es im Raum steht: ${t}.` }; }

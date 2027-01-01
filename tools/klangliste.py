@@ -54,6 +54,10 @@ FX = {
     'schritt': [(K(f'rpg-audio/footstep0{i}'), 0, .3, {'lp': 3800}) for i in range(10)],
     'foto': [(K('opengameart/camera-1'), 0, 1.38, {})], 'knarz': [(K(f'rpg-audio/creak{i}'), 0, .8, {}) for i in (1, 2, 3)] + many(RED('CREAKS_Boat_creaking.'), [(8.66, 1.1), (10.34, .55), (2.2, 1.6)], 0, B),
     'blub': [(K(f'opengameart/bubbles-{i}'), 0, .6, {}) for i in (2, 3, 5)], 'wahl': [(RED('R18_23'), a, d, {'aus': .1}) for a, d in ((11.33, .9), (12.95, .75), (9.1, .8), (33.2, .9))],
+    # Hochwasser: hineinplatschen, waten, der Schwall am Anfang und das Gurgeln beim Ablaufen
+    'platsch': many(RED('R23_09'), [(.35, .85), (2.15, .9), (3.75, .85)], 0, {'hp': 70, 'aus': .25}) + many(RED('R23_10'), [(.55, .5), (1.35, .5), (6.35, .5), (10.3, .5)], 0, {'hp': 70, 'aus': .2}),
+    'wate': many(RED('R23_06'), [(.55, .62), (1.75, .6), (3.1, .6), (3.85, .62), (5.5, .6), (6.7, .55)], 0, {'hp': 60, 'lp': 5200, 'aus': .22, 'ein': .04, 'weich': 1}),
+    'schwall': [(RED('WATRSplsh_Swim'), .5, 4.2, {'ein': .5, 'aus': 1.4, 'weich': 1, 'lp': 7000})], 'gurgel': [(RED('R13_57'), .6, 6.5, {'ein': .25, 'aus': 2.2, 'weich': 1})],
     'tropfen': many(RED('aporee_15326'), [(5.59, .3), (6.93, .32), (10.5, .36), (17.52, .4), (28.9, .3), (32.17, .36), (82.45, .4), (98.55, .4), (99.51, .5), (112.08, .5), (121.87, .36), (128.28, .16)], 0, {'band': 1, 'hp': 200, 'aus': .1}),
     'katze': [(K('opengameart/cat-1'), 0, .9, {}), (K('opengameart/cat-2'), 0, 1.3, {'aus': .2}), (K('opengameart/cat-3'), 0, 2, {'aus': .2})], 'schaf': [(K(f'opengameart/sheep-{i}'), 0, 1, {'aus': .1}) for i in (1, 2, 3)],
     'frosch': [(K(f'opengameart/frog-{i}'), 0, 1.1, {}) for i in (1, 2, 3, 4)], 'ente': [(K('freesound/duck-1'), 0, .25, {})], 'fernschreiber': [(RED('COMTelm_Teletype'), a, .9, {'band': 1, 'ein': .02, 'aus': .1, 'weich': 1}) for a in (2, 6, 10)],
@@ -95,7 +99,7 @@ BETT = {
     'server': (RED('aporee_19027'), 20, 26), 'trafo': (RED('aporee_33854'), 20, 18, {'kb': 48}), 'summen': (RED('R21_41'), 12, 18, {'kb': 40}),
     'regen': (RED('aporee_73657'), 30, 30, {'kb': 80, 'ruhe': .6}), 'dach': (RED('aporee_61629'), 200, 26, {'ruhe': .5}), 'nah': (RED('aporee_71303'), 30, 30, {'kb': 80, 'ruhe': .4}), 'rinne': (RED('aporee_23977'), 12, 26, {'ruhe': .4}),
     'wind': (RED('WIND_Gusty'), 0, 18, {'kb': 48, 'ruhe': .2}), 'heulen': (RED('WIND_Whistling'), 6, 26, {'kb': 48, 'ruhe': .2}), 'stadt': (RED('Distant_traffic_rumble'), 8, 26, {'kb': 48, 'ruhe': .7}), 'nacht': (RED('aporee_13544'), 40, 30, {'ruhe': .6}),
-    'cafe': (RED('AMBRest_Cafe'), 10, 30, {'ruhe': .6}), 'lobby': (RED('AMBPubl_Large'), .5, 19, {'ruhe': .5}), 'kueche': (RED('AMBRest_Restaurant'), 4, 30, {'ruhe': .6}), 'halle': (RED('AMBInd_Factory'), 1, 16, {'kb': 48}), 'luefter': (RED('MACHHvac'), 1, 19, {'kb': 48}), 'uboot': (RED('Submarine_control'), 4, 30, {'kb': 56, 'ruhe': .7}), 'bahnhof': (RED('AMBPrisn'), 1, 16, {'kb': 48}), 'brunnen': (RED('WATRFoun'), 1, 19, {'ruhe': .3}), 'maschine': (RED('MACHMed'), 1, 16, {'kb': 48}),
+    'cafe': (RED('AMBRest_Cafe'), 10, 30, {'ruhe': .6}), 'lobby': (RED('AMBPubl_Large'), .5, 19, {'ruhe': .5}), 'kueche': (RED('AMBRest_Restaurant'), 4, 30, {'ruhe': .6}), 'halle': (RED('AMBInd_Factory'), 1, 16, {'kb': 48}), 'luefter': (RED('MACHHvac'), 1, 19, {'kb': 48}), 'uboot': (RED('Submarine_control'), 4, 30, {'kb': 56, 'ruhe': .7}), 'bahnhof': (RED('AMBPrisn'), 1, 16, {'kb': 48}), 'brunnen': (RED('WATRFoun'), 1, 19, {'ruhe': .3}), 'maschine': (RED('MACHMed'), 1, 16, {'kb': 48}), 'wasser': (RED('R23_11'), 4.4, 14, {'kb': 56, 'ruhe': .7}),
 }
 M = 'musik/Loyalty_Freak_Music_'; R = M + 'INSTRUMENTAL_R_B_BEATS_TO_SING_OR_RAP_ON_'; SF = 'musik/SoftAndFurious_YouKnowWhereToFindMe_'
 MUSIK = {'m_regen1': R + '05*', 'm_regen2': R + '08*', 'm_regen3': R + '06*', 'm_auto1': SF + '09*', 'm_auto2': SF + '07*', 'm_auto3': SF + '03*'}

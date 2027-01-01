@@ -29,12 +29,12 @@ export const PLACE = {
     if (r.w < this.room.w && s.ents.some(e => this.cellsOf(e).some(([x, z]) => x >= r.w || z >= r.d))) return 'Deine Sachen passen dort nicht hinein'; return null;
   },
   // Was ein neuer Ort außer Geld verlangt: in der Garage die Nachtprobe und Wohnturm 9, danach zwei der drei Ziele am jetzigen Ort
-  moveAsk(i) { const s = this.s; if (i === 1) return [{ t: 'Nachtprobe geschafft', ok: !!s.m.probe }, { t: 'Wohnturm 9 am Netz', ok: !!this.distOn('wohn') }]; const n = this.homeN(i - 1); return [{ t: `Zwei von drei Zielen hier, ${Math.min(2, n)} geschafft`, ok: n >= 2 }]; },
+  moveAsk(i) { const s = this.s; if (i === 1) return [{ t: 'Nachtprobe geschafft', ok: !!s.m.probe }, { t: 'Wohnturm 9 am Netz', ok: !!this.distOn('wohn') }]; if (i === 2) return [{ t: 'Hochwassernacht überstanden', ok: !!s.m.flut }, { t: 'Vertrauen 2 im Hafen', ok: this.trust('hafen') >= 2 }]; const n = this.homeN(i - 1); return [{ t: `Zwei von drei Zielen hier, ${Math.min(2, n)} geschafft`, ok: n >= 2 }]; },
   cellsOf(e) { const c = []; for (const [k, v] of this.cells) if (v === e) c.push(k.split(',').map(Number)); return c.length ? c : [[e.cx, e.cz]]; },
   // Die Spedition baut alles am selben Fleck wieder auf. Nur Kabel an Süd- und Ostwand kommen zurück ins Gepäck.
   moveTo(i) {
     if (this.moveWhy(i)) return false; const s = this.s, h = s.home, first = i > h.own, from = s.room, n = ROOMS[i], W = Math.min(this.room.w, n.w) * CELL - 1, D = Math.min(this.room.d, n.d) * CELL - 1; this.removeCables(s.cables.filter(c => c.pts.some(p => p[0] >= W || p[2] >= D)), true);
     h.li[from] = { a: s.light.a, b: s.light.b }; const L = h.li[i] || { a: n.pal[0], b: n.pal[1] }; s.light.a = L.a; s.light.b = L.b; s.mess = first ? [] : s.mess.filter(m => m.cx < n.w && m.cz < n.d);
-    if (first) { s.credits -= n.cost; h.own = i; this.moveMess(n); this.tat('meister', .5, 'ort:' + i); this.merk('Ort: ' + n.name); } s.room = i; this.homeInit(); s.stats.homes = Math.max(s.stats.homes || 1, h.own + 1); this.rebuild(); this.emit('room', { from, to: i, first }); this.emit('cables'); return true;
+    if (first) { s.credits -= n.cost; h.own = i; if (i === 1) this.give('g_kanal'); this.moveMess(n); this.tat('meister', .5, 'ort:' + i); this.merk('Ort: ' + n.name); } s.room = i; this.homeInit(); s.stats.homes = Math.max(s.stats.homes || 1, h.own + 1); this.rebuild(); this.emit('room', { from, to: i, first }); this.emit('cables'); return true;
   },
 };

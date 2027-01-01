@@ -66,6 +66,7 @@ export const ITEMS = {
   cool5: { cat: 'kuehl', name: 'Kühlmodul 180 kW', price: 85000000, lvl: 17, u: 2, kind: 'cooler', cap: 180000, desc: 'Kommt ins Rack, braucht eine Leitung vom Chiller.' },
   cool6: { cat: 'kuehl', name: 'Kühlmodul 500 kW', price: 6500000000, lvl: 22, u: 2, kind: 'cooler', cap: 500000, desc: 'Kommt ins Rack, braucht eine Leitung vom Chiller.' },
   chil1: { cat: 'kuehl', name: 'Chiller 5 kW', price: 260, lvl: 2, kind: 'chiller', cap: 5000, watt: 150, desc: 'Steht am Boden, versorgt 4 Kühlmodule.' },
+  chilk: { cat: 'kuehl', name: 'Kanalkühler', price: 200, lvl: 4, kind: 'chiller', cap: 6000, watt: 30, kanal: 1, desc: 'Pumpt Kanalwasser durch 4 Kühlmodule und braucht fast keinen Strom. Läuft nur im Kellergewölbe.' },
   chil2: { cat: 'kuehl', name: 'Chiller 22 kW', price: 9000, lvl: 6, kind: 'chiller', cap: 22000, watt: 700, desc: 'Steht am Boden, versorgt 4 Kühlmodule.' },
   chil3: { cat: 'kuehl', name: 'Chiller 90 kW', price: 210000, lvl: 10, kind: 'chiller', cap: 90000, watt: 2500, desc: 'Steht am Boden, versorgt 4 Kühlmodule.' },
   chil4: { cat: 'kuehl', name: 'Chiller 280 kW', price: 4400000, lvl: 13, kind: 'chiller', cap: 280000, watt: 6500, desc: 'Steht am Boden, versorgt 4 Kühlmodule.' },
@@ -87,6 +88,7 @@ export const ITEMS = {
   // Bis Level 6 will alles gefüttert werden, die Regenturbine ist die erste Quelle, die allein läuft. storm: jeder Blitz lädt sie voll
   g_hand: { cat: 'energie', name: 'Schwungrad', price: 40, lvl: 1, kind: 'gen', h: 1.35, cap: 400, sockets: 4, care: 'Kurbeln', dur: 240, refill: 0, desc: 'Ankurbeln, läuft minutenlang nach. Kostet nur Schweiß.' },
   g_fuel: { cat: 'energie', name: 'Dieselgenerator', price: 160, lvl: 1, kind: 'gen', h: 1.2, cap: 1500, sockets: 6, care: 'Tanken', dur: 600, refill: 12, desc: 'Laut, stinkt, zuverlässig. Will ab und zu Sprit.' },
+  g_kanal: { cat: 'energie', name: 'Kanalturbine', price: 900, lvl: 4, kind: 'gen', h: 1.2, cap: 1500, sockets: 6, kanal: 1, desc: 'Hängt mit dem Schaufelrad im Kanal und läuft von allein, Tag und Nacht. Aber nur im Kellergewölbe.' },
   g_oil:  { cat: 'energie', name: 'Frittenölkessel', price: 750, lvl: 3, kind: 'gen', h: 1.55, cap: 2600, sockets: 6, care: 'Altöl nachkippen', dur: 660, refill: 30, desc: 'Verbrennt das alte Öl der Nudelgasse. Alles riecht nach Tempura.' },
   g_burn: { cat: 'energie', name: 'Müllverbrenner', price: 6500, lvl: 5, kind: 'gen', h: 2.0, cap: 7000, sockets: 8, care: 'Nachlegen', dur: 720, refill: 180, desc: 'Die Stadt liefert den Müll, du legst nach.' },
   g_rain: { cat: 'energie', name: 'Regenturbine', price: 11000, lvl: 6, kind: 'gen', h: 2.1, cap: 5000, sockets: 8, desc: 'Hier regnet es immer. Die erste Quelle, die ganz von allein läuft.' },
@@ -107,7 +109,7 @@ export const ITEMS = {
 // Teile: elf Stufen. Prozessoren und Grafikkarten gibt es ab Stufe 2 auch als leise (weniger Strom) und als wilde Ausgabe (mehr Leistung, viel mehr Strom)
 export const TN = ['Rostlaube', 'Straßenware', 'Konzernware', 'Militär', 'Prototyp', 'Schwarzlabor', 'Quantenware', 'Orbitalware', 'Unmöglich', 'Göttlich', 'Jenseits'];
 export const VAR = { e: ['leise', .88, .5, 1.15], w: ['wild', 1.22, 1.7, 1.3] }; // Name, Leistung, Strom, Preis
-export const SLOTS = ['cpu', 'ram', 'gpu', 'npu'], TIERS = 11; // Steckplätze im Server
+export const SLOTS = ['cpu', 'ram', 'gpu', 'npu', 'hdd'], TIERS = 11; // Steckplätze im Server, Platten nur mit der Karte „Archiv“
 const round = v => { const p = 10 ** Math.max(0, Math.floor(Math.log10(v)) - 1); return Math.round(v / p) * p; };
 const mult = t => t === 'ram' || t === 'npu';
 const part = (type, label, arr) => arr.forEach(([price, lvl, val, watt], i) => {
@@ -119,6 +121,7 @@ part('ram', 'RAM', [[30, 1, .25, 10], [220, 3, .5, 15], [1800, 5, .8, 22], [1700
 part('gpu', 'GPU', [[150, 2, 10, 120], [1000, 4, 26, 200], [7900, 6, 68, 330], [68000, 9, 175, 520], [560000, 11, 460, 800], [3800000, 13, 1200, 1250], [22000000, 15, 3100, 1950], [135000000, 17, 8100, 3000], [850000000, 20, 21000, 4700], [6300000000, 22, 54000, 7300], [45000000000, 25, 140000, 11200]]);
 part('npu', 'KI-Chip', [[36000, 7, .15, 120], [240000, 9, .25, 260], [2100000, 12, .4, 520], [23000000, 15, .6, 1000], [340000000, 18, .9, 1900], [5200000000, 23, 1.35, 3300], [900000000000, 30, 2, 5800]]);
 
+TN.slice(0, 10).forEach((n, i) => { const W = 20 + i * i * 6; ITEMS['hdd' + (i + 1)] = { cat: 'teile', part: 'hdd', tier: i + 1, name: `Platte T${i + 1}`, price: 0, lvl: 1, val: i + 1, watt: W, desc: `${n}, 24 Fächer fürs Archiv, ${W} W. Je höher die Stufe, desto mehr zahlen Sammlungen.` }; });
 for (let i = 1; i <= 6; i++) ITEMS['oc' + i] = { cat: 'oc', part: 'oc', tier: i, name: 'Takt ' + i, price: 0, lvl: 99, val: 0, watt: 0, desc: '' }; // Übertaktung steckt als unsichtbares Teil im Server
 export const TIER_COLORS = ['#8fa3ad', '#5fe08a', '#38c8ff', '#ffb02e', '#ff4d6d', '#a45bff', '#ff62d8', '#dff4ff', '#fff04a', '#6dffc9', '#ffb3ee'];
 // ---------- Fortschritt und Preise ----------
@@ -137,12 +140,12 @@ const TECH = {
   rack: [1, .15], rack_air: [7, .25], rack_safe: [11, .3], rack_ice: [14, .4], rack_gold: [19, .4], rack_mono: [26, .5], rack_void: [32, .6], tray: [2, .004], gully: [2, .005], bridge: [1, .006],
   srv1: [1, .4], srv2: [7, .3], srv3: [10, .3], srv4: [16, .3], srv5: [19, .3], srv6: [25, .3], srv7: [28, .3],
   pdu1: [1, .13], pdu2: [4, .1], pdu3: [10, .1], pdu4: [16, .1], pdu5: [22, .1], pdu6: [31, .1], sw1: [1, .13], sw2: [4, .1], sw3: [10, .1], sw4: [16, .1], sw5: [19, .1], sw6: [25, .1], sw7: [28, .1], duct1: [2, .03],
-  cool1: [4, .1], cool2: [8, .12], cool3: [13, .12], cool4: [18, .12], cool5: [24, .12], cool6: [30, .12], chil1: [4, .15], chil2: [8, .2], chil3: [13, .2], chil4: [18, .2], chil5: [24, .2], chil6: [30, .2],
+  cool1: [4, .1], cool2: [8, .12], cool3: [13, .12], cool4: [18, .12], cool5: [24, .12], cool6: [30, .12], chil1: [4, .15], chilk: [4, .1], chil2: [8, .2], chil3: [13, .2], chil4: [18, .2], chil5: [24, .2], chil6: [30, .2],
   d_melt: [11, .25], d_cat: [1, .3], d_lava: [1, .3], d_koi: [1, .3], d_bot: [1, .3], d_plant: [1, .06], d_seat: [1, .1], d_lamp: [1, .1], d_radio: [2, .18], d_vend: [3, .3], d_game: [5, .08], d_holo: [8, .2],
-  g_hand: [1, .12], g_fuel: [1, .4], g_oil: [4, .15], g_burn: [7, .3], g_rain: [8, .34], g_geo: [10, .3], g_h2: [13, .3], g_bolt: [16, .25], g_tide: [17, .35], g_fus: [19, .3], g_anti: [22, .35], g_star: [25, .35], g_null: [28, .35], g_moon: [31, .4], g_nova: [33, .6],
+  g_hand: [1, .12], g_kanal: [4, .12], g_fuel: [1, .4], g_oil: [4, .15], g_burn: [7, .3], g_rain: [8, .34], g_geo: [10, .3], g_h2: [13, .3], g_bolt: [16, .25], g_tide: [17, .35], g_fus: [19, .3], g_anti: [22, .35], g_star: [25, .35], g_null: [28, .35], g_moon: [31, .4], g_nova: [33, .6],
 };
 // Teile: CPU und RAM kommen mit dem Ort, die Grafikkarte einen Ort später, KI-Chips ab dem Stellwerk
-const TEIL = { cpu: [1, .28, 0], ram: [1, .17, 0], gpu: [5, .28, 1], npu: [14, .2, 4] }, NPUC = [4, 5, 6, 7, 8, 9, 10];
+const TEIL = { cpu: [1, .28, 0], ram: [1, .17, 0], gpu: [5, .28, 1], npu: [14, .2, 4], hdd: [4, .2, 1] }, NPUC = [4, 5, 6, 7, 8, 9, 10];
 for (const k in TECH) { const [l, a] = TECH[k]; ITEMS[k].lvl = l; ITEMS[k].price = rund(WERT[ortOf(l)] * a); }
 for (const k in ITEMS) { const x = ITEMS[k], q = TEIL[x.part]; if (!q) continue; const c = x.part === 'npu' ? NPUC[x.tier - 1] : x.tier - 1 + q[2], z = Math.min(10, c); x.lvl = Math.min(MAXLV, x.part === 'npu' ? LPO * c + 2 : q[0] + LPO * (x.tier - 1)); x.price = rund(WERT[z] * (c > 10 ? 2 : 1) * q[1] * (x.part === 'cpu' && !z ? 1.07 : 1) * (x.v ? VAR[x.v][3] : 1)); }
 ITEMS.srv1.price = 1000; ITEMS.cpu1.price = 700; ITEMS.ram1.price = 400; // der allererste Server soll runde Zahlen haben

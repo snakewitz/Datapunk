@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { Kit, kitMat, rod, ring, turn, pipe, bev, STEEL, DARK, BLACK, RUB, GOLD, COPPER, PAINT, BRASS } from './gear.js';
 import { Melt } from './meltgame.js';
+import { Archiv } from './archivgame.js';
 import { Crank } from './crankgame.js';
 import { Crate } from './crategame.js';
 import { Spray } from './spraygame.js';
@@ -28,6 +29,7 @@ export const FIX = {
   boss: { t: 'Endgegner', d: 'Greif die Bomben mit gedrückter Maus und wirf sie mit Schwung zurück. Drei Schilde schützen deinen Kern.', win: 'Besiegt' },
   route: { t: 'Netzknacker', d: 'Klick dreht ein Leitungsstück. Bring den Strom aus der Mitte zu jeder Lampe. Verschraubte Stücke sitzen schon richtig.', win: 'Netz geknackt' },
   mine: { t: 'Datenmine', d: 'Deck Platten auf. Die Zahl sagt, wie viele Fallen direkt danebenliegen. Finde alle vier Datenwürfel, dann tauch tiefer oder bring die Beute heim.', win: 'Aufgetaucht' },
+  archiv: { t: 'Archivwand', d: 'Zieh Sammlungen aus dem Eingang in freie Fächer. Das Mausrad dreht sie.', win: 'Verstaut' },
   ticket: { t: 'Prüfgerät', d: 'Miss nach, bis nur ein Verdächtiger übrig ist. Dann tausch ihn aus.', win: 'Fehler gefunden' },
   arcade: { t: 'Funkenflug', d: 'Halten steigt, loslassen sinkt. Drei Leben, kein Ziel. Wie weit kommst du?', win: 'Highscore' },
 };
@@ -161,7 +163,7 @@ class Virus {
 }
 
 // ---------- Bühne ----------
-const CLS = { short: Short, load: Load, heat: Heat, virus: Virus, get melt() { return Melt; }, get crank() { return Crank; }, get spark() { return Spark; }, get arcade() { return Arcade; }, get crate() { return Crate; }, get spray() { return Spray; }, get boss() { return Boss; }, get mine() { return Mine; }, get route() { return Route; }, get ticket() { return Ticket; } }, WORD = { S: 'Makellos', A: 'Stark', B: 'Läuft wieder', C: 'Gerade so' };
+const CLS = { short: Short, load: Load, heat: Heat, virus: Virus, get archiv() { return Archiv; }, get melt() { return Melt; }, get crank() { return Crank; }, get spark() { return Spark; }, get arcade() { return Arcade; }, get crate() { return Crate; }, get spray() { return Spray; }, get boss() { return Boss; }, get mine() { return Mine; }, get route() { return Route; }, get ticket() { return Ticket; } }, WORD = { S: 'Makellos', A: 'Stark', B: 'Läuft wieder', C: 'Gerade so' };
 export class FixGame {
   // h: sound(name, n), done(uid, kind, rank, bonus) → [Zeilen], save(), at(uid) → Weltpunkt des Geräts
   constructor(world, game, h) { Object.assign(this, { world, game, h, on: false, k: 0, cur: { x: 0, y: 0 }, down: false, shake: 0, glitch: 0, arcI: 0, focus: 0, G: {} }); this.time = { value: 0 }; this.el = document.getElementById('sort'); this.pw = document.getElementById('pows'); this.heat = this.slam = 0; }
@@ -180,6 +182,7 @@ export class FixGame {
   alt() { if (this.k < 1 || this.end || !this.g.alt) return this.leave(); this.g.alt(this.at()); } // Rechtsklick: im Spiel selbst belegt oder Abbrechen
   press() { if (this.k < 1) return; if (this.end) { if (this.end.t > .5) this.leave(); return; } this.down = true; this.tap = 1; this.g.press(this.at()); this.paint(true); }
   release() { this.down = false; }
+  wheel(d) { if (this.k === 1 && !this.end) this.g.wheel?.(d); }
   pow(p, a, b, cls, slot) { comic(this.screen(p), a, b, cls, slot); }
   result(rank, bonus) { return this.box ? ['Zum Üben, dein Spielstand bleibt gleich'] : this.h.done(this.uid, this.kind, rank, bonus); }
   finish(rank) { if (this.end) return; this.end = { t: 0, rank }; const L = this.result(rank, this.g.bonus || 0); this.el.innerHTML = rankCard(rank, this.kind === 'ticket' ? { S: 'Meisterdetektiv', A: 'Gute Nase', B: 'Gefunden', C: 'Am Ende läuft es' }[rank] : this.kind === 'melt' ? { S: 'Meisterstück', A: 'Prachtstück', B: 'Gutes Teil', C: 'Hält schon' }[rank] : this.kind === 'crank' ? { S: 'Volle Power', A: 'Läuft rund', B: 'Springt an', C: 'Hustet, aber läuft' }[rank] : this.kind === 'spark' ? { S: 'Blitzsauber', A: 'Heißer Takt', B: 'Schneller', C: 'Angesengt' }[rank] : this.kind === 'arcade' ? { S: 'Automatenlegende', A: 'Highscore-Jäger', B: 'Nicht übel', C: 'Noch ein Versuch' }[rank] : this.kind === 'mine' ? { S: 'Tiefseelegende', A: 'Ganz weit unten', B: 'Fette Beute', C: this.g.dead ? 'Untergegangen' : 'Nasse Füße' }[rank] : this.kind === 'route' ? { S: 'Meisterknacker', A: 'Flinke Finger', B: 'Sauber gelöst', C: 'Strom ist Strom' }[rank] : this.kind === 'boss' ? { S: 'Ohne einen Kratzer', A: 'Starker Kampf', B: 'Knappe Kiste', C: 'Nächstes Mal' }[rank] : this.kind === 'spray' ? { S: 'Straßenlegende', A: 'Starkes Stück', B: 'Kann bleiben', C: 'Hat Charakter' }[rank] : this.kind === 'crate' ? { S: 'Meisterhaft geknackt', A: 'Fette Beute', B: 'Gute Beute', C: 'Offen ist offen' }[rank] : WORD[rank], L.join('<br>')); this.el.className = 'fin'; this.pw.textContent = ''; this.h.sound(rank === 'S' ? 'jackpot' : 'cash'); this.dust.burst(V(0, 0, .3), rank === 'S' ? '#ffd92e' : '#12dfff', 70, 1.3, .009, { k: 2.5 }); }
@@ -187,7 +190,7 @@ export class FixGame {
   hint(k) { return this.end ? k('Klick', 'Weiter') : this.g.hint(k) + (this.g.alt ? '' : k('Rechtsklick', 'Abbrechen')); }
   moveHand(dt, t, p) { // zeigt mit dem Zeigefinger auf den Mauspunkt, Rückhand zur Kamera
     this.hw.visible = this.kind === 'ticket' ? this.g.A === 'gruppe' : !/heat|spark|arcade|spray/.test(this.kind); if (!this.hw.visible) return; const H = this.hand, S = .72; this.slam = Math.max(0, this.slam - dt * 5); this.tap = Math.max(0, (this.tap || 0) - dt * 7); const q = this.hp ||= p.clone(), o = q.clone(); q.lerp(p, 1 - Math.exp(-dt * 34)); const v = clamp((q.x - o.x) / Math.max(dt, .001), -2, 2);
-    curl(H, this.slam > 0 ? 1.2 : .95, 1); if (!this.slam) { const [a, b] = H.userData.f[2]; a.rotation.set(0, -.05, .12); b.rotation.z = .12; } H.rotation.set(0, clamp(-q.x * .5 - v * .12, -.6, .6) + (this.end ? Math.sin(t * 9) * .12 : 0), -.16); const tip = V(-.02, .035, .055).multiplyScalar(S).applyEuler(H.rotation), d = Math.sin(this.tap * Math.PI) * .03 + Math.sin(this.slam * Math.PI) * .05; this.hw.matrix.makeBasis(V(0, -1, 0), V(0, 0, 1), V(-1, 0, 0)); H.position.set(-(q.y - .012), .075 + (this.g.hz || 0) - d, -q.x).sub(tip); this.hw.matrixWorldNeedsUpdate = true; }
+    const fest = this.g.greift?.(); curl(H, this.slam > 0 ? 1.2 : fest ? 1.05 : .95, 1); if (!this.slam && !fest) { const [a, b] = H.userData.f[2]; a.rotation.set(0, -.05, .12); b.rotation.z = .12; } H.rotation.set(0, clamp(-q.x * .5 - v * .12, -.6, .6) + (this.end ? Math.sin(t * 9) * .12 : 0), -.16); const tip = V(-.02, .035, .055).multiplyScalar(S).applyEuler(H.rotation), d = Math.sin(this.tap * Math.PI) * .03 + Math.sin(this.slam * Math.PI) * .05; this.hw.matrix.makeBasis(V(0, -1, 0), V(0, 0, 1), V(-1, 0, 0)); H.position.set(-(q.y - .012), .075 + (this.g.hz || 0) - d, -q.x).sub(tip); this.hw.matrixWorldNeedsUpdate = true; }
   update(dt, t, cam, fov0) { // nach der Spielerkamera
     if (!this.on) return; this.time.value = t; this.t += dt; if (this.k < 1) { this.k = Math.min(1, this.k + dt / .32); const s = this.k * this.k, p = this.h.at(this.uid); if (p) { const m = new THREE.Matrix4().lookAt(cam.position, p, V(0, 1, 0)); cam.quaternion.slerp(new THREE.Quaternion().setFromRotationMatrix(m), s); } cam.fov = mix(fov0, 14, s); cam.updateProjectionMatrix(); cam.updateMatrixWorld(); this.world.toon = s; if (this.k < 1) return; cam.fov = fov0; cam.updateProjectionMatrix(); this.world.grade.uniforms.hit.value = 1.6; }
     const C = this.cam, a = innerWidth / innerHeight, nx = this.cur.x / innerWidth * 2 - 1, ny = 1 - this.cur.y / innerHeight * 2; C.aspect = a; const D = Math.max(1.43, 2.5 / a), en = 1 - Math.exp(-this.t * 5), q = this.shake; this.shake = Math.max(0, q - dt * .9); C.position.lerp(V(nx * .1 + this.focus * .12 + Math.sin(t * 61) * q * .03, ny * .07 + .06 + Math.sin(t * 53) * q * .03, D + (1 - en) * -.5), this.t < .4 ? 1 : 1 - Math.exp(-dt * 7)); C.lookAt(this.focus * .1, .045, 0); C.updateProjectionMatrix(); C.updateMatrixWorld(); this.wall.position.x = -C.position.x * 2;

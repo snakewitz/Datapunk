@@ -40,8 +40,8 @@ export class FloorMirror {
     // schräge Nahebene: nichts von unterhalb des Bodens
     const pl = new THREE.Plane(new THREE.Vector3(0, 1, 0), -.002 - h).applyMatrix4(v.matrixWorldInverse), c = new THREE.Vector4(pl.normal.x, pl.normal.y, pl.normal.z, pl.constant), e = v.projectionMatrix.elements, q = new THREE.Vector4((Math.sign(c.x) + e[8]) / e[0], (Math.sign(c.y) + e[9]) / e[5], -1, (1 + e[10]) / e[14]); c.multiplyScalar(2 / c.dot(q)); e[2] = c.x; e[6] = c.y; e[10] = c.z + 1; e[14] = c.w; v.projectionMatrixInverse.copy(v.projectionMatrix).invert();
   }
-  render(r, scene, cam, hide) {
-    this.aim(cam, this.u.uMirM.value);
+  render(r, scene, cam, hide, h = 0) {
+    this.aim(cam, this.u.uMirM.value, h);
     this.shot(r, scene, hide);
   }
   shot(r, scene, hide) {
