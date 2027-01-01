@@ -3,7 +3,7 @@ import { ITEMS, LEVEL_XP, MAXLV, EIN, LPO, ortOf } from './data.js';
 import { TAFEL, REIHE } from './koennen.js';
 // Früher: ab welchem Level es CPU und RAM der Stufe gab und was beide zusammen kosteten
 const TEILE = [[1, 75], [3, 530], [5, 4200], [8, 39000], [10, 33e4], [12, 225e4], [14, 13e6], [16, 78e6], [19, 5e8], [21, 36e8], [24, 26e9]];
-const IMPL = { price: [250, 4.2], paste: [200, 3.6], volt: [1500, 8], repair: [180, 3.5], sort: [220, 3.4], ice: [600, 4], fan: [350, 4], tank: [200, 3.8], route: [500, 7], suit: [400, 4], learn: [700, 4.4], deal: [2500, 6], legs: [300, 4] };
+const IMPL = { price: [250, 4.2], paste: [200, 3.6], volt: [1500, 8], repair: [180, 3.5], sort: [220, 3.4], ice: [600, 4], fan: [350, 4], tank: [200, 3.8], route: [500, 7], suit: [400, 4], learn: [700, 4.4], deal: [2500, 6], legs: [300, 4], buf: [200, 3.6], grab: [1500, 14] };
 // Welche Fähigkeit am ehesten dem alten Implantat entspricht
 const WIRD = { route: ['instinkt', 'weit', 'griff'], legs: ['beine'], tank: ['schwung'], fan: ['luft'], ice: ['ruhe'], repair: ['werk'], volt: ['sanft'], deal: ['rabatt'], suit: ['atem'], sort: ['finger'] };
 export function uebernahme(s) {

@@ -139,7 +139,7 @@ const TECH = {
   pdu1: [1, .13], pdu2: [4, .1], pdu3: [10, .1], pdu4: [16, .1], pdu5: [22, .1], pdu6: [31, .1], sw1: [1, .13], sw2: [4, .1], sw3: [10, .1], sw4: [16, .1], sw5: [19, .1], sw6: [25, .1], sw7: [28, .1], duct1: [2, .03],
   cool1: [4, .1], cool2: [8, .12], cool3: [13, .12], cool4: [18, .12], cool5: [24, .12], cool6: [30, .12], chil1: [4, .15], chil2: [8, .2], chil3: [13, .2], chil4: [18, .2], chil5: [24, .2], chil6: [30, .2],
   d_melt: [11, .25], d_cat: [1, .3], d_lava: [1, .3], d_koi: [1, .3], d_bot: [1, .3], d_plant: [1, .06], d_seat: [1, .1], d_lamp: [1, .1], d_radio: [2, .18], d_vend: [3, .3], d_game: [5, .08], d_holo: [8, .2],
-  g_hand: [1, .12], g_fuel: [1, .4], g_oil: [4, .15], g_burn: [7, .3], g_rain: [8, .3], g_geo: [10, .3], g_h2: [13, .3], g_bolt: [16, .25], g_tide: [17, .35], g_fus: [19, .3], g_anti: [22, .35], g_star: [25, .35], g_null: [28, .35], g_moon: [31, .4], g_nova: [33, .6],
+  g_hand: [1, .12], g_fuel: [1, .4], g_oil: [4, .15], g_burn: [7, .3], g_rain: [8, .34], g_geo: [10, .3], g_h2: [13, .3], g_bolt: [16, .25], g_tide: [17, .35], g_fus: [19, .3], g_anti: [22, .35], g_star: [25, .35], g_null: [28, .35], g_moon: [31, .4], g_nova: [33, .6],
 };
 // Teile: CPU und RAM kommen mit dem Ort, die Grafikkarte einen Ort später, KI-Chips ab dem Stellwerk
 const TEIL = { cpu: [1, .28, 0], ram: [1, .17, 0], gpu: [5, .28, 1], npu: [14, .2, 4] }, NPUC = [4, 5, 6, 7, 8, 9, 10];

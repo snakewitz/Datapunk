@@ -21,8 +21,8 @@ export const QUESTS = [
   Q('two', 'Bring zwei Server zum Laufen', 'Gehäuse und RAM gibt es im Tablet (Tab). Ein Prozessor liegt schon im Gepäck. Fehlt Geld, sortier die Schrottkiste: Was drinsteckt, kannst du einbauen oder verkaufen.', g => [on(g).length, 2], 250, 'rack', ['bridge', 'bridge']),
   Q('ticket', 'Junos Kasse spinnt', 'Juno wartet an der Monitorwand unter Aufträge. Miss mit dem Prüfgerät nach, bis wohin das Netz noch kommt. Der Fehler liegt gleich dahinter.', g => [g.s.stats.tickets || 0, 1], 200, 'cmd'),
   // Ab hier große Ziele
-  Z('wohn', 'Licht für Wohnturm 9', 'Gegenüber steht ein Turm, in dem seit Wochen kein Fenster leuchtet. Elftausend Leute sitzen dort im Dunkeln.', g => [g.distOn('wohn') ? 1 : 0, 1], 5, 2, 1),
-  Z('probe', 'Die Nachtprobe', 'Fünf Server, acht Minuten, und niemand fasst etwas an. Erst dann weißt du, ob es wirklich hält.', g => [g.s.m.probe ? 1 : 0, 1], 4, 0, 0),
+  Z('wohn', 'Licht für Wohnturm 9', 'Gegenüber steht ein Turm, in dem seit Wochen kein Fenster leuchtet. Elftausend Leute sitzen dort im Dunkeln.', g => [g.distOn('wohn') || own(g) ? 1 : 0, 1], 5, 2, 1),
+  Z('probe', 'Die Nachtprobe', 'Fünf Server, acht Minuten, und niemand fasst etwas an. Erst dann weißt du, ob es wirklich hält.', g => [g.s.m.probe || own(g) ? 1 : 0, 1], 4, 0, 0),
   Z('garage', 'Raus aus der Garage', 'Unten am Kanal ist eine alte Luke. Nachts brennt dahinter Licht. Eines Tages gehört das Gewölbe dir.', g => [Math.min(1, own(g)), 1], 5, 2, 2),
   Z('augen', 'Die Stadt schaut zurück', 'Da draußen winkt jemand. Seit Jahren. Du hast nur nie genau hingesehen.', g => [Math.min(3, g.foundN()), 3], 5, 3, 2),
   Z('halb', 'Die halbe Stadt hängt an dir', 'Sechs Viertel, ein Name an der Wand. Deiner.', g => [distCount(g), 6], 8, 4, 3),
@@ -47,7 +47,7 @@ export const QUESTS = [
   Z('gott', 'Ein Server, der nicht sein dürfte', 'Überall nur Teile, die es laut Physik nicht gibt. Er läuft trotzdem.', g => [Math.max(0, ...on(g).map(d => ['cpu', 'ram', 'gpu'].filter(k => ITEMS[d.parts[k]]?.tier >= 11).length)), 3], 12, 12, 16),
   Z('alles', 'Sie kennen dich alle', 'Fünfundfünfzig Gesichter in den Schatten. Jedes hat dir gewinkt.', g => [g.foundN(), FINDN], 12, 15, 15),
   Z('werke', 'Fünf Werke für die Ewigkeit', 'Wenn die Kinder von heute alt sind, stehen sie immer noch. Und immer noch unter Strom.', g => [Object.values(g.s.mega || {}).filter(m => (m.st || 0) >= 5).length, 5], 15, 15, 16),
-  Z('ewig', 'Level 33', 'Darüber steht nichts mehr. Darüber ist nur noch Himmel, und den hast du auch schon.', g => [g.s.level, 33], 15, 15, 18),
+  Z('ewig', 'Höher geht es nicht', 'Darüber steht nichts mehr. Darüber ist nur noch Himmel, und den hast du auch schon.', g => [g.s.level, 33], 15, 15, 18),
   Z('move', 'Eine Stadt ist nicht genug', 'Hinter dem Hafen brennen noch andere Lichter.', () => [0, 1], 0, 0, 0),
 ];
 export const GOAL = QUESTS.findIndex(q => q.big);

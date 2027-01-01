@@ -59,7 +59,7 @@ export const GROW = {
   loyal(c) { return Math.min(10, Math.floor(Math.sqrt(this.s.rep[c] || 0))); },
   loyalNext(c) { const n = this.loyal(c); return n >= 10 ? 0 : (n + 1) ** 2 - (this.s.rep[c] || 0); },
   // Schmelze: drei gleiche Teile werden eins der nächsten Stufe
-  meltInfo(k) { const a = ITEMS[k]; if (!a?.part) return null; const nk = a.part + (a.tier + 1) + (a.v || ''), b = ITEMS[nk]; if (!b) return null; return { k, to: nk, fee: Math.round(Math.max(b.price * .08, b.price * .62 - a.price * 3)), lvl: b.lvl, ok: this.s.level >= b.lvl - 2, n: this.s.inv[k] || 0 }; },
+  meltInfo(k) { const a = ITEMS[k]; if (!a?.part) return null; const nk = a.part + (a.tier + 1) + (a.v || ''), b = ITEMS[nk]; if (!b || a.price * 3 > b.price * .9) return null; /* ganz oben lohnt es sich nicht mehr */ return { k, to: nk, fee: Math.round(Math.max(b.price * .08, b.price * .62 - a.price * 3)), lvl: b.lvl, ok: this.s.level >= b.lvl - 2, n: this.s.inv[k] || 0 }; },
   meltList() { return Object.keys(this.s.inv).map(k => this.meltInfo(k)).filter(m => m && m.n >= 3).sort((a, b) => ITEMS[b.to].tier - ITEMS[a.to].tier); },
   canMelt(k) { const m = this.meltInfo(k); return !!m && m.ok && m.n >= 3 && this.s.credits >= m.fee; },
   melt(k, rank = 'C') {
