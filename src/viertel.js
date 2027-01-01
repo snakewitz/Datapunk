@@ -1,5 +1,5 @@
 // Die Viertel antworten: was sich draußen sichtbar ändert, sobald deine Server dort die Steuerung übernehmen, und wie es mit der Stufe des Viertels wächst.
-// Bisher hier: Nudelgasse (Lieferdrohnen), Wohnturm 9 (Aufzüge, später das Dach), Hafen (Kräne und Kähne), Spielhallen (Lichtsäulen im Takt der Runde), Unterstadt (Laternen am Wasser, später Boote). Die elf Stockwerke selbst macht city.js
+// Bisher hier: Nudelgasse (Lieferdrohnen), Wohnturm 9 (Aufzüge, später das Dach), Hafen (Kräne und Kähne), Spielhallen (Lichtsäulen im Takt der Runde), Unterstadt (Laternen am Wasser, später Boote), Klinik (Rettungshubschrauber). Die helle Magnetbahn steht in life.js. Die elf Stockwerke selbst macht city.js
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { GY, WY, bx, cy, rod, V, paint } from './city.js';
@@ -19,6 +19,13 @@ const kranlicht = () => mergeGeometries([bx(.1, .8, 1.3, KX + 5.38, HOCH - 1.4, 
 const KISTE = ['#d8402a', '#2a8fd0', '#e0a020', '#2aa870', '#a050c8'], kiste = c => mergeGeometries([bx(2.3, 2, 4.6, 0, 0, 0, c, .22), ...[-1.6, -.5, .6, 1.7].map(z => bx(2.36, 1.8, .12, 0, 0, z, '#20182e')), bx(.02, .5, 1.5, 1.18, .3, 0, '#f4ecff', .7)]);
 // Spielhalle hinter dem Riesenrad: achtzehn Lichtsäulen, die zur laufenden Runde tanzen
 const HALLE = { x: -91, z: -42, n: 18, h: 9 };
+// Rettungshubschrauber für das Klinikviertel: Rumpf mit Glaskanzel, Leitwerk, Kufen, Suchscheinwerfer
+const PAD = V(-71, GY + 9.4, 41), HC = '#e8e4f4', HR = '#ff3b5c';
+function heli() {
+  const L = [paint(new THREE.SphereGeometry(1, 22, 14).scale(1.05, 1.05, 2.1).translate(0, 1.5, .3), HC, .16), paint(new THREE.SphereGeometry(1, 18, 12, 0, 7, .2, 1.5).scale(.98, .95, 1.3).rotateX(.7).translate(0, 1.58, 1.25), '#7ae0ff', .5), bx(.34, .42, 3.6, 0, 1.85, -3.1, HC, .14), bx(.1, 1.5, .8, 0, 2.4, -4.7, HR, .5), bx(1.9, .08, .5, 0, 1.95, -4.4, HC, .14), bx(2.13, .3, 2.2, 0, 1.35, -.1, HR, .4), bx(.5, .5, .9, 0, 2.65, 0, '#6a6490', .1), cy(.09, .09, .7, 0, 3.05, 0, '#8a86a8', .1, 10)];
+  for (const s of [-1, 1]) L.push(bx(.1, .1, 3.6, s * .95, .1, .2, '#8a86a8', .1), bx(.07, .7, .07, s * .8, .45, 1.1, '#8a86a8'), bx(.07, .7, .07, s * .8, .45, -.7, '#8a86a8'), bx(.05, .5, .16, s * 1.08, 1.42, -.1, '#ffffff', 1.4), bx(.05, .16, .5, s * 1.08, 1.42, -.1, '#ffffff', 1.4)); L.push(bx(.3, .2, .12, 0, .62, 1.9, '#fff8e0', 6)); return mergeGeometries(L);
+}
+const rotor = () => mergeGeometries([0, 1, 2, 3].map(i => bx(.24, .04, 4, 0, 0, 2, '#5a5478', .1).rotateY(i * Math.PI / 2)).concat([cy(.2, .24, .22, 0, 0, 0, '#3a3450', 0, 12)]));
 export class Viertel {
   constructor(city, game) {
     this.c = city; this.game = game; const M = city.wh.material, mesh = g => { const m = new THREE.Mesh(g, M); m.frustumCulled = false; m.visible = false; city.g.add(m); return m; }, D = drohne();
@@ -34,6 +41,10 @@ export class Viertel {
     { // Unterstadt: Laternen knapp über dem Wasser an der Kaimauer, dazwischen Rohre, aus denen wieder Wasser läuft. Später Boote ohne Kennung
       const L = [], LZ = Array.from({ length: 30 }, (_, i) => 62 - i * 4.6); this.jeL = 0; for (const z of LZ) { const g = mergeGeometries([bx(.5, .1, .1, -78.1, WY + 2.2, z, '#5a5470'), cy(.24, .3, .6, -77.8, WY + 1.8, z, '#ff5a30', 2.6, 8), cy(.32, .32, .08, -77.8, WY + 2.15, z, '#3a3048', 0, 8)]); this.jeL = g.attributes.position.count; L.push(g); } this.lat = mesh(mergeGeometries(L)); this.latN = 0; this.latM = LZ.length;
       const b = mergeGeometries([paint(new THREE.SphereGeometry(1, 16, 8, 0, 7, Math.PI / 2, Math.PI / 2).scale(1.1, 1, 3.2), '#2a2238'), bx(1.5, .5, 2, 0, .2, -.4, '#3a3048'), cy(.05, .05, 2, 0, 1, 2, '#5a5470', 0, 6), cy(.26, .32, .55, 0, 1.9, 2, '#ff6a30', 3, 8)]); this.boote = [0, 1, 2, 3].map(i => { const m = mesh(b); return { m, i, z: -60 + i * 34, v: (i % 2 ? -1 : 1) * (1.1 + i * .25) }; }); }
+    { // Klinik: Landeplatz auf einem Stahlgerüst am Ufer. Ohne dich bleibt er dunkel
+      const P = [cy(5.4, 5.1, .5, 0, -.25, 0, '#3c3654', .05, 8), cy(5.5, 5.5, .12, 0, -.06, 0, '#57507a', .05, 8), cy(1.3, 1.5, 9.4, 0, -4.9, 0, '#3a3450', 0, 10), bx(1, .05, 4.4, -1.5, .03, 0, '#f4f0ff', .5), bx(1, .05, 4.4, 1.5, .03, 0, '#f4f0ff', .5), bx(2.4, .05, 1, 0, .03, 0, '#f4f0ff', .5), bx(2.6, 2.6, 2.6, 6.4, 1, 0, '#4a4460', .04), bx(.1, 1.3, .44, 5.05, 1.4, 0, '#ff3b5c', 1.8), bx(.1, .44, 1.3, 5.05, 1.4, 0, '#ff3b5c', 1.8), bx(2.4, .3, 1.6, 5.3, -.25, 0, '#57507a', .05)]; for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + .4; P.push(rod(V(Math.cos(a) * 1.3, -7, Math.sin(a) * 1.3), V(Math.cos(a) * 4.7, -.4, Math.sin(a) * 4.7), .16, '#4a4460')); }
+      this.pad = mesh(mergeGeometries(P)); this.padL = mesh(mergeGeometries([...Array.from({ length: 16 }, (_, i) => { const a = i * Math.PI / 8; return paint(new THREE.SphereGeometry(.15, 8, 6).translate(Math.cos(a) * 5.1, .1, Math.sin(a) * 5.1), i % 2 ? '#3dff9e' : '#ffe0a0', 3.4); }), paint(new THREE.TorusGeometry(3.5, .09, 6, 48).rotateX(Math.PI / 2).translate(0, .05, 0), '#3dffc8', 1.6)])); this.pad.position.copy(PAD); this.padL.position.copy(PAD);
+      this.heli = [0, 1].map(i => { const m = mesh(heli()), r = new THREE.Mesh(rotor(), M), b = new THREE.Mesh(bx(.2, .2, .2, 0, .5, -3.2, '#ff2030', 7), M); r.position.set(0, 3.4, 0); r.frustumCulled = b.frustumCulled = false; m.add(r, b); return { m, r, b, k: i * .5, yaw: 0 }; }); }
     const H = GY + 48.4 + 2.2, G = [], F = ['#ff7a9a', '#ffc060', '#7ae8ff', '#ffe0a0']; for (let i = 0; i < 26; i++) { const z = TZ - 6.2 + i * .5, y = H + 1.4 - Math.sin(i / 25 * Math.PI * 3) ** 2 * .9; G.push(paint(new THREE.SphereGeometry(.17, 8, 6).translate(FRONT - .2, y, z), F[i % 4], 2.4)); } for (const i of [0, 1, 2, 3]) G.push(cy(.05, .05, 3, FRONT - .2, H + .1, TZ - 6.2 + i * 4.17, '#4a5470', 0, 6)); this.dach = mesh(mergeGeometries(G));
   }
   ziel(d) { const g = this.game(); return g.distOn('wohn') && Math.random() < .7 ? V(FRONT + 2.1, GY + Math.floor(rnd(2, 10)) * 4.4 + 5.8, TZ + (Math.random() < .5 ? -1 : 1) * rnd(3, 5)) : FERN[Math.floor(Math.random() * FERN.length)].clone().add(V(rnd(-4, 4), rnd(-3, 3), rnd(-4, 4))); }
@@ -52,6 +63,11 @@ export class Viertel {
     this.kahn.forEach((m, i) => { if (m.visible = !!haf && (!i || haf.l >= 4)) m.position.y = WY + .5 + Math.sin(t * .6 + i * 2) * .07; });
     this.halle.visible = fern; for (const [i, q] of this.saeulen.entries()) { if (!(q.m.visible = !!sp)) continue; const b = t * 2.1, k = Math.pow(1 - b % 1, 2.2), ziel = Math.min(1, .2 + (.3 + .5 * k) * Math.abs(Math.sin(i * .55 + Math.floor(b) * 1.9)) + .22 * Math.sin(t * .8 + i * .3) * (sp.l >= 4 ? 1.5 : 1)); q.v = Math.max(ziel, q.v - dt * 1.3); const n = Math.max(1, Math.round(q.v * 9)); if (n !== q.n) { q.n = n; q.m.geometry.setDrawRange(0, n * 36); } }
     if (this.lat.visible = !!un) { if (this.latN < this.latM) { this.latN = Math.min(this.latM, this.latN + dt * 7); } this.lat.geometry.setDrawRange(0, Math.floor(this.latN) * this.jeL); } else this.latN = 0;
+    { const kl = fern && g.distOn('klinik'); this.pad.visible = fern; this.padL.visible = !!kl; if (kl) this.padL.scale.setScalar(1 + Math.max(0, Math.sin(t * 2.4)) * .02);
+      for (const [i, h] of this.heli.entries()) { // 64 Sekunden: anfliegen, aufsetzen, stehen, abheben. Der zweite kommt ab Stufe 4, die beiden wechseln sich ab
+        if (!(h.m.visible = !!kl && (!i || kl.l >= 4))) continue; h.k = (h.k + dt / 64) % 1; const k = h.k, an = weich(Math.min(1, k / .24)), ab = k > .46 ? weich(Math.min(1, (k - .46) / .24)) : 0, far = 1 - an + ab; if (k > .72) { h.m.visible = false; continue; }
+        const a = ab ? -1 : 1, r = far * 92, y = Math.min(1, far * 2.6), x = PAD.x - r * .72, z = PAD.z + a * r * .7; h.m.position.set(x, PAD.y + .02 + y * (9 + far * 13) + (far > .02 ? Math.sin(t * 1.7) * .12 : 0), z); const gier = ab ? Math.atan2(-.72, -.7) : Math.atan2(.72, -.7); let d = gier - h.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); h.yaw += d * Math.min(1, dt * (far > .02 && far < .999 ? 1.4 : 0)); h.m.rotation.set(Math.sin(Math.min(1, far * 3) * Math.PI) * (ab ? .2 : -.12), h.yaw, 0, 'YXZ');
+        h.rv = (h.rv ?? 20) + ((far > .005 ? 26 : 7) - (h.rv ?? 20)) * Math.min(1, dt * .8); h.r.rotation.y += h.rv * dt; h.b.visible = t * 1.3 % 1 < .16; } }
     for (const b of this.boote) { if (!(b.m.visible = !!un && b.i < Math.min(4, Math.floor(un.l / 2)))) continue; b.z += b.v * dt; if (Math.abs(b.z) > 72) b.z = -Math.sign(b.v) * 72; b.m.position.set(-75.2 + b.i % 2 * 1.8, WY + .1 + Math.sin(t * .9 + b.i) * .06, b.z); b.m.rotation.y = b.v < 0 ? Math.PI : 0; }
   }
 }

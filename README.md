@@ -63,6 +63,8 @@ Dann `http://localhost:8080` öffnen.
 | `src/keller.js`, `src/versteck.js` | Was das Gewölbe sagt und zeigt, und was hinter der Südwand liegt |
 | `src/abend.js`, `src/gaeste.js`, `src/cafe.js` | Netzcafé: Regeln für Gäste, Antwortzeit, Abendwelle und Turnierabend, der Saal hinter Glas und was das Café sagt und zeigt |
 | `src/waerme.js`, `src/film.js`, `src/klima.js`, `src/glashaus.js`, `src/trailer.js` | Glashaus: Regeln für Luft, Gänge, Abwärme, Filmaufträge und Premiere, Dachfenster und Pflanze, die Seite an der Monitorwand, der fertige Film auf den Hochhäusern |
+| `src/wege.js`, `src/stellwerk.js` | Stellwerk: zweite Wege, Erschütterung durch die Bahn, Garantieverträge, Außenstellen, Wartung, Steckertest, dazu die Seite an der Monitorwand und was man im Raum sieht |
+| `src/weichen.js`, `src/weichengame.js` | Großer Ausfall als Comicspiel am Stellpult: Züge nach oben oder ins Depot |
 | `src/bauplan.js` | Bauplan: ab 25 Servern von Hand kopiert C ganze Server |
 | `src/thermo.js` | Wärmebild (H), sobald die Fähigkeit steckt |
 | `src/zeitview.js` | Spielzeiten im Testmenü: was man wo wie lange macht. Liegt nur im Spielstand |

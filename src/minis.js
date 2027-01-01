@@ -20,6 +20,7 @@ export const MINIS = {
   spray: { n: 'Graffiti', d: 'Schablonen aussprühen', ex: 'spray' },
   arcade: { n: 'Funkenflug', d: 'Spiel vom Automaten', ex: 'arcade' },
   mine: { n: 'Datenmine', d: 'Würfel finden, tauchen', ex: 'mine' },
+  gleis: { n: 'Großer Ausfall', d: 'Züge aufs richtige Gleis', c: '#ffb02e', art: '<path d="M6 46h16l16-26h16v8H42L30 47v7H6zM30 46h24v8H35zM10 10h18v18H10zM15 15v8h8v-8z" fill-rule="evenodd"/>' },
   boss: { n: 'Endgegner', d: 'Bomben zurückwerfen', ex: 'boss' },
 };
 export const HARD = { own: 'Meine Stufe', easy: 'Leicht', mid: 'Mittel', high: 'Schwer' }, LV = { easy: 2, mid: 6, high: 12 };

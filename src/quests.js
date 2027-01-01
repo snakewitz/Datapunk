@@ -31,6 +31,8 @@ export const QUESTS = [
   Z('turnier', 'Der Turnierabend', 'Zweihundert Leute, eine Nacht, kein einziger Ruckler. An Platz 7 sitzt jemand und wettet dagegen.', g => [g.s.m.turnier || own(g) >= 3 ? 1 : 0, 1], 5, 2, 1),
   Z('hitze', 'Wohin mit der Hitze?', 'Unter dem Glas steht die Luft. Was oben zu viel ist, fehlt unten auf dem Markt: Da frieren sie an ihren Ständen. Fünf davon könntest du heizen.', g => [own(g) >= 4 ? 5 : Math.min(5, g.s.glas?.staende || 0), 5], 5, 3, 1),
   Z('premiere', 'Die Premiere', 'Ein ganzer Film bis Mitternacht, gerechnet auf deinen Karten. Und kein Rack darf dabei glühen.', g => [g.s.m.premiere || own(g) >= 4 ? 1 : 0, 1], 5, 2, 1),
+  Z('wege', 'Was, wenn etwas ausfällt?', 'Alle paar Minuten bebt hier der Boden. Sechs Server, denen das egal ist, weil alles an ihnen doppelt liegt.', g => [own(g) >= 5 ? 6 : Math.min(6, g.zweiL().length), 6], 5, 3, 1),
+  Z('stecker', 'Der Steckertest', 'Jemand zieht irgendwo einen Stecker. Du weißt nicht, wo. Nichts darf ausgehen.', g => [g.s.m.stecker || own(g) >= 5 ? 1 : 0, 1], 5, 2, 1),
   Z('augen', 'Die Stadt schaut zurück', 'Da draußen winkt jemand. Seit Jahren. Du hast nur nie genau hingesehen.', g => [Math.min(3, g.foundN()), 3], 5, 3, 2),
   Z('halb', 'Die halbe Stadt hängt an dir', 'Sechs Viertel, ein Name an der Wand. Deiner.', g => [distCount(g), 6], 8, 4, 3),
   Z('tafel', 'Dein Name in Neon', 'Gegenüber steht eine Tafel leer. Sie wartet auf jemanden mit zu viel Selbstvertrauen.', g => [g.s.board ? 1 : 0, 1], 8, 4, 3),

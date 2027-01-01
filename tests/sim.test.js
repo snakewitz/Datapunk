@@ -16,7 +16,7 @@ const reif = g => { g.s.alt = 1; g.s.level = Math.max(9, g.s.level); g.s.runEarn
 // Zählt mit, wie viel ◈ Können es als Belohnung gab
 const kern = g => { const q = { n: 0 }; g.on('cores', n => q.n += n); return q; };
 // Die Auszugsprobe: alles, was ein Ort zum Weiterziehen verlangt
-const darfRaus = (g, i) => { if (i === 1) { g.s.m.probe = { t: 1, n: 5 }; g.s.net.d.wohn ||= { l: 1, x: 0 }; } else if (i === 2) { g.s.m.flut = { t: 1, n: 6 }; (g.s.net.d.hafen ||= { l: 2, x: 0 }).l = 2; } else if (i === 3) { g.s.m.turnier = { t: 1, luft: 9 }; (g.s.net.d.spiel ||= { l: 2, x: 0 }).l = 2; } else if (i === 4) { g.s.m.premiere = { t: 1, rest: 9 }; (g.s.net.d.film ||= { l: 2, x: 0 }).l = 2; } else { g.homeInit(); g.s.home.ok[i - 1] = [1, 1, 0]; } };
+const darfRaus = (g, i) => { if (i === 1) { g.s.m.probe = { t: 1, n: 5 }; g.s.net.d.wohn ||= { l: 1, x: 0 }; } else if (i === 2) { g.s.m.flut = { t: 1, n: 6 }; (g.s.net.d.hafen ||= { l: 2, x: 0 }).l = 2; } else if (i === 3) { g.s.m.turnier = { t: 1, luft: 9 }; (g.s.net.d.spiel ||= { l: 2, x: 0 }).l = 2; } else if (i === 4) { g.s.m.premiere = { t: 1, rest: 9 }; (g.s.net.d.film ||= { l: 2, x: 0 }).l = 2; } else if (i === 5) { g.s.m.stecker = { t: 1 }; for (const k of ['klinik', 'bahn']) (g.s.net.d[k] ||= { l: 2, x: 0 }).l = 2; } else { g.homeInit(); g.s.home.ok[i - 1] = [1, 1, 0]; } };
 // Verlegt ein Kabel über Zwischenpunkte wie der Spieler
 export const lay = (g, a, b, via = []) => { let cur = g.port.get(a).g, pts = [cur], prev; for (const t of [...via, g.port.get(b).g]) { const r = g.routes(prev, cur, t, g.port.get(a).type, a, b)[0]; pts.push(...r.pts.slice(1)); prev = pts.at(-2); cur = t; } return g.addCable(a, b, pts); };
 const B = (g, i = 0) => { let e = g.s.ents.find(e => e.item === 'g_anti'); if (!e) { g.give('g_anti'); e = g.place('g_anti', 9, 1, 0) || g.place('g_anti', 9, 0, 0); } return e.id + ':o' + i; };
@@ -79,7 +79,7 @@ test('Alter Spielstand ohne Quests startet beim ersten offenen Ziel', () => { co
 test('Kabelsterne: Ecken sind gratis, jede Regel kostet genau einen Stern', () => { const g = fresh(), p = g.port.get('UPL:o11').g, at = (dx, dy, dz = 0) => [p[0] + dx, p[1] + dy, p[2] + dz], E = (...pts) => g.evalPath(pts, 'net', 'UPL:o11');
   assert.equal(E(p, at(12, 0), at(12, -9)).stars, 3); assert.equal(E(p, at(12, 0), at(12, -9), at(16, -9), at(16, -20), at(20, -20), at(20, -30), at(24, -30), at(24, -40), at(28, -40), at(28, -50)).stars, 3, 'viele Ecken');
   const air = E(p, at(0, 0, 40)); assert.deepEqual(air.ok, [true, false, true]); const left = E(p, at(-20, 0)); assert.deepEqual(left.ok, [true, true, false]); assert.equal(left.score, 70); });
-for (const [k, [name, , make]] of Object.entries(SCENES)) test('Testszene ' + name, () => { const g = new Game(make()), sv = [...g.dev.values()].filter(x => isServer(x.d)); assert.equal(sv.length, { start: 0, klein: 4, mittel: 15, cafe: 12, glas: 12, gross: 60, spaet: 60, ende: 60 }[k]); for (let i = 0; i < 480; i++) { g.s.nextEvent = 999; g.tick(.25); }
+for (const [k, [name, , make]] of Object.entries(SCENES)) test('Testszene ' + name, () => { const g = new Game(make()), sv = [...g.dev.values()].filter(x => isServer(x.d)); assert.equal(sv.length, { start: 0, klein: 4, mittel: 15, cafe: 12, glas: 12, stell: 12, gross: 60, spaet: 60, ende: 60 }[k]); for (let i = 0; i < 480; i++) { g.s.nextEvent = 999; g.tick(.25); }
   assert.ok(sv.every(x => x.d.on), 'alle Server laufen'); assert.ok(!g.s.ents.some(e => e.trip)); if (sv.length) assert.ok(g.order >= 70, 'Ordnung ' + g.order); if (k === 'gross' || k === 'spaet') assert.equal(g.hot, 0);
   for (const [n, f] of Object.values(DO)) { const r = f(g); assert.ok(r === true || typeof r === 'string', n); g.tick(.25); } });
 test('Geräte im Rack verschieben und tauschen: Kabel bleiben dran', () => { const g = new Game(SCENES.klein[2]()), e = g.s.ents.find(e => e.kind === 'rack'), sv = e.devs.filter(isServer), pdu = e.devs.find(d => d.item === 'pdu1'), n = g.s.cables.length, inv = JSON.stringify(g.s.inv), cr = g.s.credits; g.s.net.d = {}; g.netTick = () => {};
@@ -313,7 +313,7 @@ test('Werkstatt: kaufen, tragen, reine Optik ohne Bonus, Umzug', () => {
 import { Net, SIZES, sizeAt, rankOf, parOf } from '../src/route.js';
 import { MINIS, HARD, practice } from '../src/minis.js';
 test('Übungsstand: hat alles für jedes Minispiel und lässt den eigenen Stand in Ruhe', () => {
-  const g = new Game(SCENES.klein[2]()); g.s.hi = 7; const was = JSON.stringify(g.s); assert.equal(Object.keys(MINIS).length, 16);
+  const g = new Game(SCENES.klein[2]()); g.s.hi = 7; const was = JSON.stringify(g.s); assert.equal(Object.keys(MINIS).length, 17);
   for (const h in HARD) for (let i = 0; i < 5; i++) { const p = practice(g, h); assert.ok(p.meltList().some(m => m.ok), h); assert.equal(p.sprayPicks().length, 3); assert.ok(p.boss().hp > 0); assert.equal(p.s.hi, 7); assert.ok(p.openCrate(2).length); assert.ok(p.startSort('shards')); p.crack(); p.crack(); p.crack(); while (p.s.sort) { const it = p.s.sort.items[0]; p.sortInto(it.id, it.bin, 1); } }
   assert.equal(JSON.stringify(g.s), was);
 });
@@ -541,3 +541,47 @@ test('Bauplan: erst 25 von Hand, einer makellos, dann kopiert C ganze Server', (
   const g = new Game(SCENES.glas[2]()); g.s.stats.handbau = 24; g.update(0); const k = 'srv1|cpu1|ram1'; assert.equal(g.planTeil(k), 'srv1'); assert.equal(g.planTeil('d_plant'), 'd_plant'); const d = [...g.dev.values()].find(x => isServer(x.d)).d; for (const c of g.s.cables) c.q = { ...c.q, stars: 2 }; delete d.hand; g.handbau(d); assert.equal(g.s.stats.handbau, 25); assert.ok(!g.planDa()); g.handbau(d); assert.equal(g.s.stats.handbau, 25, 'zählt nur einmal');
   for (const a of ['p', 'n']) g.used.get(d.id + ':' + a).q.stars = 3; let n = 0; g.on('bauplan', () => n++); g.planTest(); g.planTest(); assert.equal(n, 1); assert.equal(g.planTeil(k), k); });
 test('Blütenlicht: gibt es nur, wenn die Pflanze geblüht hat', () => { const g = new Game(SCENES.glas[2]()); g.s.look ||= { own: {} }; g.s.credits = 1e12; assert.equal(g.buyLook('rack', 'bluete'), false); assert.equal(g.wear('rack', 'bluete'), false); g.glasInit().blume = 1; assert.ok(g.wear('rack', 'bluete')); assert.equal(g.lookNow('rack'), 'bluete'); });
+
+// ---------- 7.4 Altes Stellwerk ----------
+import { STELL, BEBEN, GAR, TEST, GEIST, PUFFER, WART } from '../src/wege.js';
+const stell = () => { const g = new Game(SCENES.stell[2]()); g.s.nextEvent = g.s.ghostT = g.s.courT = g.s.stormT = 1e9; g.s.tix = { L: [], t: 1e9, was: [] }; g.rnd = () => .5; g.bahnInit().t = 1e9; g.update(0); return g; }, srvs = g => [...g.dev.values()].filter(x => x.d.parts);
+test('Stellwerk: zwei Wege, einer darf ausfallen, und jede gemeinsame Stelle wird benannt', () => {
+  const g = stell(), L = srvs(g), d = L[0].d; assert.equal(g.zweiL().length, 12); assert.equal(g.wegWhy(d), null); const p = g.used.get(d.id + ':p'), q = g.used.get(d.id + ':q');
+  g.removeCables([p], true); g.update(0); assert.equal(d.on, true, 'der zweite Stromweg trägt'); assert.match(g.wegWhy(d), /Zweites Stromkabel/); const n = g.used.get(d.id + ':n'); g.removeCables([n], true); g.update(0); assert.equal(d.on, true); g.removeCables([q], true); g.update(0); assert.equal(d.on, false); assert.match(g.wegWhy(d), /Strom fehlt/);
+  // beide Kabel an derselben Leiste
+  const u = +p.a.split(':')[0], out = () => g.ports.find(x => x.uid === u && x.io === 'out' && !g.used.has(x.key)).key; for (const k of ['p', 'q']) { const a = out(), w = g.bestWay(a, d.id + ':' + k); assert.ok(!g.addCable(a, d.id + ':' + k, w.pts).err); } g.update(0); assert.match(g.wegWhy(d), /derselben Stelle/); assert.equal(d.on, true);
+  g.takeOut(d); assert.equal(g.s.inv.zw1, 1); assert.equal(g.used.has(d.id + ':q'), false); assert.equal(g.port.has(d.id + ':m'), false); assert.match(g.wegWhy(d), /Netzteil/);
+});
+test('Stellwerk: Strom fließt nur über einen Weg, fällt die Quelle aus, wandert die Last', () => {
+  const g = stell(), L = g.gens.filter(e => e.load), sum = () => Math.round(g.gens.reduce((a, e) => a + e.load, 0)), vor = sum(); assert.equal(g.reserve(), null); L[0].aus = 30; g.update(0); assert.equal(L[0].load, 0); assert.ok(srvs(g).every(x => x.d.on)); assert.ok(Math.abs(sum() - vor) < vor * .55); assert.equal(g.s.ents.some(e => e.trip), false);
+});
+test('Stellwerk: der Zug rüttelt nur lose Kabel heraus, ein Druck hilft, in der Garage bleibt es ruhig', () => {
+  const g = stell(); g.rnd = () => .1; const E = []; g.on('beben', e => E.push(e)); g.bahnInit().t = BEBEN.vor + .2; g.tick(.5); assert.equal(E[0].st, 'vor'); for (let i = 0; i < 40; i++) g.tick(.5); const q = E.find(e => e.st === 'da'); assert.ok(q.n > 0 && q.n <= BEBEN.max); assert.ok(q.G.every(c => !g.haelt(c))); assert.equal(g.raus().length, q.n); assert.equal(g.drueck(q.G[0]), true); assert.equal(g.drueck(q.G[0]), false); assert.equal(g.raus().length, q.n - 1);
+  const h = new Game(SCENES.klein[2]()); h.bahnInit().t = 1; for (let i = 0; i < 20; i++) h.tick(.5); assert.equal(h.raus().length, 0);
+});
+test('Garantievertrag: zahlt nach der Laufzeit, läuft weiter, zu viel Ausfall kostet nur die Prämie', () => {
+  const g = stell(), K = []; g.on('garantie', e => K.push(e.st)); assert.equal(g.garWhy('klinik'), null); assert.match(g.garWhy('boerse'), /nicht am Netz/); assert.ok(g.garProbe(2) > g.garProbe(1) && g.garProbe(1) > g.garProbe(0)); const c = g.garAn('klinik', 1); assert.equal(c.ids.length, 2); assert.equal(g.garAn('klinik', 0), false, 'je Viertel einer'); const cr = g.s.credits; c.t = .4; g.s.credits = cr; g.tick(.5); assert.deepEqual(K, ['an', 'gut']); assert.ok(g.s.credits - cr >= c.pay * .8); assert.ok(c.t > GAR.t - 1);
+  const d = g.dev.get(c.ids[0]).d; for (const k of ['p', 'q']) g.removeCables([g.used.get(d.id + ':' + k)], true); const v = g.s.stats.earned; for (let i = 0; i < 60; i++) g.tick(.5); assert.deepEqual(K.slice(2), ['weg', 'aus']); assert.equal(g.s.gar.L.length, 0); assert.ok(g.s.stats.earned >= v);
+});
+test('Außenstellen: ein Server je Ort, jede Aufgabe einmal, Puffer und Ausweichplatz wirken', () => {
+  const g = stell(); g.homeInit(); assert.equal(g.ausAn(0, 'srv2|cpu3|ram3', 'puffer'), false, 'erst nach dem ersten Ausfall'); g.s.stats.ausfall = 1; g.give('srv2|cpu3|ram3', 3); assert.equal(g.ausAn(0, 'srv2|cpu3|ram3', 'puffer'), true); assert.equal(g.ausAn(1, 'srv2|cpu3|ram3', 'puffer'), false); assert.equal(g.ausAn(1, 'srv2|cpu3|ram3', 'platz'), true); assert.equal(g.ausAn(2, 'srv2|cpu3|ram3', 'rechnen'), true); g.update(0); assert.ok(g.ausV > 0); assert.equal(g.ausAn(4, 'srv2|cpu3|ram3', 'werk'), false);
+  for (const e of g.gens) e.aus = 20; g.tick(.5); assert.ok(srvs(g).every(x => x.d.on), 'der Puffer hält alles am Leben'); g.s.puf = 0; g.tick(.5); assert.ok(srvs(g).every(x => !x.d.on)); for (const e of g.gens) e.aus = 0; g.tick(.5); const d = srvs(g)[0].d; assert.equal(g.wartAn(d), true); const c = g.garAn('bahn', 2); g.takeOut(d); d.parts.cpu = null; for (let i = 0; i < 12; i++) g.tick(.5); assert.ok(g.s.gar.L.includes(c), 'in Wartung zählt nichts als Ausfall'); assert.equal(g.wartAus(d), true); g.ausWeg(0); assert.equal(g.s.inv['srv2|cpu3|ram3'], 1);
+});
+test('Steckertest: wer sauber verkabelt hat, besteht, wer einen Weg verliert, versucht es noch einmal', () => {
+  const g = stell(), K = []; g.on('test', e => K.push(e.st)); g.on('gezogen', e => K.push(e.a)); assert.equal(g.testWhy(), null); assert.equal(g.testStart(), true); for (let i = 0; i < TEST.t * 2 + 4; i++) { g.tick(.5); for (const e of g.gens) e.charge = 1; } assert.equal(K.length, 5, K.join()); assert.equal(new Set(K.slice(1, 4)).size, 3, 'dreimal etwas anderes'); assert.equal(K.at(-1), 'gut'); assert.ok(g.s.m.stecker);
+  const h = stell(); h.testStart(); h.removeCables([h.used.get(h.s.test.ids[0] + ':p'), h.used.get(h.s.test.ids[0] + ':q')], true); for (let i = 0; i < 30; i++) h.tick(.5); assert.equal(h.s.test, undefined); assert.equal(h.s.stats.testFehl, 1);
+});
+test('Der Zug ohne Fahrplan hält erst nach einer Stunde mit lauter sauberen Wegen', () => {
+  const g = stell(); let n = 0; g.on('geisterzug', () => n++); g.bahnInit().rein = GEIST.t - 1; g.tick(.5); assert.equal(n, 0); g.tick(.6); assert.equal(n, 1); assert.ok(g.geistHol()); assert.equal(g.geistHol(), null);
+});
+import { Weichen, OBEN, UNTEN, rangVon } from '../src/weichen.js'; import { GROSS } from '../src/wege.js';
+const zufall = a => () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+test('Weichenspiel: drei Plätze oben, Überlegen schlägt Zusehen, nie bleibt etwas hängen', () => {
+  const spiel = (seed, bot) => { const w = new Weichen(20, 0, zufall(seed)); let n = 0; while (!w.fertig && n++ < 1500) { w.step(.1); if (n % 6 === 0) bot(w); assert.ok(w.L.filter(t => t.st === 'an').length <= OBEN); assert.ok(w.L.filter(t => t.st === 'steht').length <= UNTEN); } assert.ok(w.fertig); return w.quote; };
+  const klug = w => { const S = w.L.filter(t => t.st === 'steht').sort((a, b) => b.p - a.p || a.g - b.g), A = w.L.filter(t => t.st === 'an').sort((a, b) => a.p - b.p); if (!S.length) return; if (w.frei('an') >= 0) w.tipp(S[0]); else if (S[0].p > 3 && A[0].p < 3) w.tipp(A[0]); };
+  let a = 0, b = 0; for (let i = 0; i < 40; i++) { a += spiel(i, klug); b += spiel(i, () => {}); } assert.ok(a / 40 > .93, 'klug ' + a / 40); assert.ok(b / 40 < .75, 'zusehen ' + b / 40); assert.equal(rangVon(1), 'S'); assert.equal(rangVon(.5), 'C');
+});
+test('Großer Ausfall: erst ab Level 15 mit Außenstelle, die Aufgabe steht so lange still, Wegsehen kostet nichts', () => {
+  const g = stell(); g.homeInit(); g.s.stats.ausfall = 1; g.give('srv2|cpu3|ram3'); g.ausAn(0, 'srv2|cpu3|ram3', 'puffer'); g.s.level = 14; for (let i = 0; i < 10; i++) g.grossTick(200); assert.equal(g.s.gross, undefined); g.s.level = GROSS.ab; for (let i = 0; i < 4; i++) g.grossTick(200); assert.equal(g.s.gross.i, 0); assert.equal(g.ausGeht('puffer'), null); assert.ok(g.ausA('puffer'));
+  const c = g.s.credits; g.grossTick(GROSS.t + 1); assert.equal(g.s.gross.i, null); assert.equal(g.s.credits, c); assert.ok(g.ausGeht('puffer')); assert.equal(g.grossEnde('S', 1), 0, 'nichts zu holen'); assert.ok(g.grossDa(0)); const v = g.grossEnde('S', 1); assert.ok(v > 0 && g.s.credits >= c + v); assert.equal(g.s.gross.i, null); assert.ok(g.grossLohn(.4) < g.grossLohn(1));
+});

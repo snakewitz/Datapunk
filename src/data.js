@@ -1,5 +1,5 @@
 // Alle Spielinhalte & Balancing-Werte an einer Stelle.
-export const VERSION = '7.3';    // steht im Titelbild und in der Pause, bei jedem Update erhöhen
+export const VERSION = '7.4';    // steht im Titelbild und in der Pause, bei jedem Update erhöhen
 export const G = 0.025;          // Kabelraster in Metern
 export const CELL = 24;          // Rasterpunkte pro Bodenkachel (0,6 m)
 export const U = 5;              // Rasterpunkte pro Höheneinheit
@@ -112,7 +112,7 @@ export const ITEMS = {
 // Teile: elf Stufen. Prozessoren und Grafikkarten gibt es ab Stufe 2 auch als leise (weniger Strom) und als wilde Ausgabe (mehr Leistung, viel mehr Strom)
 export const TN = ['Rostlaube', 'Straßenware', 'Konzernware', 'Militär', 'Prototyp', 'Schwarzlabor', 'Quantenware', 'Orbitalware', 'Unmöglich', 'Göttlich', 'Jenseits'];
 export const VAR = { e: ['leise', .88, .5, 1.15], w: ['wild', 1.22, 1.7, 1.3] }; // Name, Leistung, Strom, Preis
-export const SLOTS = ['cpu', 'ram', 'gpu', 'npu', 'hdd'], TIERS = 11; // Steckplätze im Server, Platten nur mit der Karte „Archiv“
+export const SLOTS = ['cpu', 'ram', 'gpu', 'npu', 'hdd', 'zw'], TIERS = 11; // Steckplätze im Server, Platten nur mit der Karte „Archiv“
 const round = v => { const p = 10 ** Math.max(0, Math.floor(Math.log10(v)) - 1); return Math.round(v / p) * p; };
 const mult = t => t === 'ram' || t === 'npu';
 const part = (type, label, arr) => arr.forEach(([price, lvl, val, watt], i) => {
@@ -125,6 +125,7 @@ part('gpu', 'GPU', [[150, 2, 10, 120], [1000, 4, 26, 200], [7900, 6, 68, 330], [
 part('npu', 'KI-Chip', [[36000, 7, .15, 120], [240000, 9, .25, 260], [2100000, 12, .4, 520], [23000000, 15, .6, 1000], [340000000, 18, .9, 1900], [5200000000, 23, 1.35, 3300], [900000000000, 30, 2, 5800]]);
 
 TN.slice(0, 10).forEach((n, i) => { const W = 20 + i * i * 6; ITEMS['hdd' + (i + 1)] = { cat: 'teile', part: 'hdd', tier: i + 1, name: `Platte T${i + 1}`, price: 0, lvl: 1, val: i + 1, watt: W, desc: `${n}, 24 Fächer fürs Archiv, ${W} W. Je höher die Stufe, desto mehr zahlen Sammlungen.` }; });
+ITEMS.zw1 = { cat: 'teile', part: 'zw', tier: 1, name: 'Zweites Netzteil', price: 0, lvl: 13, val: 0, watt: 10, desc: 'Gibt einem Server eine zweite Buchse für Strom und eine zweite fürs Netz. Fällt ein Weg aus, übernimmt der andere.' };
 for (let i = 1; i <= 6; i++) ITEMS['oc' + i] = { cat: 'oc', part: 'oc', tier: i, name: 'Takt ' + i, price: 0, lvl: 99, val: 0, watt: 0, desc: '' }; // Übertaktung steckt als unsichtbares Teil im Server
 export const TIER_COLORS = ['#8fa3ad', '#5fe08a', '#38c8ff', '#ffb02e', '#ff4d6d', '#a45bff', '#ff62d8', '#dff4ff', '#fff04a', '#6dffc9', '#ffb3ee'];
 // ---------- Fortschritt und Preise ----------
@@ -149,6 +150,7 @@ const TECH = {
 };
 // Teile: CPU und RAM kommen mit dem Ort, die Grafikkarte einen Ort später, KI-Chips ab dem Stellwerk
 const TEIL = { cpu: [1, .28, 0], ram: [1, .17, 0], gpu: [5, .28, 1], npu: [14, .2, 4], hdd: [4, .2, 1] }, NPUC = [4, 5, 6, 7, 8, 9, 10];
+ITEMS.zw1.price = rund(WERT[4] * .12);
 for (const k in TECH) { const [l, a] = TECH[k]; ITEMS[k].lvl = l; ITEMS[k].price = rund(WERT[ortOf(l)] * a); }
 for (const k in ITEMS) { const x = ITEMS[k], q = TEIL[x.part]; if (!q) continue; const c = x.part === 'npu' ? NPUC[x.tier - 1] : x.tier - 1 + q[2], z = Math.min(10, c); x.lvl = Math.min(MAXLV, x.part === 'npu' ? LPO * c + 2 : q[0] + LPO * (x.tier - 1)); x.price = rund(WERT[z] * (c > 10 ? 2 : 1) * q[1] * (x.part === 'cpu' && !z ? 1.07 : 1) * (x.v ? VAR[x.v][3] : 1)); }
 ITEMS.srv1.price = 1000; ITEMS.cpu1.price = 700; ITEMS.ram1.price = 400; // der allererste Server soll runde Zahlen haben
