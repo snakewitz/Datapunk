@@ -7,7 +7,6 @@ import { CHAT } from './people.js';
 import { DIVE } from './mine.js';
 import { LOOK } from './look.js';
 import { ROUTE } from './route.js';
-import { RENT } from './rent.js';
 import { FOTO } from './foto.js';
 import { EXPL } from './explore.js';
 
@@ -23,9 +22,9 @@ export const DRONES = {
   bee: { name: 'Taktbiene', lv: 16, cnt: 'ocs', was: 'Takte von Hand', need: [40, 80, 140, 220, 320], t: [240, 170, 120, 80, 50], desc: 'Übertaktet nach und nach alle Server, wenn es höchstens ein Zwanzigstel deines Geldes kostet.', stat: n => `Alle ${n} s ein Takt` },
 };
 export const GROW = {
-  ...HUNT, ...TOWN, ...WALLART, ...DUEL, ...CHAT, ...DIVE, ...LOOK, ...ROUTE, ...RENT, ...FOTO, ...EXPL,
+  ...HUNT, ...TOWN, ...WALLART, ...DUEL, ...CHAT, ...DIVE, ...LOOK, ...ROUTE, ...FOTO, ...EXPL,
   grow() { const s = this.s; if (s.ties || s.stats?.ties) { delete s.ties; const T = s.stats, n = T.ties || 0; delete T.ties; T.ports = Math.max(T.ports || 0, n); if (s.stick?.ties) { s.stick.ports = Math.max(s.stick.ports || 0, s.stick.ties); delete s.stick.ties; } } // Klettbänder gibt es nicht mehr, der alte Stand zählt für die Durchführungen weiter
-    if (s.hunt) s.hunt = s.hunt.filter(h => h.k !== 'ties'); if (s.seen?.tie) { s.seen.port = s.seen.tie; delete s.seen.tie; } for (const e of s.ents) for (const w of e.ten?.w || []) if (w[0] === 'tie') w[0] = 'port'; for (const q of Object.values(s.chat || {})) if (q.fav?.k === 'ties' || q.fav?.[0] === 'ties') q.fav = null;
+    if (s.hunt) s.hunt = s.hunt.filter(h => h.k !== 'ties'); if (s.seen?.tie) { s.seen.port = s.seen.tie; delete s.seen.tie; } for (const e of s.ents) if (e.ten?.w) delete e.ten; /* Mieter von früher */ for (const q of Object.values(s.chat || {})) if (q.fav?.k === 'ties' || q.fav?.[0] === 'ties') q.fav = null;
     for (const [k, c, m] of [['buf', 200, 3.6], ['grab', 1500, 14]]) if (s.up?.[k]) { for (let i = 0; i < s.up[k]; i++) s.credits += Math.round(c * m ** i); delete s.up[k]; } if (s.net?.c) { for (const [a, b, f] of [['push', 'takt', 1], ['hold', 'watt', .25]]) if (s.net.c[a]) { s.net.c[b] = (s.net.c[b] || 0) + Math.round(s.net.c[a] * f); delete s.net.c[a]; } for (const P of s.net.pick || []) for (const c of P.o) c[0] = { push: 'takt', hold: 'watt' }[c[0]] || c[0]; } if (s.hunt) s.hunt = s.hunt.filter(h => h.k !== 'harvests'); for (const q of Object.values(s.chat || {})) if (q.fav?.k === 'harvests' || q.fav?.[0] === 'harvests') q.fav = null; s.drone ||= {}; s.tafel ||= {}; s.tat ||= {}; s.erst ||= {}; s.m ||= {}; s.zeit ||= {}; s.rep ||= {}; s.ghostT ??= 160; s.courT ??= 280; s.hunt ||= []; s.done ||= {}; s.gal ||= {}; s.arts ||= []; s.peakC ??= s.cables.length; s.chat ||= {}; s.brain ||= {}; s.look ||= { own: {} }; s.tenLv ||= {}; s.fans ??= 0; s.seen ||= {}; s.foto ||= { n: 3, t: s.stats?.time || 0, best: 0 }; this.exMove(); },
   // Jedes dritte Mal Rang S gibt ein ◈ Können. sNote sagt dem Spieler, wie weit es noch ist.
   sRank() { const st = this.s.stats, n = st.srank = (st.srank || 0) + 1, c = n % 3 ? 0 : 1 + this.br('gold'); if (c) this.addCores(c); return c; },

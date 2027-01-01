@@ -106,7 +106,7 @@ export const TICKETS = { // Methoden für die Simulation. s.tix = { L: [{ id, k,
     const D = Object.keys(s.net.d), d = k === 'kasse' || !D.length ? 'nudel' : D[Math.floor(r() * D.length)], N = LEUTE[d], m = FAELLE[k].m, l = s.level, n = k === 'kasse' ? 3 : m === 'kette' ? 4 + Math.floor(l / 4) : m === 'werte' ? 4 + Math.floor(l / 9) : 4 + Math.floor(l / 5), t = { id: this.id(), k, seed: 1 + Math.floor(r() * 1e9), n: Math.min(FAELLE[k].teile.length, n), zwei: m === 'kette' && k !== 'kasse' && l >= TIX.zwei && r() < .5 ? 1 : 0, d, c: k === 'kasse' ? N[0] : N[Math.floor(r() * N.length)] };
     q.L.push(t); q.was = [...q.was, k].slice(-5); q.t = TIX.min + r() * TIX.span; this.emit('ticket', t); return t;
   },
-  ticketPay(t, rank = 'B') { return Math.round(this.lohn(3.2) * TIX.pay[rank] * (t.zwei ? 1.45 : 1) * (1 + this.leg('fix'))); },
+  ticketPay(t, rank = 'B') { return Math.round(this.lohn(3.2) * TIX.pay[rank] * (t.zwei ? 1.45 : 1) * (this.kopfLaune?.() === 'albern' ? 1.1 : 1) * (1 + this.leg('fix'))); },
   openFall(id) { const t = this.s.tix?.L.find(t => t.id === id); return t ? new Fall(t, { ohr: this.ab('ohr'), doppel: this.ab('doppel') }) : null; },
   ticketDone(id, rank) {
     const s = this.s, q = s.tix, t = q?.L.find(t => t.id === id); if (!t) return null; q.L = q.L.filter(x => x !== t); const v = this.ticketPay(t, rank), st = s.stats; st.tickets = (st.tickets || 0) + 1; this.earn(v, 'ticket'); this.tat('ticket', { S: 1.3, A: 1.1, B: 1, C: .8 }[rank], 'ticket:' + t.k); const core = rank === 'S' ? this.sRank() : 0, tr = this.trustAdd(t.d, .3 * { S: 1.3, A: 1.1, B: 1, C: .8 }[rank] * (this.ab('stamm') ? 2 : 1)); this.emit('ticketdone', { t, v, rank, trust: tr, viertel: DIST[t.d].n, core }); return { v, core, trust: tr, d: t.d };

@@ -15,10 +15,13 @@ export const PLACES = [
   { k: 'turm', h: 4.8, set: 'turm', p: [-66, 44, -12], yaw: 0, sky: { hk: .9, hh: [.03, .01, .05] }, word: 'Etage 88' },
   { k: 'hotel', h: 3.6, set: 'hotel', p: [-131, 34, -14], yaw: 0, sky: { hh: [.05, .01, .06] }, word: 'Hotel Null' },
   { k: 'sender', h: 4.6, set: 'sender', p: [-58, 30, 130], yaw: -1.4, sky: { hz: [.004, .006, .02], hh: [.015, .02, .06], fog: .3 }, word: 'Sender Rot' },
-  { k: 'wolken', h: 4.8, set: 'wolken', p: [-20, 62, 14], yaw: -.05, sky: { hz: [.030, .022, .075], hh: [.30, .10, .12], hk: .5, sun: [-.93, .05, .36], sunK: 1, sunC: [1.6, .62, .34], clear: 1 }, word: 'Wolke 9', dry: 1, glass: 1 },
+  { k: 'wolken', h: 4.8, set: 'wolken', p: [-20, 62, 14], yaw: -.05, sky: { hz: [.030, .022, .075], hh: [.30, .10, .12], hk: .5, sun: [-.93, .05, .36], sunK: 1, sunC: [1.6, .62, .34], clear: 1, tag: 1 }, word: 'Wolke 9', dry: 1, glass: 1 },
   { k: 'orbit', h: 4.2, space: 'orbit', p: [0, 0, 0], yaw: 0, sky: { hk: 0 }, word: 'Orbital', dry: 1 },
   { k: 'mond', h: 4.9, space: 'mond', p: [0, 0, 0], yaw: 0, sky: { hk: 0, leer: 1 }, word: 'Mond', dry: 1, glass: 1 },
 ];
+
+// Wo man gerade steht. Fremde Rechenzentren leihen sich Bauart und Aussicht eines Orts und tragen ein eigenes Wort an der Wand
+export const hier = g => g.s.fremd ? { ...PLACES[g.room.look], word: g.room.word } : PLACES[g.s.room];
 
 // ---------- Oberflächen: Farbe, Rauheit und Relief werden zusammen gemalt ----------
 function surf(draw, o, s = 1024) {

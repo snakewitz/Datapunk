@@ -156,7 +156,7 @@ Die Wärme staut sich unter dem Glas. Du drehst Racks, baust kalte und warme Gä
 | Grafikkarten und Rolle „Bild“ | Neues Gerät | Level 10 | Sehr viel Leistung, sehr viel Hitze. | 10:09 | 13:19 |
 | Filmaufträge mit Abgabetermin | Neuer Verdienst | Karte „Bild“ | Drei Angebote liegen auf dem Tisch, du nimmst eins. Groß und knapp oder klein und sicher. | 10:25 | 13:39 |
 | Abwärme verkaufen | Neuer Verdienst | Ein Warmgang über 40 Grad | Was bisher nur gestört hat, heizt jetzt Suppen und Beete. Die Marktstände zahlen dafür. | 10:45 | 14:15 |
-| Bauplan | Nimmt dir etwas ab | 25 Server von Hand gebaut, einer davon makellos | Du kopierst deinen schönsten Server mit einem Klick. Die Teile bezahlst du, die Arbeit fällt weg. | 11:11 | 14:49 |
+| Bauplan | Nimmt dir etwas ab | 15 Server von Hand gebaut, einer davon makellos | Du kopierst deinen schönsten Server mit einem Klick. Die Teile bezahlst du, die Arbeit fällt weg. | 11:11 | 14:49 |
 | Schmelze | Neue Spielweise | Level 11 | Aus drei alten Teilen wird eins der nächsten Stufe. Nichts ist mehr wertlos. | 11:23 | 15:14 |
 | Filmstudios | Etwas in der Stadt | Drei Filme pünktlich | Auf den Hochhäusern läuft ein Trailer, den deine Karten berechnet haben. | 11:40 | 15:47 |
 | Tickets mit zwei Ursachen | Neue Spielweise | Level 12 | Fehler hängen zusammen: Ein heißer Gang macht eine Leitung langsam. Du suchst jetzt Ketten. | 11:00 | 16:23 |
@@ -402,7 +402,7 @@ Hilfe ist weit weg. Was kaputtgeht, reparierst du mit dem, was da ist, und du br
 | Du hast geschafft | Ab jetzt | Dafür kommt |
 |---|---|---|
 | 40 saubere Kabel von Hand | Kabelspinne zieht kurze Standardkabel | kurze Antwortzeit und knifflige Wege |
-| 25 Server gebaut | Bauplan kopiert deinen schönsten Server | Wärme und Stellung der Racks |
+| 15 Server gebaut | Bauplan kopiert deinen schönsten Server | Wärme und Stellung der Racks |
 | 20 Störungen behoben | Schrauberdrohne übernimmt einfache Fälle | Fehlerketten und große Ausfälle |
 | Zehn Abendwellen gemeistert | Wenn-dann-Karte wechselt die Rollen für dich | Rennen um Mikrosekunden |
 | Ein Bauplan mit Bestnote | Jemand aus der Nachbarschaft baut mit | Mieter und ihre Launen |

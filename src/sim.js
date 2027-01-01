@@ -15,11 +15,18 @@ import { TICKETS } from './ticket.js';
 import { PROBE } from './probe.js';
 import { WEGE } from './wege.js';
 import { RENNEN } from './rennen.js';
+import { HAUS, HAUBE, DROSSEL } from './haus.js'; import { TEAM } from './team.js';
 import { ARCHIV } from './archiv.js';
 import { WASSER, KELLER } from './wasser.js';
 import { GAST } from './abend.js';
 import { WAERME } from './waerme.js';
 import { BAUPLAN } from './bauplan.js';
+import { WACHE } from './wache.js';
+import { BLITZ } from './blitz.js';
+import { NOTFALL, FREMD } from './einsatz.js';
+import { WOLKE, WOLKEN, LUFT, SCHIENE, TAG } from './wolken.js';
+import { ORBITAL, ORBIT } from './orbit.js';
+const TAGL = TAG.lang;
 import { FILMREGEL, FILM } from './film.js';
 import { uebernahme } from './alt.js';
 
@@ -70,10 +77,10 @@ export class Game {
   on(t, f) { (this.listeners[t] ||= []).push(f); }
   emit(t, d) { if (this.s.probe) this.probeTouch(t); (this.listeners[t] || []).forEach(f => f(d)); }
   id() { return this.s.nextId++; }
-  get room() { return ROOMS[this.s.room]; }
+  get room() { return this.s.fremd ? FREMD[this.s.fremd.k] : ROOMS[this.s.room]; }
 
   // ---------- Struktur ----------
-  rebuild() { this.hidC = this.smartC = this.wegC = null;
+  rebuild() { this.hidC = this.smartC = this.wegC = this.rauC = null;
     this.dev = new Map(); this.ent = new Map(); this.messAt = new Map(this.s.mess.map(m => [m.cx + ',' + m.cz, m])); this.cells = new Map(); this.trays = new Set(); this.gullies = new Set(); this.ports = [];
     const add = (uid, port, type, io, g, n, role) => this.ports.push({ key: uid + ':' + port, uid, port, type, io, g, n, role });
     const panel = (uid, type, count) => { for (let i = 0; i < count; i++) add(uid, 'o' + i, type, 'out', [PANEL[uid] - 11 + (i % 12) * 2, [66, 54, 60][Math.floor(i / 12)], 1], [0, 0, 1], 'main'); };
@@ -87,7 +94,7 @@ export class Game {
       else if (e.kind === 'chiller') { add(e.id, 'in', 'power', 'in', pointOn(e, -14, 40), n, 'mainonly'); for (let i = 0; i < 4; i++) add(e.id, 'o' + i, 'cool', 'out', pointOn(e, 2 + i * 4, 40), n, 'dist'); }
       else for (const d of e.devs) {
         this.dev.set(d.id, { d, e }); const y = RACK_BASE + d.slot * U, k = info(d.item).kind, P = (u, yy) => pointOn(e, u, y + yy);
-        if (isServer(d)) { add(d.id, 'p', 'power', 'in', P(-11, 5), n, 'any'); add(d.id, 'n', 'net', 'in', P(11, 5), n, 'any'); if (d.parts.zw) { add(d.id, 'q', 'power', 'in', P(11, 3), n, 'any'); add(d.id, 'm', 'net', 'in', P(-11, 3), n, 'any'); } }
+        if (isServer(d) || k === 'miet') { add(d.id, 'p', 'power', 'in', P(-11, 5), n, 'any'); add(d.id, 'n', 'net', 'in', P(11, 5), n, 'any'); if (d.parts?.zw) { add(d.id, 'q', 'power', 'in', P(11, 3), n, 'any'); add(d.id, 'm', 'net', 'in', P(-11, 3), n, 'any'); } }
         else if (k === 'cooler') add(d.id, 'in', 'cool', 'in', P(-11, 5), n, 'any');
         else if (k !== 'duct') { const s = k === 'pdu' ? 1 : -1, t = k === 'pdu' ? 'power' : 'net'; add(d.id, 'in', t, 'in', P(-11 * s, 9), n, 'mainonly'); for (let i = 0; i < 8; i++) add(d.id, 'o' + i, t, 'out', P((-9 + i * 2) * s, 8), n, 'dist'); }
       }
@@ -101,7 +108,7 @@ export class Game {
     for (const p of v) { const k = vkey(...p); let a = this.vmap.get(k); if (!a) this.vmap.set(k, a = new Set()); a.add(c); }
     for (const k of e) { let a = this.emap.get(k); if (!a) this.emap.set(k, a = new Set()); a.add(c); }
   }
-  indexCables() { this.hidC = this.smartC = this.wegC = null;
+  indexCables() { this.hidC = this.smartC = this.wegC = this.rauC = null;
     this.vmap = new Map(); this.emap = new Map(); this.used = new Map();
     for (const c of this.s.cables) this.indexCable(c);
     let sum = 0;
@@ -262,7 +269,7 @@ export class Game {
   traffic(c) {
     const id = +c.b.split(':')[0], d = this.dev.get(id)?.d, e = d ? this.dev.get(id).e : this.ent.get(id), it = d ? info(d.item) : e && info(e.item || e.kind), srv = d && isServer(d); let v = 0, cap = 0, on = !!(d || e)?.on, bad = 0; if (!it) return { v, cap, st: 0, f: 0, u: '' };
     if (c.type === 'net') { if (srv) { v = d.rate || 0; cap = Math.max(v, this.serverRate(d)); bad = d.hack ? 3 : 0; on ||= !!d.hack && d.net; } else { v = d.load || 0; cap = it.cap; if (this.dev.get(id).e.devs.some(q => q.hack && q.nd === d.id)) bad = 3; } }
-    else if (c.type === 'power') { if (srv) { v = d.pow && d.parts.cpu ? this.serverWatt(d) : 0; cap = v; on = !!d.pow; } else if (it.kind === 'pdu') { v = d.load || 0; cap = it.cap; } else { v = on ? it.watt : 0; cap = v; } }
+    else if (c.type === 'power') { if (srv) { v = d.pow && d.parts.cpu ? this.serverWatt(d) : 0; cap = v; on = !!d.pow; } else if (it.kind === 'pdu') { v = d.load || 0; cap = this.leistCap(d); } else { v = on ? it.watt : 0; cap = v; } }
     else { cap = it.cap; v = on ? Math.min(cap, e.heat || 0) : 0; }
     if (on && !bad && cap && v > cap * 1.001) bad = 2; return { v, cap, u: c.type === 'net' ? 'TB/s' : 'W', st: on ? bad || 1 : 0, f: on ? Math.min(.95, (bad === 3 ? .35 : 0) + (v > 0 ? .14 + .07 * Math.log10(1 + v) + .3 * Math.min(1, v / (cap || 1)) : .06)) : 0 };
   }
@@ -335,7 +342,7 @@ export class Game {
   // Reißverschluss: nächster freier Server im Rack für diese Stromleiste oder diesen Switch
   zipNext(d) {
     const x = this.dev.get(d.id), k = info(d.item).kind; if (!x || (k !== 'pdu' && k !== 'switch')) return null; const t = k === 'pdu' ? ':p' : ':n', outs = this.ports.filter(p => p.uid === d.id && p.io === 'out' && !this.used.has(p.key));
-    for (const s of x.e.devs.filter(isServer).sort((a, b) => Math.abs(a.slot - d.slot) - Math.abs(b.slot - d.slot))) { if (this.used.has(s.id + t)) continue; let best = null; for (const o of outs) { const r = this.smart(o.key, s.id + t); if (r && (!best || r.q.stars > best.q.stars || r.q.stars === best.q.stars && r.q.len < best.q.len)) best = { ...r, a: o.key, b: s.id + t }; } if (best) return best; } return null;
+    for (const s of x.e.devs.filter(q => isServer(q) || q.item === 'miet').sort((a, b) => Math.abs(a.slot - d.slot) - Math.abs(b.slot - d.slot))) { if (this.used.has(s.id + t)) continue; let best = null; for (const o of outs) { const r = this.smart(o.key, s.id + t); if (r && (!best || r.q.stars > best.q.stars || r.q.stars === best.q.stars && r.q.len < best.q.len)) best = { ...r, a: o.key, b: s.id + t }; } if (best) return best; } return null;
   }
   // Rack-Rang aus Ordnung und laufenden Servern
   rackRank(e) { const n = e.devs.filter(d => isServer(d) && d.on).length, o = this.rackOrder(e); return n >= 5 && o > 99.5 ? 'S' : n >= 4 && o >= 90 ? 'A' : n >= 2 && o >= 75 ? 'B' : n ? 'C' : ''; }
@@ -417,7 +424,7 @@ export class Game {
     from.devs = from.devs.filter(x => x !== d); if (o) { to.devs = to.devs.filter(x => x !== o); d.slot = o.slot; o.slot = old; from.devs.push(o); } else d.slot = slot; to.devs.push(d);
     this.rebuild(); const lost = this.relink(L, keep).length; this.s.cables.sort((a, b) => ord.get(a) - ord.get(b)); this.indexCables(); this.dodge(was); this.update(0); this.emit('ent', from); if (to !== from) this.emit('ent', to); this.emit('cables'); return { swapped: o || null, lost, n: L.length - lost };
   }
-  removeEnt(e) { if (e.ten) this.rentOut(e);
+  removeEnt(e) { if (e.ten?.leer) delete e.ten; else if (e.ten) this.rentOut(e);
     if (e.kind === 'rack') { for (const d of [...e.devs]) this.unmount(d, true); if (e.art) (this.s.arts ||= []).push(e.art); }
     this.removeCables(this.cablesOf(e.id), true); this.give(e.item || e.kind); this.s.ents = this.s.ents.filter(x => x !== e);
     this.rebuild(); this.archPut(); this.emit('entgone', e); this.emit('cables');
@@ -425,7 +432,7 @@ export class Game {
 
   // ---------- Simulation ----------
   serverRate(d) { const p = d.parts; if (!p.cpu || !p.ram) return 0; return (ITEMS[p.cpu].val + (p.gpu ? ITEMS[p.gpu].val : 0)) * (1 + ITEMS[p.ram].val) * (p.npu ? 1 + ITEMS[p.npu].val : 1) * (info(d.item).boost || 1) * (1 + (OC + (this.br('grip') ? .02 : 0)) * this.ocLv(d)) * (this.ocLv(d) ? 1 + Math.min(.5, this.card('takt')) : 1); }
-  serverWatt(d) { return Math.round((info(d.item).watt + Object.values(d.parts).reduce((a, k) => a + ITEMS[k].watt, 0)) * (1 + (this.ab('sanft') ? .025 : .05) * this.ocLv(d)) * (d.rolle === 'archiv' ? .5 : d.rolle === 'bild' ? this.s.film?.prem ? FILM.prem : FILM.watt : 1) * this.mod('watt') * (this.ab('spar') ? .9 : 1) * Math.max(.6, 1 - this.card('watt'))); }
+  serverWatt(d) { return Math.round((info(d.item).watt + Object.values(d.parts).reduce((a, k) => a + ITEMS[k].watt, 0)) * (1 + (this.ab('sanft') ? .025 : .05) * this.ocLv(d)) * (d.rolle === 'archiv' ? .5 : d.rolle === 'bild' ? this.s.film?.prem ? FILM.prem : FILM.watt : d.rolle === 'lernen' ? 1.4 : 1) * this.drehF() * this.mod('watt') * (this.ab('spar') ? .9 : 1) * Math.max(.6, 1 - this.card('watt'))); }
   // Wie viel schon mit den eigenen Händen getan ist. Danach schalten sich Besucher und Nebenschauplätze frei (alte Spielstände bringen ihren Schub mit)
   get deeds() { const t = this.s.stats; return (t.harvests || 0) + t.cables + t.sorted + t.repairs + (t.ocs || 0) * 3; }
   // Übertakten: je Stufe +8 % Leistung und +5 % Verbrauch, höchstens so hoch, wie das Level erlaubt, mit der passenden Fähigkeit eine mehr
@@ -451,34 +458,34 @@ export class Game {
   update(dt) {
     const s = this.s, load = new Map(), nets = new Map(); let watt = 0, comp = 0; const racks = s.ents.filter(e => e.kind === 'rack'), chillers = s.ents.filter(e => e.kind === 'chiller');
     const gens = s.ents.filter(e => e.kind === 'gen'), genOf = key => { const e = this.ent.get(+this.src(key)); return e?.kind === 'gen' ? e : null; };
-    for (const e of gens) { e.load = 0; e.on = !e.trip && !(e.aus > 0) && (!info(e.item).care || e.charge > 0 || e.nach > 0) && !(info(e.item).kanal && s.room !== KELLER); }
-    for (const e of chillers) { const q = genOf(e.id + ':in'); e.on = !!q?.on && !(info(e.item).kanal && s.room !== KELLER); if (e.on) { watt += info(e.item).watt; q.load += info(e.item).watt; } e.use = 0; }
+    for (const e of gens) { e.load = 0; e.on = !e.trip && !(e.aus > 0) && (!info(e.item).care || e.charge > 0 || e.nach > 0) && !(info(e.item).kwh && !(e.charge > 0)) && !(info(e.item).kanal && s.room !== KELLER); }
+    for (const e of chillers) { const q = genOf(e.id + ':in'); e.on = !!q?.on && !(info(e.item).kanal && s.room !== KELLER) && !(info(e.item).still && e.cx > 3); if (e.on) { const w = info(e.item).watt + this.pumpe(e); watt += w; q.load += w; } e.use = 0; }
     for (const e of racks) for (const d of e.devs) { const k = info(d.item).kind;
       if (k === 'pdu') { const q = genOf(d.id + ':in'); d.gen = q?.id; d.on = !d.trip && !d.nass && !(d.aus > 0) && !!q?.on; d.load = 0; } else if (k === 'switch') { d.on = !d.nass && !(d.aus > 0) && this.src(d.id + ':in') === 'UPL'; d.load = 0; } }
-    const puffer = s.aus && this.ausGeht('puffer'); let pufAn = false; for (const e of racks) { e.heat = 0; for (const d of e.devs) if (isServer(d)) {
+    const puffer = s.aus && this.ausGeht('puffer'); let pufAn = false; for (const e of racks) { e.heat = e.ten?.leer ? 900 : 0; const nb = e.nb = this.nachtBetrieb(e) ? DROSSEL.r : 1; for (const d of e.devs) if (d.item === 'miet') watt += this.mietRun(d, e); else if (isServer(d)) {
       // Mit zweitem Netzteil gibt es jeden Weg doppelt: Es zählt der erste, der lebt
       const strom = b => { const ps = this.src(d.id + b), pd = ps ? this.dev.get(+ps)?.d : null, gn = pd ? this.ent.get(pd.gen) : genOf(d.id + b); return { pd, gn, ok: pd ? pd.on : !!gn?.on }; }, netz = b => { const ns = this.src(d.id + b), nd = ns && ns !== 'UPL' ? this.dev.get(+ns)?.d : null; return { nd, ok: !!ns && (ns === 'UPL' || !!nd?.on) }; }, zw = d.parts.zw;
       let A = strom(':p'), N = netz(':n'); d.w1 = A.ok && N.ok; if (zw) { const A2 = strom(':q'), N2 = netz(':m'); d.qg = (A.ok ? A : A2).gn?.id; d.rg = (A.ok ? A2 : A).gn?.id; d.wege = [+A.ok + +A2.ok, +N.ok + +N2.ok]; if (!A.ok && A2.ok) A = A2; if (!N.ok && N2.ok) N = N2; } const { pd, gn } = A, nd = N.nd;
       d.pow = A.ok; d.net = N.ok; if (zw && (!A.ok || !N.ok) && s.puf > 0 && puffer) { d.pow = d.net = d.puf = true; pufAn = true; } else d.puf = false;
       d.ready = d.pow && d.net && this.serverRate(d) > 0; d.on = d.ready && !d.nass && !(d.boot > 0) && (!d.fault && !d.hack || d.res > 0); d.nd = nd?.id;
-      if (d.pow && d.parts.cpu) { const w = this.serverWatt(d); watt += w; e.heat += w * this.mod('heat'); if (A.ok) { gn.load += w; if (pd) pd.load += w; } }
-      if (d.on && !d.rolle) { const r = this.serverRate(d); comp += r; if (nd) nd.load += r; } else if (d.on && d.rolle === 'spiel' && nd) nd.load += this.serverRate(d) * Math.min(1, (d.gast || 0) / Math.max(1, this.plaetze(d))); } }
+      if (d.pow && d.parts.cpu) { const w = this.serverWatt(d) * nb; watt += w; e.heat += w * this.mod('heat'); if (A.ok) { gn.load += w; if (pd) pd.load += w; } }
+      if (d.on && !d.rolle) { const r = this.serverRate(d) * nb; comp += r; if (nd) nd.load += r; } else if (d.on && d.rolle === 'spiel' && nd) nd.load += this.serverRate(d) * Math.min(1, (d.gast || 0) / Math.max(1, this.plaetze(d))); } }
     this.pufAn = pufAn; this.watt = watt; this.wattCap = gens.reduce((a, e) => a + (e.on ? info(e.item).cap : 0), 0); this.gens = gens; this.comp = comp; this.compCap = Math.round(UPLINK[s.uplink].c * this.mod('up') * (this.ab('puffer') ? 1.25 : 1));
     const upF = comp > this.compCap ? this.compCap / comp : 1;
     // Kühlung
     let coolCap = 0, heat = 0;
     for (const e of racks) for (const d of e.devs) if (info(d.item).kind === 'cooler') { const c = this.ent.get(+this.src(d.id + ':in')); d.on = !!c?.on && !d.nass; d.ch = d.on ? c.id : 0; if (d.on) c.use += Math.min(info(d.item).cap, e.heat); }
-    this.bodenC = null; this.free = this.freeShare(); this.rate = 0; this.hot = 0;
+    this.bodenC = null; this.free = this.freeShare(); this.rate = 0; this.hot = 0; const flf = this.flF9 = this.flF(), dreh = this.drehF();
     for (const e of racks) {
-      const K = info(e.item || 'rack'); e.rb = { S: .15, A: .08, B: .03 }[e.rank] || 0; e.cap = 600 * (K.air || 1) * (this.ab('luft') ? 1.4 : 1) * (this.aisle(e) ? 1.25 : 1) + (K.ice || 0); e.row = this.rowBonus(e);
-      for (const d of e.devs) if (d.ch) { const c = this.ent.get(d.ch), cc = info(c.item).cap; e.cap += info(d.item).cap * Math.min(1, cc / Math.max(1, c.use)); }
-      coolCap += e.cap; heat += e.heat;
+      const K = info(e.item || 'rack'); e.rb = { S: .15, A: .08, B: .03 }[e.rank] || 0; e.cap = 600 * (s.room === WOLKEN ? LUFT : s.room === ORBIT ? .03 : 1) * (K.air || 1) * (this.ab('luft') ? 1.4 : 1) * (this.aisle(e) ? 1.25 : 1) + (K.ice || 0); e.row = this.rowBonus(e);
+      for (const d of e.devs) if (d.ch) { const c = this.ent.get(d.ch), cc = info(c.item).cap; e.cap += info(d.item).cap * Math.min(1, cc / Math.max(1, c.use)); } if (s.room === ORBIT && e.heat) e.cap = Math.min(e.cap, e.heat * 2 * flf);
+      if (e.haube) e.cap *= HAUBE.luft; coolCap += e.cap; heat += e.heat;
       e.zu = this.zuluft(e); const target = Math.min(112, e.zu + e.heat / e.cap * 45); // heißer wird es nicht, vorher drosselt alles auf ein Viertel
       e.temp += (target - e.temp) * Math.min(1, dt / 12); if (e.rest > 0) e.temp = Math.min(e.temp, HEAT.cap);
       e.eff = e.temp > 72 ? Math.max(.25, 1 - (e.temp - 72) / 45) : 1; if (e.temp > 72) this.hot++;
       const st = e.stand = this.stand(e); for (const d of e.devs) if (isServer(d)) { d.rate = 0; if (!d.on && d.wart > 0 && !d.rolle) { d.rate = (d.wr || 0) * upF; this.rate += d.rate; continue; } /* der Ausweichplatz arbeitet für ihn */ if (!d.on || d.rolle) continue;
         const nd = d.nd && this.dev.get(d.nd).d, sf = nd && nd.load > this.swCap(nd) ? this.swCap(nd) / nd.load : 1;
-        d.rate = this.serverRate(d) * e.eff * upF * sf * (1 + e.row) * (1 + e.rb + this.hidBonus(e)) * (1 + (K.plus || 0)) * this.mod('rate') * st; this.rate += d.rate; }
+        d.rate = (d.kipp > 0 ? 0 : 1) * dreh * this.serverRate(d) * e.eff * upF * sf * (1 + e.row) * (1 + e.rb + this.hidBonus(e)) * (1 + (K.plus || 0)) * this.mod('rate') * st * e.nb * (1 - (d.rau = this.rauschVon(d))); this.rate += d.rate; }
     }
     this.coolCap = coolCap; this.heat = heat; this.archV = this.archPay(); this.netPay();
     if (!dt) return;
@@ -486,9 +493,9 @@ export class Game {
     for (const e of gens) { const it = info(e.item);
       if (e.on && e.load > it.cap) { e.over = (e.over || 0) + dt; if (e.over > 4) { e.trip = true; e.over = 0; e.back = 30; this.emit('alert', { t: `${it.name} überlastet und abgeschaltet. Mehr Strom oder Last verteilen!`, bad: 1 }); } } else e.over = 0;
       if (e.trip && this.ab('wieder') && (e.back = (e.back ?? 30) - dt) <= 0) { e.trip = false; e.over = -30; this.emit('zurueck', e.id); }
-      if (e.turbo > 0) e.turbo -= dt; else if (e.nach > 0 && !e.charge) { e.nach -= dt; if (e.nach <= 0) this.emit('alert', { t: `${it.name} steht jetzt wirklich still. ${it.care}!`, bad: 1 }); } else if (it.care && e.on && e.load) { e.charge = Math.max(0, e.charge - dt / (it.dur * (this.ab('schwung') ? 1.5 : 1) * (1 + this.leg('tank'))) * (this.ab('regen') && this.rain ? .5 : 1) * Math.max(.25, Math.min(1, e.load / it.cap)));
+      if (e.turbo > 0) e.turbo -= dt; else if (e.nach > 0 && !e.charge) { e.nach -= dt; if (e.nach <= 0) this.emit('alert', { t: `${it.name} steht jetzt wirklich still. ${it.care}!`, bad: 1 }); } else if (it.kwh) { if (e.on && e.load) { const q = e.load / 1000 * dt * 24 / TAGL / it.kwh; e.charge = Math.max(0, e.charge - q); if (!e.charge) this.emit('alert', { t: `${it.name} ist leer. Ohne Sonne kommt nichts nach.`, bad: 1 }); } } else if (it.care && e.on && e.load) { e.charge = Math.max(0, e.charge - dt / (it.dur * (this.ab('schwung') ? 1.5 : 1) * (1 + this.leg('tank'))) * (this.ab('regen') && this.rain ? .5 : 1) * Math.max(.25, Math.min(1, e.load / it.cap)));
         if (!e.charge && this.ab('nach')) { e.nach = 90; e.warn = 2; this.emit('alert', { t: `${it.name} läuft noch 90 Sekunden nach. ${it.care}!`, bad: 1 }); } else if (!e.charge) { e.warn = 2; this.emit('alert', { t: `${it.name} steht still. ${it.care}!`, bad: 1 }); } else if (e.charge < .15 && !e.warn) { e.warn = 1; this.emit('alert', { t: `${it.name} geht zur Neige. Bald ${it.care.toLowerCase().replace('plasma', 'Plasma').replace('zellen', 'Zellen')}.` , bad: 1 }); } } }
-    for (const e of racks) for (const d of e.devs) if (info(d.item).kind === 'pdu') { if (d.on && d.load > info(d.item).cap) { d.over = (d.over || 0) + dt; if (d.over > 4) { d.trip = true; d.over = 0; d.back = 30; this.emit('alert', { t: 'Eine Stromleiste ist überlastet und abgeschaltet.', bad: 1 }); } } else d.over = 0; if (d.trip && this.ab('wieder') && (d.back = (d.back ?? 30) - dt) <= 0) { d.trip = false; d.over = -30; this.emit('zurueck', d.id); } }
+    for (const e of racks) for (const d of e.devs) if (info(d.item).kind === 'pdu') { if (d.on && d.load > this.leistCap(d)) { d.over = (d.over || 0) + dt; if (d.over > 4) { d.trip = true; d.over = 0; d.back = 30; this.emit('alert', { t: 'Eine Stromleiste ist überlastet und abgeschaltet.', bad: 1 }); } } else d.over = 0; if (d.trip && this.ab('wieder') && (d.back = (d.back ?? 30) - dt) <= 0) { d.trip = false; d.over = -30; this.emit('zurueck', d.id); } }
   }
   tick(dt) {
     const s = this.s; s.stats.time += dt; this.update(dt); this.zeitTick(dt); if ((this.stT = (this.stT || 0) + dt) > 1) { this.stT = 0; this.checkBounties(); this.newServers(); this.droneCheck(); }
@@ -496,13 +503,13 @@ export class Game {
     const all = [...this.dev.values()].filter(x => isServer(x.d) && x.d.on);
     this.heatTick(dt);
     if (all.length >= 3 && !this.busy && !s.probe) s.nextEvent -= dt * (1 - this.shield) * this.mod('fault') * this.risk;
-    this.flutTick(dt); this.netTick(dt); this.archTick(dt); this.abendTick(dt); this.luftTick(dt); this.filmTick(dt); this.wegeTick(dt); this.towerTick(dt); this.planTick(dt); this.work(dt); this.runDrones(dt); this.ghostTick(dt); this.stormTick(dt); this.cityTick(dt); this.ticketTick(dt); this.probeTick(dt);
+    this.flutTick(dt); this.netTick(dt); this.archTick(dt); this.abendTick(dt); this.luftTick(dt); this.filmTick(dt); this.wegeTick(dt); this.towerTick(dt); this.hausTick(dt); this.teamTick(dt); this.wallTick(dt); this.gewTick(dt); this.sturmTick(dt); this.einTick(dt); this.wolkeTick(dt); this.orbTick(dt); this.planTick(dt); this.work(dt); this.runDrones(dt); this.ghostTick(dt); this.stormTick(dt); this.cityTick(dt); this.ticketTick(dt); this.probeTick(dt);
     if (s.nextEvent <= 0 && this.hacked) s.nextEvent = 45; // erst den Virus loswerden, dann kommt die nächste Störung
     if (s.nextEvent <= 0 && all.length) {
       s.nextEvent = (230 + this.rnd() * 190) * (this.ab('ruhe') ? 1.33 : 1) * (1 + this.leg('calm'));
       const { d, e } = all[Math.floor(this.rnd() * all.length)], safe = info(e.item || 'rack').safe;
       if (safe && this.rnd() < safe) s.nextEvent *= .5; // Tresor: diesmal nichts passiert
-      else if (s.level >= 5 && this.rnd() < .45) { if (s.stats.time >= (s.virOk || 0)) { d.hack = 1; this.hold(d); this.emit('alert', { t: 'Einbruch im Netz! Ein Server ist infiziert.', bad: 1 }); } } else this.fault(d, 'Ein Server hat einen Kurzschluss.');
+      else if (s.level >= 5 && !this.wallOpen() && this.rnd() < .45) { if (s.stats.time >= (s.virOk || 0)) { d.hack = 1; this.hold(d); this.emit('alert', { t: 'Einbruch im Netz! Ein Server ist infiziert.', bad: 1 }); } } else this.fault(d, 'Ein Server hat einen Kurzschluss.');
     }
     this.hacked = 0; let src = null;
     for (const { d } of this.dev.values()) { if (d.res > 0) d.res -= dt; if (d.imm && (d.imm -= dt) <= 0) delete d.imm; else if (d.hack) { this.hacked++;
@@ -516,7 +523,7 @@ export class Game {
     // Aufträge
     s.offerT -= dt; if (s.offerT <= 0) this.rollOffers();
     for (const j of s.jobs) j.t = Math.max(0, j.t - dt);
-    this.acc += dt; if (this.acc > 1) { this.acc = 0; this.checkRackJobs(); this.checkRanks(); this.homeCheck(); for (const e of s.ents) if (e.ten) this.rentCheck(e); } this.rentTick(dt);
+    this.acc += dt; if (this.acc > 1) { this.acc = 0; if (!s.fremd) { this.checkRackJobs(); this.checkRanks(); this.homeCheck(); } }
     this.questT = (this.questT || 0) + dt; if (this.questT > 1.2) this.checkQuest(); if (!this.s.tix && this.quest.id === 'ticket') this.firstTicket();
   }
   // ---------- Kommandozentrale: Rechenleistung verteilen ----------
@@ -534,7 +541,7 @@ export class Game {
   get quest() { const q = questAt(this, this.s.quest); this.s.qid = q.id; return q; }
   questP() { const [a, b] = this.quest.p(this); return [Math.min(a, b), b]; }
   checkQuest(force) {
-    const [a, b] = this.questP(); if (a < b && !force) return false; const q = this.quest; this.s.quest++; this.questT = 0; const v = this.questPay(q); if (v) this.earn(v, 'extra'); this.merk('Ziel: ' + q.t);
+    if (this.s.fremd) return false; const [a, b] = this.questP(); if (a < b && !force) return false; const q = this.quest; this.s.quest++; this.questT = 0; const v = this.questPay(q); if (v) this.earn(v, 'extra'); this.merk('Ziel: ' + q.t);
     for (const k of q.items || []) this.give(k, 1, `Ziel „${q.t}“`); if (q.core) this.addCores(q.core); this.emit('quest', { ...q, c: v }); return true;
   }
   questPay(q = this.quest) { return q.big ? Math.round(this.lohn(q.c)) : q.c; } // große Ziele zahlen in Minuten Einkommen
@@ -579,11 +586,11 @@ export class Game {
   earn(v, woher = 'extra') { this.s.credits += v; this.s.runEarned += v; this.s.stats.earned += v; this.zeitGeld(woher, v); } // Geld bringt nie Erfahrung, die kommt nur aus dem Tun
   buy(k, n = 1) {
     const it = ITEMS[k], cost = this.cost(k) * n; if (k === 'd_lager' && (this.lagerDa() || this.s.inv[k] || n > 1)) return false; if (this.s.level < it.lvl || this.s.credits < cost) return false; this.s.credits -= cost;
-    this.merkNeu('Kauf: ' + it.name); this.give(k, n); return true;
+    this.merkNeu('Kauf: ' + it.name); if (this.auf9()) this.rampe(k, n); else this.give(k, n); return true;
   }
   // Klonen: dasselbe Gerät samt Teilen noch einmal kaufen
   cloneCost(k) { const L = k.split('|'); return { v: L.reduce((a, p) => a + this.cost(p), 0), lvl: Math.max(...L.map(p => ITEMS[p].lvl)) }; }
-  clone(k) { const { v, lvl } = this.cloneCost(k); if (info(k).cat === 'rare' || k === 'd_lager' || this.s.level < lvl || this.s.credits < v) return false; this.s.credits -= v; this.give(k); return true; }
+  clone(k) { const { v, lvl } = this.cloneCost(k); if (info(k).cat === 'rare' || k === 'd_lager' || this.s.level < lvl || this.s.credits < v) return false; this.s.credits -= v; if (this.auf9()) this.rampe(k); else this.give(k); return true; }
   scrapTier() { return ortOf(this.s.level); } // Stufe der Teile im Schrott
   cost(k) { return Math.round((k === 'scrap' ? SCRAP[this.scrapTier()] : ITEMS[k].price) * this.mod('price') * (this.ab('rabatt') ? .95 : 1) * (1 - this.leg('price'))); }
   sellValue(k) { return Math.floor(k.split('|').reduce((a, p) => a + (ITEMS[p].cat === 'job' ? 0 : p === 'scrap' ? this.cost(p) * .5 : Math.min(ITEMS[p].price, this.cost(p))), 0) * this.resale); }
@@ -652,11 +659,11 @@ export class Game {
   }
 
   // Blitz über der Stadt: lädt jeden Blitzfänger voll
-  lightning() { const L = this.gens.filter(e => info(e.item).storm && !e.trip); for (const e of L) { e.charge = 1; e.warn = 0; } if (L.length) { this.s.stats.bolts = (this.s.stats.bolts || 0) + 1; this.update(0); this.emit('bolt', L); } return L.length; }
+  lightning() { if (this.gewOpen()) return 0; /* am Turm schlägt es nach eigenen Regeln ein */ const L = this.gens.filter(e => info(e.item).storm && !e.trip); for (const e of L) { e.charge = 1; e.warn = 0; } if (L.length) { this.s.stats.bolts = (this.s.stats.bolts || 0) + 1; this.update(0); this.emit('bolt', L); } return L.length; }
 
   // ---------- Neustart ----------
   chromeGain() { const v = this.s.runEarned; return Math.floor(v < 1e8 ? Math.sqrt(v / 500000) : 14.14 * (v / 1e8) ** .27); } // jenseits von 100 Millionen wächst es langsamer
   canMove() { return !!(this.s.alt || this.s.ende) && this.s.level >= 8 && this.chromeGain() > 0; } // neue Spielstände erst nach dem Finale
   relocate(to = 's7') { if (!this.canMove() || !SECTORS[to]) return false; const st = this.s.stats; st.moves++; { const { light, firm } = this.s; const { alt, m, erst, zeit, first, drone, rep, genSeen, hi, hunt, pity, fun, gal, boss, bossAt, chat, dive, brain, spent, look, fans, foto, seen, tenLv, sector = 's7' } = this.s, crate = this.s.inv.crate || 0, kist = this.s.kist, done = { ...this.s.done, [sector]: Math.min(STARS, (this.s.done?.[sector] || 0) + 1) }, rare = [...RARE, ...LEGS].filter(k => this.s.inv[k] || this.s.ents.some(e => e.item === k)); this.s = Object.assign(newState(this.s.chrome + this.chromeGain(), st), { light, firm, alt, m, erst, zeit, first, drone, rep, genSeen, hi, hunt, pity, fun, gal, boss, bossAt, chat, dive, brain, spent, look, fans, foto, seen, tenLv, done, sector: to, home: { own: 0, at: {}, ok: this.s.home?.ok || {}, li: {} }, mega: this.s.mega, finds: this.s.finds, board: this.s.board }); Object.assign(this.s.light, { a: SECTORS[to].a, b: SECTORS[to].b }); this.storm = 0; for (const k of rare) this.s.inv[k] = 1; if (crate) this.s.inv.crate = crate, this.s.kist = kist; this.grow(); this.moveIn(); this.ghostOn = false; } this.s.quest = GOAL; this.s.qid = ''; this.s.mess = this.s.mess.slice(0, 5); this.rebuild(); this.rollOffers(); return true; }
 }
-for (const M of [KOENNEN, TICKETS, PROBE, WEGE, RENNEN, ARCHIV, WASSER, GAST, WAERME, FILMREGEL, BAUPLAN, LAGER, GROW, BRAIN, NETWORK, PLACE, LEGEND, MEGAS, FINDER, CITYLIFE]) for (const k in M) if (Object.hasOwn(Game.prototype, k)) throw Error('Doppelter Name in der Simulation: ' + k); else Object.defineProperty(Game.prototype, k, Object.getOwnPropertyDescriptor(M, k)); // ein Teil darf dem anderen nichts überschreiben
+for (const M of [KOENNEN, TICKETS, PROBE, WEGE, RENNEN, HAUS, TEAM, WACHE, BLITZ, NOTFALL, WOLKE, ORBITAL, ARCHIV, WASSER, GAST, WAERME, FILMREGEL, BAUPLAN, LAGER, GROW, BRAIN, NETWORK, PLACE, LEGEND, MEGAS, FINDER, CITYLIFE]) for (const k in M) if (Object.hasOwn(Game.prototype, k)) throw Error('Doppelter Name in der Simulation: ' + k); else Object.defineProperty(Game.prototype, k, Object.getOwnPropertyDescriptor(M, k)); // ein Teil darf dem anderen nichts überschreiben

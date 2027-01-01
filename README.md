@@ -66,7 +66,7 @@ Dann `http://localhost:8080` öffnen.
 | `src/wege.js`, `src/stellwerk.js` | Stellwerk: zweite Wege, Erschütterung durch die Bahn, Garantieverträge, Außenstellen, Wartung, Steckertest, dazu die Seite an der Monitorwand und was man im Raum sieht |
 | `src/weichen.js`, `src/weichengame.js` | Großer Ausfall als Comicspiel am Stellpult: Züge nach oben oder ins Depot |
 | `src/rennen.js`, `src/tower.js`, `src/renngame.js` | Tower: was der Boden trägt, Glasfaser, Rennen an der Börse, Uhren, Wenn-dann-Karten, Rennnacht, dazu die Seite an der Monitorwand, die Lastkarte am Boden (H) und das Rennen als Comicspiel |
-| `src/bauplan.js` | Bauplan: ab 25 Servern von Hand kopiert C ganze Server |
+| `src/bauplan.js` | Bauplan: ab 15 Servern von Hand kopiert C ganze Server |
 | `src/thermo.js` | Wärmebild (H), sobald die Fähigkeit steckt |
 | `src/zeitview.js` | Spielzeiten im Testmenü: was man wo wie lange macht. Liegt nur im Spielstand |
 | `src/platz.js`, `src/alt.js` | Zwei Spielstände und die Übernahme alter Stände |
@@ -83,7 +83,8 @@ Dann `http://localhost:8080` öffnen.
 | `src/gfx.js`, `src/gfxpanel.js` | Grafiktest (Taste O): fünf Hauptregler (`MIX`), alle Feinheiten, Shadereingriffe, Werte als Text, Test: `tests/e2e/gfx.cjs` |
 | `src/klappe.js` | Lieferklappe in der Südwand: Beutekisten kommen hier an, jede mit Absender (`s.kist`), Test: `tests/e2e/crate.cjs` |
 | `src/minis.js` | Alle Minispiele zum Üben im Testmenü, Test: `tests/e2e/minis.cjs` |
-| `src/rent.js`, `src/sign.js` | Mieter: Wünsche, Miete und das Schild auf dem Rack |
+| `src/wache.js`, `src/blitz.js`, `src/einsatz.js`, `src/sender.js`, `src/funkraum.js`, `src/aufbau.js` | Sendeturm: Angriffe mit Spuren und Gegenmitteln, der Wall, Zero, Gewitter und Blitzfänger, Strom stört Netz, Sturmnacht, Notfalleinsätze in fremden Rechenzentren, dazu die Seite an der Monitorwand und der Bau fertiger Räume |
+| `src/haus.js`, `src/team.js`, `src/hotel.js`, `src/sign.js` | Hotel: Nachtruhe und Lautstärke, Dämmhauben, Untermieter mit Wünschen, volles Haus, dazu Sami als Hilfe beim Bauen, die Seite an der Monitorwand, Lärmkarte, Kapseln und das Schild auf dem Rack |
 | `src/foto.js`, `src/camera.js` | Kabelfotos: Sucher, Bewertung und Fans |
 | `src/explore.js` | Entdecken: Liste aller Aktivitäten |
 | `src/people.js` | Nachbarschaft: Geschichten, Porträts, Gefallen |

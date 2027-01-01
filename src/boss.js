@@ -10,7 +10,7 @@ export const BOSSES = [
 export const BOSSB = .01; // dauerhaft mehr Erlös je Sieg
 export const DUEL = { // Methoden für die Simulation
   rung() { return this.s.boss || 0; },
-  boss() { const r = this.rung(); return { i: r % BOSSES.length, r, hp: Math.min(24, 7 + Math.floor(r * 1.1)), sp: Math.min(1.9, 1 + r * .06), lap: Math.floor(r / BOSSES.length), ...BOSSES[r % BOSSES.length] }; },
+  boss() { const r = this.rung(); return { i: r % BOSSES.length, r, hp: Math.ceil(Math.min(24, 7 + Math.floor(r * 1.1)) * (this.s.wall?.bek[r % BOSSES.length] ? .6 : 1)), sp: Math.min(1.9, 1 + r * .06), lap: Math.floor(r / BOSSES.length), ...BOSSES[r % BOSSES.length] }; },
   bossOpen() { return this.darf('boss') && this.deeds >= 20 || this.rung() > 0; },
   bossWait() { return Math.max(0, (this.s.bossAt || 0) - this.s.stats.time); },
   bossTick() { if (!this.bossOpen() || this.bossWait() || this.busy) return; if (this.s.bossCall !== this.rung()) { this.s.bossCall = this.rung(); this.emit('boss', this.boss()); } },

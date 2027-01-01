@@ -25,11 +25,11 @@ Drei Regeln:
 | Klinikviertel | Landesystem ohne Wartung | Landelichter und Flugfreigabe | Der Rettungshubschrauber landet nachts | Ab Stufe 4 ein zweiter Hubschrauber | gebaut |
 | Magnetbahn | Die Weichen stehen auf Handbetrieb | Weichen und Fahrplan | Der Nachtzug fährt hell am Fenster vorbei | Im Stellwerk richtet er sich nach dem Fahrplan, der den Boden beben lässt | gebaut |
 | Börse | Die Konzerne haben die kurzen Leitungen | Handel | Dein Name läuft über die große Tafel | Platz nach oben | gebaut |
-| Traumsalons | Die Träume ruckeln | Träume | Die Fenster der Brücke schimmern | Farben wechseln mit dem Traum | 7.6 |
-| Stadtwache | Die Kameras sehen weg | Leitstelle | Blaulichter fahren nach deinen Karten | Ruhigere Straßen | 7.7 |
-| Kurogane-Labor | Jemand hört mit | Abgeschirmte Leitung | Nachts steht ein Strahl über dem Dach | Er antwortet | 7.7 |
-| Androidenwerk | Die Köpfe sind leer | Angelernte Köpfe | Neue Gesichter auf der Straße | Manche grüßen | 7.8 |
-| Orbitalaufzug | Der Takt ist verloren | Die Kabinen am Seil | Die Lichter am Seil laufen in deinem Rhythmus | Mehr Kabinen | 7.9 |
+| Traumsalons | Traumlizenz gekündigt, die Träume ruckeln | Ruhige Träume | Unter der Brücke im Zwillingsturm schimmern zwölf Schlafkapseln | Ab Stufe 4 wandern die Farben weiter | gebaut |
+| Stadtwache | Die Kameras sehen weg | Leitstelle | Blaulichter fahren nach deinen Karten | Ruhigere Straßen | 7.7, gebaut: Gleiter mit Blaulicht und Suchscheinwerfer, mehr mit jeder zweiten Stufe |
+| Kurogane-Labor | Jemand hört mit | Abgeschirmte Leitung | Nachts steht ein Strahl über dem Dach | Er antwortet | 7.7, gebaut: schwarzer Turm steht immer da, der Strahl kommt mit dem Anschluss |
+| Androidenwerk | Die Köpfe sind leer | Angelernte Köpfe | Eine riesige Androidin auf dem Dach des Werks wacht auf und schaut sich um | Ab und zu winkt sie herüber | 7.8, gebaut: Sie sitzt immer da, ohne dich schläft sie. Statt Figuren auf der Straße, weil die als auftauchende Männchen gestört haben |
+| Orbitalaufzug | Der Takt ist verloren | Die Kabinen am Seil | Die Lichter am Seil laufen in deinem Rhythmus | Mehr Kabinen ab fünf ruhigen Fuhren | 7.9, gebaut |
 | Mondfähre | Keine Landehilfe | Anflug | Landelichter am Krater | Regelmäßige Fracht | 8.0 |
 
 Gebaut wird eine Antwort immer zusammen mit dem Ort, an dem man sie am besten sieht. Im Quelltext liegt das in `src/viertel.js`.

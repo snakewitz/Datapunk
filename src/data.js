@@ -1,5 +1,5 @@
 // Alle Spielinhalte & Balancing-Werte an einer Stelle.
-export const VERSION = '7.5';    // steht im Titelbild und in der Pause, bei jedem Update erhöhen
+export const VERSION = '7.7';    // steht im Titelbild und in der Pause, bei jedem Update erhöhen
 export const G = 0.025;          // Kabelraster in Metern
 export const CELL = 24;          // Rasterpunkte pro Bodenkachel (0,6 m)
 export const U = 5;              // Rasterpunkte pro Höheneinheit
@@ -59,6 +59,7 @@ export const ITEMS = {
   sw6:   { cat: 'infra', name: 'Switch 8 M', price: 420000000, lvl: 18, u: 2, kind: 'switch', cap: 8000000, desc: '8 Ports, 8 Mio. TB/s.' },
   duct1: { cat: 'infra', name: 'Rangierfeld', price: 70, lvl: 2, u: 2, kind: 'duct', desc: 'Kommt ins Rack. Zwei Rinnen mit Führungsringen, in denen Kabel von links nach rechts laufen.' },
   sw7:   { cat: 'infra', name: 'Switch 90 M', price: 9500000000, lvl: 22, u: 2, kind: 'switch', cap: 90000000, desc: '8 Ports, 90 Mio. TB/s.' },
+  miet: { cat: 'mieter', name: 'Gerät eines Mieters', price: 0, lvl: 99, u: 3, kind: 'miet', desc: 'Gehört nicht dir. Es braucht nur Strom und Netz.' },
   cool1: { cat: 'kuehl', name: 'Kühlmodul 2 kW', price: 180, lvl: 2, u: 2, kind: 'cooler', cap: 2000, desc: 'Kommt ins Rack, braucht eine Leitung vom Chiller.' },
   cool2: { cat: 'kuehl', name: 'Kühlmodul 7 kW', price: 5200, lvl: 6, u: 2, kind: 'cooler', cap: 7000, desc: 'Kommt ins Rack, braucht eine Leitung vom Chiller.' },
   cool3: { cat: 'kuehl', name: 'Kühlmodul 25 kW', price: 120000, lvl: 10, u: 2, kind: 'cooler', cap: 25000, desc: 'Kommt ins Rack, braucht eine Leitung vom Chiller.' },
@@ -71,6 +72,7 @@ export const ITEMS = {
   chil3: { cat: 'kuehl', name: 'Chiller 90 kW', price: 210000, lvl: 10, kind: 'chiller', cap: 90000, watt: 2500, desc: 'Steht am Boden, versorgt 4 Kühlmodule.' },
   chil4: { cat: 'kuehl', name: 'Chiller 280 kW', price: 4400000, lvl: 13, kind: 'chiller', cap: 280000, watt: 6500, desc: 'Steht am Boden, versorgt 4 Kühlmodule.' },
   chil5: { cat: 'kuehl', name: 'Chiller 750 kW', price: 140000000, lvl: 17, kind: 'chiller', cap: 750000, watt: 16000, desc: 'Steht am Boden, versorgt 4 Kühlmodule.' },
+  chil_s: { cat: 'kuehl', name: 'Schluchtkühler 1,2 MW', price: 1900000000, lvl: 20, kind: 'chiller', cap: 1200000, watt: 21000, still: 1, desc: 'Steht am Fenster und schickt die Hitze nach draußen. Fast lautlos. Draußen dampft die Schlucht.' },
   chil6: { cat: 'kuehl', name: 'Chiller 2,2 MW', price: 11000000000, lvl: 22, kind: 'chiller', cap: 2200000, watt: 42000, desc: 'Steht am Boden, versorgt 4 Kühlmodule.' },
   d_melt:  { cat: 'bau', name: 'Schmelze', price: 650, lvl: 2, kind: 'deko', h: 1.1, desc: 'Verschmilzt drei gleiche Teile zu einem der nächsten Stufe. Klick sie an, wenn du genug beisammen hast.' },
   tausch: { cat: 'kuehl', name: 'Wärmetauscher', price: 90000, lvl: 9, kind: 'deko', h: 1.1, desc: 'Gehört hinter heiße Racks. Leitet ihre Wärme hinunter zu den Marktständen, und die zahlen dafür.' },
@@ -101,7 +103,10 @@ export const ITEMS = {
   g_tide: { cat: 'energie', name: 'Gezeitenpumpe', price: 6000000, lvl: 12, kind: 'gen', h: 1.75, cap: 60000, sockets: 12, desc: 'Hängt an den Kanälen unter der Stadt. Läuft, solange es einen Mond gibt.' },
   g_fus:  { cat: 'energie', name: 'Fusionsreaktor', price: 14000000, lvl: 13, kind: 'gen', h: 1.9, cap: 80000, sockets: 12, care: 'Plasma justieren', dur: 1200, refill: 0, desc: 'Eine kleine Sonne. Ab und zu nachstellen.' },
   g_anti: { cat: 'energie', name: 'Singularität', price: 160000000, lvl: 15, kind: 'gen', h: 1.9, cap: 200000, sockets: 12, desc: 'Niemand weiß, warum sie Strom liefert. Sie tut es.' },
+  g_mast: { cat: 'energie', name: 'Mastspeicher', price: 420000000, lvl: 16, kind: 'gen', h: 2.2, cap: 270000, sockets: 12, care: 'Spulen spannen', dur: 1500, refill: 0, storm: 1, desc: 'Zwei Spulen und acht Kondensatoren, gebaut für einen Sendeturm. Ein einziger Blitz reicht ihm sehr lange.' },
+  g_akku: { cat: 'energie', name: 'Stromspeicher', price: 500000000, lvl: 17, kind: 'gen', h: 2.1, cap: 260000, sockets: 12, kwh: 2000, desc: 'Ein Schrank voller Zellen. Hebt auf, was die Sonnensegel mittags zu viel liefern, und gibt es ab, wenn es dunkel ist.' },
   g_star: { cat: 'energie', name: 'Sternensplitter', price: 900000000, lvl: 17, kind: 'gen', h: 2.0, cap: 340000, sockets: 12, care: 'Splitter beruhigen', dur: 1500, refill: 0, desc: 'Ein Stück echte Sonne im Käfig. Wird nervös, wenn man es allein lässt.' },
+  g_salz: { cat: 'energie', name: 'Salzspeicher', price: 800000000, lvl: 17, kind: 'gen', h: 2.2, cap: 420000, sockets: 12, kwh: 5200, desc: 'Flüssiges Salz in einem dicken Tank, innen so hell wie ein Ofen. Fasst sehr viel und wird nie müde.' },
   g_null: { cat: 'energie', name: 'Nullpunktfeld', price: 9000000000, lvl: 19, kind: 'gen', h: 2.1, cap: 600000, sockets: 12, desc: 'Holt Strom aus dem Nichts. Das Nichts hat sich noch nicht beschwert.' },
   g_moon: { cat: 'energie', name: 'Mondkern', price: 260000000000, lvl: 23, kind: 'gen', h: 2.1, cap: 2400000, sockets: 12, desc: 'Schwebt, summt und zieht die Kaffeetasse an. Versorgt eine Kleinstadt, zum Beispiel deine.' },
   g_nova: { cat: 'energie', name: 'Zahme Supernova', price: 9000000000000, lvl: 28, kind: 'gen', h: 2.2, cap: 9000000, sockets: 12, care: 'Supernova streicheln', dur: 2400, refill: 0, desc: 'Explodiert seit drei Jahren, ganz langsam. Mag es, wenn man sie lobt.' },
@@ -146,7 +151,7 @@ const TECH = {
   pdu1: [1, .13], pdu2: [4, .1], pdu3: [10, .1], pdu4: [16, .1], pdu5: [22, .1], pdu6: [31, .1], sw1: [1, .13], sw2: [4, .1], sw3: [10, .1], sw4: [16, .1], sw5: [19, .1], sw6: [25, .1], sw7: [28, .1], duct1: [2, .03],
   cool1: [4, .1], cool2: [8, .12], cool3: [13, .12], cool4: [18, .12], cool5: [24, .12], cool6: [30, .12], chil1: [4, .15], chilk: [4, .1], chil2: [8, .2], chil3: [13, .2], chil4: [18, .2], chil5: [24, .2], chil6: [30, .2],
   d_melt: [11, .25], d_lager: [2, .05], tausch: [9, .6], vorhang: [8, .06], d_cat: [1, .3], d_lava: [1, .3], d_koi: [1, .3], d_bot: [1, .3], d_plant: [1, .06], d_seat: [1, .1], d_lamp: [1, .1], d_radio: [2, .18], d_vend: [3, .3], d_game: [5, .08], d_holo: [8, .2],
-  g_hand: [1, .12], g_kanal: [4, .12], g_fuel: [1, .4], g_oil: [4, .15], g_burn: [7, .3], g_rain: [8, .34], g_geo: [10, .3], g_h2: [13, .3], g_bolt: [16, .25], g_tide: [17, .35], g_fus: [19, .3], g_anti: [22, .35], g_star: [25, .35], g_null: [28, .35], g_moon: [31, .4], g_nova: [33, .6],
+  g_hand: [1, .12], g_kanal: [4, .12], g_fuel: [1, .4], g_oil: [4, .15], g_burn: [7, .3], g_rain: [8, .34], g_geo: [10, .3], g_h2: [13, .3], g_bolt: [16, .25], g_tide: [17, .35], g_fus: [19, .3], g_anti: [22, .35], g_mast: [23, .7], g_akku: [25, .25], g_star: [25, .35], g_salz: [27, .42], g_null: [28, .35], g_moon: [31, .4], g_nova: [33, .6],
 };
 // Teile: CPU und RAM kommen mit dem Ort, die Grafikkarte einen Ort später, KI-Chips ab dem Stellwerk
 const TEIL = { cpu: [1, .28, 0], ram: [1, .17, 0], gpu: [5, .28, 1], npu: [14, .2, 4], hdd: [4, .2, 1] }, NPUC = [4, 5, 6, 7, 8, 9, 10];
