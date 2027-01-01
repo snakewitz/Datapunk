@@ -19,3 +19,4 @@
 .erde{display:grid;grid-template-columns:1.3fr 1fr;gap:24px;align-items:center}.erde p{margin:0;font-size:16px;line-height:1.45}.erde b{display:block;font-size:20px}
 @media(max-width:1100px){.fuhre,.reg,.erde{grid-template-columns:1fr}.bt{grid-template-columns:1fr 1fr}}
 @media(prefers-reduced-motion:reduce){.kabine,.kist{transition:none}.st.kipp{animation:none}}
+.orb1 .hebel small,.erde .hebel small{color:#14131f}

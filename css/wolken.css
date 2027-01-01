@@ -18,3 +18,4 @@
 .std8 header b{display:block;font-size:28px}.std8 .vb{margin:16px 0;border:5px solid #14131f}.std8 .vb svg{display:block;width:100%;height:clamp(200px,32vh,340px)}.std8 .zell{margin-bottom:12px}.std8 p{margin:12px 0 0;font-size:18px;font-variant-numeric:tabular-nums}
 @media(max-width:1100px){.verk,.akku,.ange,.traum8{grid-template-columns:1fr}}
 @media(prefers-reduced-motion:reduce){.hebel,.hebel i:after,.ruf8 button,.traum8 button{transition:none}}
+.ab .btn:disabled{opacity:1;color:#14131f;background:#3dff9e}

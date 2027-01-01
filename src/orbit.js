@@ -37,8 +37,8 @@ export const ORBITAL = { // s.orb = { u Umlauf 0..1, n Umläufe, fl Flügel, w W
   // Abteile: 0 oben links, 1 oben rechts, 2 unten links, 3 unten rechts. Ruhig fährt sie, wenn links und rechts gleich viel liegt und das Schwere unten
   ruhig() { const [a, b, c, d] = [0, 1, 2, 3].map(i => this.abteil(i)), G = a + b + c + d; return G ? clamp(1 - Math.abs(a + c - b - d) / G * .9 - Math.max(0, a + b - c - d) / G * .5, 0, 1) : 0; },
   neigung() { const [a, b, c, d] = [0, 1, 2, 3].map(i => this.abteil(i)), G = a + b + c + d; return G ? (b + d - a - c) / G : 0; },
-  auf9() { return this.oben9(); }, // alles Gekaufte landet unten auf der Rampe
-  rampe(k, n = 1) { const o = this.orbInit(); o.R[k] = (o.R[k] || 0) + n; this.emit('fuhre', { st: 'rampe', k, n }); },
+  auf9() { return this.oben9() || this.aufMond(); }, // alles Gekaufte landet unten auf der Rampe
+  rampe(k, n = 1) { if (this.aufMond()) return this.liste(k, n); const o = this.orbInit(); o.R[k] = (o.R[k] || 0) + n; this.emit('fuhre', { st: 'rampe', k, n }); },
   laden(k, b) { const o = this.orbInit(); if (!(o.R[k] > 0) || !o.B[b] || this.kabKg() + this.kilo(k) > this.kabCap()) return false; if (!--o.R[k]) delete o.R[k]; o.B[b][k] = (o.B[b][k] || 0) + 1; return true; },
   entladen(k, b) { const o = this.orbInit(); if (!(o.B[b]?.[k] > 0)) return false; if (!--o.B[b][k]) delete o.B[b][k]; o.R[k] = (o.R[k] || 0) + 1; return true; },
   helferOpen() { return this.orbInit().gutF >= FUHRE.helfer; },

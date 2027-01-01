@@ -51,6 +51,7 @@ export const ARCHIV = { // Methoden für die Simulation. d.rolle = 'archiv'; s.a
   archInit() { const s = this.s; if (s.arch) return s.arch; s.arch = { L: [], t: 0, w: {}, ft: 300, n: 0 }; const h = s.net?.d?.hafen; if (h) h.tb = 1; return s.arch; }, // wer den Hafen schon vor 7.1 hatte, versorgt ihn weiter auch mit Rechenleistung
   istArch(d) { return d.rolle === 'archiv'; },
   setRolle(d, r = 'antwort') {
+    if (this.aufMond() && (r === 'spiel' || r === 'blitz')) { this.emit('echo', { r }); return false; } // 2,6 Sekunden hin und zurück, hier spielt niemand mit
     if (r === 'blitz' && this.blitze().length >= 4) { this.emit('blitzvoll', {}); return false; } const alt = d?.rolle || 'antwort', wechsel = d?.zwei === r; if (!d?.parts || !this.rolleOpen(r) || alt === r) return false; if (this.zweiOpen()) d.zwei = alt; else { delete d.zwei; if (this.spielOpen()) d.boot = 12; } if (r === 'antwort') delete d.rolle; else d.rolle = r; if (d.parts.hdd && !this.hatArch(d)) { this.give(d.parts.hdd); delete d.parts.hdd; } if (r === 'archiv') { this.archInit(); if (!this.s.arch.L.length) this.archNeu(); this.stock(d); }
     this.s.stats.rollen = (this.s.stats.rollen || 0) + 1; this.tat('teil', 1, 'rolle:' + r); this.merkNeu('Karte: ' + ROLLEN[r].n); this.archPut(); this.update(0); this.emit('ent', this.dev.get(d.id).e); this.emit('rolle', { d, r, wechsel }); return true;
   },
