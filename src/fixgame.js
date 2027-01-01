@@ -24,7 +24,7 @@ export const FIX = {
   melt: { t: 'Schmelze', d: 'Wähl drei gleiche Teile. Pump die Hitze in den grünen Bereich, dann schmiede das neue Teil.', win: 'Frisch geschmiedet' },
   crank: { t: 'Anlasser', d: 'Dreh die Maus im Kreis und halt das Tempo im grünen Bereich.', win: 'Läuft auf Hochtouren' },
   spark: { t: 'Übertakten', d: 'Halt die Maus, damit der Funke steigt. Bring ihn heil durch alle Engstellen bis zum Kern.', win: 'Hochgetaktet' },
-  crate: { t: 'Beutekiste', d: 'Schlag dreimal zu, wenn der Zeiger in der gelben Mitte steht. Jeder Volltreffer bringt mehr Glück.', win: 'Geplündert' },
+  crate: { t: 'Beutekiste', d: 'Schlag zu, wenn der Zeiger in der gelben Mitte steht. Je genauer, desto mehr Glück.', win: 'Geplündert' },
   spray: { t: 'Graffiti', d: 'Wähl ein Motiv und halt die Maus, um jede Schablone voll auszusprühen. Wer danebensprüht, verschwendet Farbe.', win: 'Gesprüht' },
   boss: { t: 'Endgegner', d: 'Greif die Bomben mit gedrückter Maus und wirf sie mit Schwung zurück. Drei Schilde schützen deinen Kern.', win: 'Besiegt' },
   route: { t: 'Netzknacker', d: 'Klick dreht ein Leitungsstück. Bring den Strom aus der Mitte zu jeder Lampe. Verschraubte Stücke sitzen schon richtig.', win: 'Netz geknackt' },

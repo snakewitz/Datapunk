@@ -37,7 +37,8 @@ const RESERVED = [[0, 0, 4, 1], [5, 0, 8, 1], [0, 3, 2, 8], [0, 1, 0, 2]]; // Ko
 export const newLight = () => ({ a: '#ff2f6d', b: '#12dfff', v: 1, fx: 'ruhig' });
 const newShare = () => ({ jobs: 0, res: 0, sec: 0 }); // Prozent der Rechenleistung, der Rest geht in den Verkauf
 
-const MESS = [[1, 9], [3, 8], [10, 8], [8, 9], [10, 5], [5, 9], [8, 3], [10, 3], [3, 2]];
+export const unterKlappe = (x, z, r) => z === r.d - 1 && x >= 1 && x <= 3; // Felder unter der Lieferklappe bleiben frei
+const MESS = [[0, 9], [3, 8], [10, 8], [8, 9], [10, 5], [5, 9], [8, 3], [10, 3], [3, 2]];
 const spawnMess = (cells, v) => cells.map(([cx, cz], i) => ({ id: 'm' + v + '_' + i, cx, cz, t: i % 5, a: (i * 2.4) % 6.3, v }));
 export function newState(chrome = 0, stats) {
   return { v: 7, credits: 400 + chrome * 60, xp: 0, level: 1, room: 0, uplink: 0, tafel: {}, tat: {}, erst: {}, m: {}, zeit: {}, inv: { rack: 1, g_hand: 1, srv1: 1, cpu1: 1, ram1: 1 },
@@ -343,7 +344,7 @@ export class Game {
   canPlace(k, cx, cz, rot, self = null) { // self: das Stück, das gerade umzieht, steht sich nicht selbst im Weg
     const r = this.room, isTray = baseId(k) === 'tray', low = baseId(k) === 'gully', cells = isTray || low ? [[cx, cz]] : footprint(cx, cz, rot, info(k).kind === 'deko'), F = !isTray && !low && info(k).kind !== 'deko' && DIRS[rot & 3].n; if (F && cells.some(([x, z]) => x + F[0] < 0 || z + F[1] < 0 || x + F[0] >= r.w || z + F[1] >= r.d)) return false; // Front an der Wand: da käme kein Kabel mehr heran
     return cells.every(([x, z]) => x >= 0 && z >= 0 && x < r.w && z < r.d && (isTray ? !this.trays.has(x + ',' + z) : low && this.gullies.has(x + ',' + z) ? false
-      : [undefined, self || undefined].includes(this.cells.get(x + ',' + z)) && !this.messAt.has(x + ',' + z) && (isTray || !(z === r.d - 1 && x >= 1 && x <= 3)) && !RESERVED.some(([a, b, c, d]) => x >= a && x <= c && z >= b && z <= d)));
+      : [undefined, self || undefined].includes(this.cells.get(x + ',' + z)) && !this.messAt.has(x + ',' + z) && (isTray || !unterKlappe(x, z, r)) && !RESERVED.some(([a, b, c, d]) => x >= a && x <= c && z >= b && z <= d)));
   }
   place(k, cx, cz, rot) {
     if (!this.s.inv[k] || !this.canPlace(k, cx, cz, rot)) return null; this.take(k);
@@ -585,7 +586,7 @@ export class Game {
     this.s[which]++; this.rebuild(); this.emit('panel'); this.emit('cables'); return true;
   }
   // Was die Vormieter liegen ließen
-  moveMess(n) { const c = []; for (let i = 0; c.length < 12 && i < 400; i++) { const x = Math.floor(this.rnd() * n.w), z = Math.floor(this.rnd() * n.d); if (!this.cells.has(x + ',' + z) && !(x < 9 && z < 2) && !(x < 3 && z < 9) && !c.some(q => q[0] === x && q[1] === z)) c.push([x, z]); } this.s.mess.push(...spawnMess(c, n.cost / 300)); }
+  moveMess(n) { const c = []; for (let i = 0; c.length < 12 && i < 400; i++) { const x = Math.floor(this.rnd() * n.w), z = Math.floor(this.rnd() * n.d); if (!this.cells.has(x + ',' + z) && !(x < 9 && z < 2) && !(x < 3 && z < 9) && !unterKlappe(x, z, n) && !c.some(q => q[0] === x && q[1] === z)) c.push([x, z]); } this.s.mess.push(...spawnMess(c, n.cost / 300)); }
 
   // ---------- Aufträge ----------
   rollOffers() {
