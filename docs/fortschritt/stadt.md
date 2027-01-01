@@ -1,0 +1,35 @@
+# Die Stadt antwortet
+
+Ausgangspunkt ist ein Einwand vom 1. Januar 2027: Dass ein Hochhaus Licht bekommt, weil nebenan ein Server rechnet, ergibt keinen Sinn. Daten sind kein Strom. Die Idee, dass die Stadt auf den Fortschritt reagiert, soll aber bleiben und wachsen.
+
+## Der rote Faden
+
+Die Stadt hat Strom, Züge, Kräne und Lampen genug. Was fehlt, ist die Steuerung. Die Konzerne haben überall die Server gestellt und sich dann zurückgezogen: Vertrag gekündigt, Lizenz abgelaufen, Rechenzentrum verkauft. Seitdem wartet die Technik auf ein Ja, das niemand mehr schickt. Wer ein Viertel anschließt, übernimmt dort die Steuerung, und was stillstand, bewegt sich wieder.
+
+Drei Regeln:
+
+1. Ein Viertel ändert etwas, das ein Server wirklich steuert.
+2. Man sieht es vom Fenster aus, ohne hinzufliegen, und es bleibt.
+3. Mit der Stufe des Viertels kommt mehr dazu, nicht nur eine größere Zahl.
+
+## Je Viertel
+
+| Viertel | Warum es stillstand | Was deine Server steuern | Was man sieht | Was später dazukommt | Stand |
+|---|---|---|---|---|---|
+| Nudelgasse | Der Bestellfunk ist abgeschaltet | Bestellungen und Lieferdrohnen | Zwei Drohnen starten an der Nudelbar und liefern an die Balkone gegenüber | Bis zu sieben Drohnen | gebaut |
+| Wohnturm 9 | Lotus hat die Haussteuerung gekündigt | Licht, Türen, Aufzüge | Elf Stockwerke gehen an, zwei Aufzüge fahren | Ab Stufe 4 hängt eine Lichterkette auf dem Dach | gebaut |
+| Hafen | Die Frachtlisten sind weg, kein Kran weiß, was wohin gehört | Kräne und Containerlager | Die Kräne heben wieder, im gleichen Takt | Mehr Schiffe am Kai | mit 7.3 |
+| Spielhallen | Der Spielserver steht am anderen Ende der Welt | Spiele in Echtzeit | Die Hallen leuchten im Takt der laufenden Runde | Finale auf der Fassade | mit 7.3 |
+| Unterstadt | Offiziell gibt es sie nicht | Pumpen und Lampen unter den Brücken | Lampen gehen in einer Reihe an | Schmuggelboote mit Laternen | mit 7.3 |
+| Filmstudios | Die Rechenzeit wurde zu teuer | Bildberechnung | Trailer auf den Hochhäusern, den deine Karten gerechnet haben | Abspann mit deinem Namen | 7.3 |
+| Klinikviertel | Landesystem ohne Wartung | Landelichter und Flugfreigabe | Der Rettungshubschrauber landet nachts | Zweiter Landeplatz | 7.4 |
+| Magnetbahn | Die Weichen stehen auf Handbetrieb | Weichen und Fahrplan | Der Nachtzug fährt hell am Fenster vorbei | Dichterer Takt | 7.4 |
+| Börse | Die Konzerne haben die kurzen Leitungen | Handel | Dein Name läuft über die große Tafel | Platz nach oben | 7.5 |
+| Traumsalons | Die Träume ruckeln | Träume | Die Fenster der Brücke schimmern | Farben wechseln mit dem Traum | 7.6 |
+| Stadtwache | Die Kameras sehen weg | Leitstelle | Blaulichter fahren nach deinen Karten | Ruhigere Straßen | 7.7 |
+| Kurogane-Labor | Jemand hört mit | Abgeschirmte Leitung | Nachts steht ein Strahl über dem Dach | Er antwortet | 7.7 |
+| Androidenwerk | Die Köpfe sind leer | Angelernte Köpfe | Neue Gesichter auf der Straße | Manche grüßen | 7.8 |
+| Orbitalaufzug | Der Takt ist verloren | Die Kabinen am Seil | Die Lichter am Seil laufen in deinem Rhythmus | Mehr Kabinen | 7.9 |
+| Mondfähre | Keine Landehilfe | Anflug | Landelichter am Krater | Regelmäßige Fracht | 8.0 |
+
+Gebaut wird eine Antwort immer zusammen mit dem Ort, an dem man sie am besten sieht. Im Quelltext liegt das in `src/viertel.js`.

@@ -10,7 +10,7 @@ export const NODES = {
   kit: { n: 'Reisegepäck', d: 'Zwei fertige Server, Stromleiste und Switch liegen im Gepäck. Jetzt und nach jedem Neuanfang.', c: 1, p: [50, 68], r: ['start'], z: 'case' },
   jobs: { n: 'Vierter Auftrag', d: 'Vier Aufträge laufen gleichzeitig statt drei.', c: 2, p: [50, 45], r: ['kit'], z: 'job' },
   lung: { n: 'Tiefe Lunge', d: 'Fünf Tauchgänge auf Vorrat statt drei.', c: 3, p: [40, 23], r: ['jobs'], z: 'dive' },
-  night: { n: 'Nachtarbeit', d: 'Wenn das Spiel zu ist, arbeiten deine Server bis zu 14 statt 8 Stunden weiter.', c: 3, p: [61, 23], r: ['jobs'], z: 'moon' },
+  night: { n: 'Nachtmensch', d: 'In der tiefen Nacht verdienen deine Server 15 % mehr.', c: 3, p: [61, 23], r: ['jobs'], z: 'moon' },
   luck: { n: 'Glücksbringer', d: 'Geister, Kurierdrohnen und Datenstürme kommen 25 % öfter.', c: 1, p: [77, 71], r: ['start'], z: 'luck' },
   hunt: { n: 'Viertes Kopfgeld', d: 'Vier Kopfgelder laufen gleichzeitig statt drei.', c: 2, p: [69, 48], r: ['luck'], z: 'aim' },
   crate: { n: 'Doppelter Boden', d: 'Jede vierte Beutekiste füllt sich nach dem Öffnen wieder auf.', c: 3, p: [89, 47], r: ['luck'], z: 'crate' },

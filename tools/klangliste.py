@@ -32,6 +32,7 @@ FX = {
     'druck': [(RED('R29_27'), .55, 1.1, {'hp': 28}), (RED('R29_27'), 6.3, 1.7, {'hp': 28}), (RED('R29_27'), 9.44, 1.3, {'hp': 28}), (RED('R29_27'), 11.09, 1.6, {'hp': 28})],
     # Werkzeug und Antrieb
     'ratsche': many(RED('R18_01'), [(9.6, .16), (10.52, .18), (16.0, .26), (19.08, .2), (20.36, .24), (3.02, .12)], 0, B) + [(W(133), 0, .2, {})],
+    'anriss': many(RED('crank_car'), [(.95, .8), (2.95, .9), (3.95, .8), (4.95, .8), (5.95, .9), (6.95, .8)], 0, {'aus': .12}), 'husten': [(RED('crank_car'), 15, 1.9, {'aus': .4}), (RED('crank_car'), 16.5, 2.2, {'aus': .5})], 'motoran': [(RED('R05_48'), 5, 5.4, {'aus': 2.2, 'weich': 1})], 'tuckern': [(RED('go_cart'), 4, 3.2, {'aus': 1.6, 'ein': .25, 'weich': 1})],
     'surren': [(I('MechanicalMetals'), 9.8, .95, {'lp': 12000}), (I('MechanicalMetals'), 11.75, 1.1, {'lp': 12000}), (RED('R18_19'), .54, .8, B), (RED('R18_19'), 2.55, 1.3, B)],
     'servo': [(RED('MOTRSrvo'), a, d, {'band': 1, 'ein': .03, 'aus': .12, 'weich': 1, 'hp': 120}) for a, d in ((1.0, .5), (4.2, .6), (9.1, .55), (19.68, .7), (21.2, .5), (26.1, .9))],
     'bohrer': [(K('opengameart/drill-2'), 0, 1.0, {'aus': .2}), (K('opengameart/drill-1'), .02, 1.3, {'aus': .3})],

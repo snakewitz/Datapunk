@@ -28,10 +28,10 @@ export const TAFEL = {
   reserve: F('bau', 3, 'Stille Reserve', 'Fällt ein Server aus, arbeitet er noch zwei Minuten lang weiter. Zeit genug, um in Ruhe hinzugehen.'),
   passt: F('bau', 3, 'Passt schon', 'In jedes Gehäuse gehen Teile, die eine Stufe höher sind als erlaubt.'),
 
-  instinkt: F('leit', 0, 'Kabel-Instinkt', 'Klick zwei Anschlüsse im selben Rack an, und das Kabel findet seinen Weg allein.'),
+  instinkt: F('leit', 0, 'Kabelkamm', 'G richtet alle Kabel eines Racks aus. Eins nach dem anderen gleitet auf seinen saubersten Weg.'),
   faden: F('leit', 0, 'Ruhiger Faden', 'Ein schiefes Kabel beendet deine Serie nicht mehr.'),
   rest: F('leit', 0, 'Restrolle', 'Kabel kosten nichts mehr.'),
-  weit: F('leit', 1, 'Weitblick', 'Der Kabel-Instinkt reicht durch den ganzen Raum.', { b: 'instinkt' }),
+  weit: F('leit', 1, 'Weitblick', 'Mit einem Kabel in der Hand reichst du mehr als doppelt so weit.', { b: 'instinkt' }),
   ohr: F('leit', 1, 'Gutes Gehör', 'Bei jedem Ticket hörst du sofort, was es nicht ist. Eine falsche Ursache fällt gleich weg.'),
   schott: F('leit', 1, 'Schott', 'Viren springen nicht mehr auf andere Server über.'),
   griff: F('leit', 2, 'Ein Griff, ein Rack', 'G verkabelt ein ganzes Rack, Server für Server.', { b: 'weit' }),
@@ -63,7 +63,7 @@ export const TAFEL = {
   jagd: F('leute', 2, 'Viertes Kopfgeld', 'Vier Kopfgelder laufen gleichzeitig statt drei.', { br: 'hunt' }),
   stamm: F('leute', 2, 'Gern geschehen', 'Gelöste Tickets bringen doppelt so viel Vertrauen.'),
   rabatt: F('leute', 2, 'Alte Freunde', 'Teile und Geräte kosten 5 % weniger.'),
-  nacht: F('leute', 3, 'Nachtarbeit', 'Ist das Spiel zu, arbeiten deine Server bis zu 14 statt 8 Stunden weiter.'),
+  nacht: F('leute', 3, 'Platz beim Nachbarn', 'Die Gasse leiht dir Regale. In deinen Lagerschrank passt die Hälfte mehr.'),
   boden: F('leute', 3, 'Doppelter Boden', 'Jede vierte Beutekiste füllt sich nach dem Öffnen wieder auf.', { br: 'crate' }),
   andrang: F('leute', 3, 'Andrang halten', 'Datenstürme dauern doppelt so lange.'),
 };

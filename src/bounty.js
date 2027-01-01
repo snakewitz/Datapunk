@@ -13,7 +13,7 @@ export const BOUNTY = {
   layers: { t: n => `Räum ${n} Schichten in der Datenmine leer`, n: [3, 5, 7], art: 'layers', on: g => g.s.stats.dives > 0 },
   bosses: { t: () => 'Besieg einen Endgegner', n: [1], art: 'bosses', on: g => g.s.boss > 0 },
   ghosts: { t: n => n > 1 ? `Fang ${n} Datengeister` : 'Fang einen Datengeist', n: [1, 2], art: 'ghosts', on: g => g.deeds >= 5 },
-  cranks: { t: n => n > 1 ? `Wirf ${n} Mal eine Stromquelle an` : 'Wirf eine Stromquelle mit dem Anlasser an', n: [1, 2], art: 'cranks', on: gens },
+  cranks: { t: n => n > 1 ? `Wirf ${n} Mal eine Stromquelle an` : 'Wirf eine Stromquelle an', n: [1, 2], art: 'cranks', on: gens },
   tickets: { t: n => n > 1 ? `Lös ${n} Tickets` : 'Lös ein Ticket', n: [1, 2], art: 'repairs', on: g => g.s.stats.tickets > 0 },
   melts: { t: () => 'Verschmilz drei gleiche Teile', n: [1], art: 'melts', on: g => has(g, 'd_melt') },
   ocs: { t: n => n > 1 ? `Übertakte ${n} Mal einen Server` : 'Übertakte einen Server', n: [1, 2], art: 'ocs', on: g => g.s.stats.ocs > 0 && [...g.dev.values()].filter(x => g.canOc(x.d)).length > 2 },

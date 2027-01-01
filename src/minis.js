@@ -14,7 +14,7 @@ export const MINIS = {
   heat: { n: 'Überhitzung', d: 'Glut kühlen', c: '#ff7a4d', art: '<path d="M31 4c3 11 17 16 17 33a18 18 0 01-36 0c0-8 5-12 7-18 4 3 5 6 5 10 5-6 8-14 7-25zM30 34c-4 5-7 8-7 12a7 7 0 0014 0c0-4-3-7-7-12z" fill-rule="evenodd"/>' },
   load: { n: 'Überlastung', d: 'Im grünen Bereich klicken', c: '#19d8e8', art: '<path d="M5 44a25 25 0 0150 0v6H5zM30 27a17 17 0 00-17 16h12l15-16-7 17h14a17 17 0 00-17-17z" fill-rule="evenodd"/>' },
   spark: { n: 'Übertakten', d: 'Funken durchlenken', ex: 'oc' },
-  crank: { n: 'Anlasser', d: 'Maus im Kreis drehen', ex: 'crank' },
+  crank: { n: 'Anwerfen', d: 'Seil ziehen, Schalter umlegen', ex: 'crank' },
   melt: { n: 'Schmelze', d: 'Pumpen und schmieden', ex: 'melt' },
   crate: { n: 'Beutekiste', d: 'Im richtigen Moment zuschlagen', ex: 'crate' },
   spray: { n: 'Graffiti', d: 'Schablonen aussprühen', ex: 'spray' },

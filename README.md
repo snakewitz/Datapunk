@@ -68,7 +68,8 @@ Dann `http://localhost:8080` öffnen.
 | `src/optionen.js` | Standardwerte der Einstellungen |
 | `src/grow.js` | Langzeit-Fortschritt: Drohnen, Stammkunden, Schmelze, Datengeist |
 | `src/buddies.js`, `src/courier.js` | Drohnen, Datengeist und verirrte Kurierdrohne im Raum |
-| `src/meltgame.js`, `src/crankgame.js`, `src/sparkgame.js` | Minispiele Schmelze, Anlasser und Übertakten |
+| `src/lagerregeln.js`, `src/lager.js`, `src/lagerview.js` | Lagerschrank: Regeln, Möbel, offener Schrank im Tablet |
+| `src/meltgame.js`, `src/crankgame.js`, `src/sparkgame.js` | Minispiele Schmelze, Anwerfen (Zugleine und Synchronoskop) und Übertakten |
 | `src/boss.js`, `src/bossgame.js` | Leiter der Endgegner und der Kampf |
 | `src/mine.js`, `src/minegame.js` | Datenmine: Logik ohne Raten und die Bühne dazu |
 | `src/brain.js`, `src/brainview.js` | Chromhirn: dauerhafte Fähigkeiten für Chrom |

@@ -16,13 +16,13 @@ export class Bank {
   }
   async load(name) { if (this.S[name]) return; this.S[name] = 1; const [J, a] = await Promise.all([get(name + '.json'), get(name + '.ogg')]); if (!J || !a) { delete this.S[name]; return; } const buf = await this.c.decodeAudioData(a.slice(0)); for (const k in J) this[':' + k] = { buf, V: J[k] }; }
   has(n) { return !!this[':' + n]; }
-  // o: g Lautstärke, r Tempo und Höhe, j Streuung, at Zeitpunkt, d Höchstdauer, i feste Variante, lp/hp Filter, pan, send Hall, a Einblenden, to/tt Höhe gleitet, out Ziel
+  // o: g Lautstärke, r Tempo und Höhe, j Streuung, at Zeitpunkt, d Höchstdauer, i feste Variante, lp/hp Filter, lz/lt der Tiefpass fährt in lt Sekunden auf lz, pan, send Hall, a Einblenden, to/tt Höhe gleitet, out Ziel
   hit(n, o = {}) {
     const B = this[':' + n], c = this.c; if (!B || this.n > 72 || !(o.g ?? 1)) return 0; const t = Math.max(c.currentTime, o.at || 0), w = this.when[n]; if (w !== undefined && Math.abs(t - w) < .012 && o.i === undefined) return 0; this.when[n] = t;
     let i = o.i; if (i === undefined) { i = Math.floor(R() * B.V.length); if (i === this.last[n] && B.V.length > 1) i = (i + 1 + Math.floor(R() * (B.V.length - 1))) % B.V.length; this.last[n] = i; }
     const [at, len] = B.V[i], j = o.j ?? .045, r = (o.r || 1) * (1 + (R() * 2 - 1) * j), s = c.createBufferSource(), g = c.createGain(), v = (o.g ?? 1) * (j ? 1 + (R() * 2 - 1) * .14 : 1), D = Math.min(len / r, o.d || 99); s.buffer = B.buf; s.playbackRate.value = r; if (o.to) { s.playbackRate.setValueAtTime(r, t); s.playbackRate.linearRampToValueAtTime(r * o.to, t + (o.tt || D)); }
     if (o.a) { g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + o.a); } else g.gain.setValueAtTime(v, t); if (o.d && o.d < len / r) { const f = Math.min(.12, D * .4); g.gain.setValueAtTime(v, t + D - f); g.gain.linearRampToValueAtTime(0, t + D); }
-    let x = s; for (const [k, ty] of [['hp', 'highpass'], ['lp', 'lowpass']]) if (o[k]) { const f = c.createBiquadFilter(); f.type = ty; f.frequency.value = o[k]; f.Q.value = .5; x.connect(f); x = f; } x.connect(g); x = g; if (o.pan) { const p = c.createStereoPanner(); p.pan.value = o.pan; g.connect(p); x = p; }
+    let x = s; for (const [k, ty] of [['hp', 'highpass'], ['lp', 'lowpass']]) if (o[k]) { const f = c.createBiquadFilter(); f.type = ty; f.frequency.value = o[k]; f.Q.value = .5; if (k === 'lp' && o.lz) { f.Q.value = 1.1; f.frequency.setValueAtTime(o.lp, t); f.frequency.exponentialRampToValueAtTime(o.lz, t + (o.lt || D)); } x.connect(f); x = f; } x.connect(g); x = g; if (o.pan) { const p = c.createStereoPanner(); p.pan.value = o.pan; g.connect(p); x = p; }
     x.connect(o.out || this.out); if (o.send !== 0) { const q = c.createGain(); q.gain.value = o.send ?? .14; x.connect(q); q.connect(o.wet || (o.out ? this.wetFar : this.wet)); }
     s.start(t, at, Math.min(len, D * r * (o.to > 1 ? o.to : 1) + .02)); this.n++; s.onended = () => { this.n--; x.disconnect(); }; return D;
   }

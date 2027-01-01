@@ -9,7 +9,7 @@ import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { G, CELL, U, RACK_BASE, ITEMS, CABLE, UPLINK } from './data.js';
 import { City } from './city.js';
-import { Street } from './street.js';
+import { Street } from './street.js'; import { Viertel } from './viertel.js'; import { schrank } from './lager.js';
 import { Life } from './life.js';
 import { makeNear } from './near.js';
 import { makeSpace } from './space.js';
@@ -201,7 +201,7 @@ export class World {
     if (this.sign) { this.sign.traverse(o => { o.geometry?.dispose(); if (o.material && o.material !== this.kitOn) { o.material.map?.dispose(); o.material.dispose(); } }); this.sign.removeFromParent(); }
     const S = signGeo(this.g.s.firm), g = this.sign = new THREE.Group(), add = (ge, m) => { const o = new THREE.Mesh(ge, m); g.add(o); return o; }; g.position.set(1.85, 2.44, 0); const b = add(S.kit, this.kitOn); b.castShadow = b.receiveShadow = true; g.gas = add(S.main, gasMat('#ffc21a', 1.55)); add(S.line, gasMat('#19d8ff', 1.25)); const h = g.halo = add(new THREE.PlaneGeometry(3, 1.1), new THREE.MeshBasicMaterial({ map: haloTex(S), color: '#ffb52a', transparent: true, opacity: .55, blending: THREE.AdditiveBlending, depthWrite: false })); h.position.z = .004; this.roomG.add(g); (this.trophy ||= new Trophies(this)).build();
   }
-  makeCity() { this.city = new City(); Object.assign(this.city.u, this.wmir.u); this.city.street = new Street(this.city); this.city.life = new Life(this.city); patchCity(this.city); this.scene.add(this.city.g); }
+  makeCity() { this.city = new City(); Object.assign(this.city.u, this.wmir.u); this.city.street = new Street(this.city); this.city.life = new Life(this.city); this.city.viertel = new Viertel(this.city, () => this.g); patchCity(this.city); this.scene.add(this.city.g); }
 
   // ---------- Feste Einrichtung ----------
   makeFixtures() {
@@ -264,7 +264,7 @@ export class World {
   entGroup(e) {
     const g = new THREE.Group(), flat = e.kind === 'tray' || e.kind === 'gully', [x, z] = flat ? [e.cx * CELL + 12, e.cz * CELL + 12] : centerOf(e); g.position.set(x * G, 0, z * G); g.rotation.y = (flat ? 0 : e.rot) * Math.PI / 2; const rec = { g, e, devs: new Map() }, add = (ge, m, sh = true) => { const o = new THREE.Mesh(ge, m); o.castShadow = sh; o.receiveShadow = true; g.add(o); return o; };
     if (e.kind === 'tray') add(this.trayGeo, this.kitOn); else if (e.kind === 'gully') { add(this.gullyGeo, this.kitOn); add(this.gullyG, this.gullyM, false).renderOrder = 2; }
-    else if (e.kind === 'deko') rec.spin = this.deko(e.item, add);
+    else if (e.item === 'd_lager') { rec.lager = schrank(add, this.kitOn); rec.lager(this.lagerK()); } else if (e.kind === 'deko') rec.spin = this.deko(e.item, add);
     else if (e.kind === 'gen') rec.gen = this.genModel(e.item, add);
     else if (e.kind === 'rack') { add(this.rackG(this.lack(e), e.item), this.kitOn); rec.strip = add(this.stripGeo, new THREE.MeshBasicMaterial({ color: '#1c3a40' }), false);
       for (const d of e.devs) { const f = device(d.item, d.parts, this.time, d.parts && this.g.rolleOpen() ? d.rolle || 'antwort' : ''), o = new THREE.Group(), body = new THREE.Mesh(f.geo, f.kit[0]), front = new THREE.Mesh(f.front, f.face[0]); body.receiveShadow = front.receiveShadow = true; o.add(body, front); if (this.g.ocLv(d)) o.add(this.flame(this.g.ocLv(d))); o.position.y = (RACK_BASE + d.slot * U) * G; g.add(o); rec.devs.set(d.id, { body, front, f, d, on: false }); } }
@@ -273,6 +273,7 @@ export class World {
     if (!flat) { const s = new THREE.Mesh(new THREE.PlaneGeometry(e.kind === 'deko' ? 1.1 : 1.9, e.kind === 'deko' ? 1.1 : 1.3).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: this.softT, color: '#000008', transparent: true, opacity: .8, depthWrite: false })); s.position.y = .005; s.userData.ao = true; g.add(s); }
     return rec;
   }
+  lagerK() { return Math.min(1, this.g.lagerN() / this.g.lagerMax()); } lagerStand() { for (const r of this.ents.values()) r.lager?.(this.lagerK()); } // wie voll der Lagerschrank aussieht
   deko(k, add) {
     const raw = add, box = (w, h, d, x = 0, y = 0, z = 0) => bev(w, h, d, x, y, z, Math.min(.012, w * .2, h * .2, d * .2)), met = (c, r = .4) => skin(c, r), glow = (c, i = 1.8) => new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(i) }), cyl = (a, b, h, y, n = 24) => new THREE.CylinderGeometry(a, b, h, n).translate(0, y, 0);
     add = (ge, m, sh) => raw(m.isMeshStandardMaterial ? proj(ge) : ge, m, sh);

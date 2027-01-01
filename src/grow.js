@@ -18,7 +18,7 @@ export { RARE };
 // Drohnen nehmen einem ab, was man selbst oft genug gemacht hat. cnt: wird mitgezählt, need: so oft für jede Stufe
 export const DRONES = {
   spin: { name: 'Kabelspinne', lv: 7, cnt: 'star3', was: 'neue Kabel mit drei Sternen', need: [40, 90, 170, 280, 420], t: [40, 28, 20, 13, 8], desc: 'Nimmt sich dein schlechtestes Kabel und verlegt es sauber neu, wenn es einen besseren Weg gibt.', stat: n => `Alle ${n} s ein Kabel` },
-  claw: { name: 'Sortierkralle', lv: 10, cnt: 'sorted', was: 'sortierte Teile', need: [200, 450, 850, 1500, 2500], t: [9, 7, 5, 3.5, 2.5], desc: 'Sortiert am Tisch weiter, wenn du weg bist. Ab Stufe 3 holt sie Kisten selbst aus dem Gepäck.', stat: n => `Alle ${String(n).replace('.', ',')} s ein Teil` },
+  claw: { name: 'Sortierkralle', lv: 10, cnt: 'sorted', was: 'sortierte Teile', need: [200, 450, 850, 1500, 2500], t: [9, 7, 5, 3.5, 2.5], desc: 'Sortiert am Tisch weiter, während du etwas anderes machst. Ab Stufe 3 holt sie Kisten selbst aus dem Gepäck.', stat: n => `Alle ${String(n).replace('.', ',')} s ein Teil` },
   medic: { name: 'Schrauberdrohne', lv: 13, cnt: 'repairs', was: 'behobene Störungen', need: [20, 50, 100, 180, 300], t: [60, 45, 32, 22, 14], desc: 'Behebt Störungen, um die du dich nicht kümmerst.', stat: n => `Repariert nach ${n} s` },
   bee: { name: 'Taktbiene', lv: 16, cnt: 'ocs', was: 'Takte von Hand', need: [40, 80, 140, 220, 320], t: [240, 170, 120, 80, 50], desc: 'Übertaktet nach und nach alle Server, wenn es höchstens ein Zwanzigstel deines Geldes kostet.', stat: n => `Alle ${n} s ein Takt` },
 };
@@ -59,11 +59,11 @@ export const GROW = {
   loyal(c) { return Math.min(10, Math.floor(Math.sqrt(this.s.rep[c] || 0))); },
   loyalNext(c) { const n = this.loyal(c); return n >= 10 ? 0 : (n + 1) ** 2 - (this.s.rep[c] || 0); },
   // Schmelze: drei gleiche Teile werden eins der nächsten Stufe
-  meltInfo(k) { const a = ITEMS[k]; if (!a?.part) return null; const nk = a.part + (a.tier + 1) + (a.v || ''), b = ITEMS[nk]; if (!b || a.price * 3 > b.price * .9) return null; /* ganz oben lohnt es sich nicht mehr */ return { k, to: nk, fee: Math.round(Math.max(b.price * .08, b.price * .62 - a.price * 3)), lvl: b.lvl, ok: this.s.level >= b.lvl - 2, n: this.s.inv[k] || 0 }; },
-  meltList() { return Object.keys(this.s.inv).map(k => this.meltInfo(k)).filter(m => m && m.n >= 3).sort((a, b) => ITEMS[b.to].tier - ITEMS[a.to].tier); },
+  meltInfo(k) { const a = ITEMS[k]; if (!a?.part) return null; const nk = a.part + (a.tier + 1) + (a.v || ''), b = ITEMS[nk]; if (!b || a.price * 3 > b.price * .9) return null; /* ganz oben lohnt es sich nicht mehr */ return { k, to: nk, fee: Math.round(Math.max(b.price * .08, b.price * .62 - a.price * 3)), lvl: b.lvl, ok: this.s.level >= b.lvl - 2, n: this.vorrat(k), lager: this.imLager(k) }; },
+  meltList() { return [...new Set([...Object.keys(this.s.inv), ...Object.keys(this.lagerDa() && this.s.lager?.i || {})])].map(k => this.meltInfo(k)).filter(m => m && m.n >= 3).sort((a, b) => ITEMS[b.to].tier - ITEMS[a.to].tier); },
   canMelt(k) { const m = this.meltInfo(k); return !!m && m.ok && m.n >= 3 && this.s.credits >= m.fee; },
   melt(k, rank = 'C') {
-    if (!this.canMelt(k)) return null; const m = this.meltInfo(k); this.s.credits -= m.fee; for (let i = 0; i < 3; i++) this.take(k); const back = rank === 'S' ? Math.round(m.fee * .5) : rank === 'A' ? Math.round(m.fee * .25) : 0; this.s.credits += back;
+    if (!this.canMelt(k)) return null; const m = this.meltInfo(k); this.s.credits -= m.fee; for (let i = 0; i < 3; i++) this.ausVorrat(k); const back = rank === 'S' ? Math.round(m.fee * .5) : rank === 'A' ? Math.round(m.fee * .25) : 0; this.s.credits += back;
     this.give(m.to); this.s.stats.melts = (this.s.stats.melts || 0) + 1; const core = rank === 'S' ? this.sRank() : 0; this.emit('inv'); return { to: m.to, back, core };
   },
   // Datengeist: spukt ab und zu durch den Raum, wer ihn fängt, kassiert
@@ -86,8 +86,6 @@ export const GROW = {
   ready(k, sec) { const s = this.s, T = s.fun ||= {}; if ((T[k] || 0) > s.stats.time) return false; T[k] = s.stats.time + sec; return true; },
   petCat() { if (!this.ready('cat', 150)) return 0; const v = Math.round(this.huntPay() * .4); this.earn(v); return v; },
   botGift() { if (!this.ready('bot', 280)) return null; const q = this.rnd() < .5 ? ['bridge', 1] : ['tray', 2]; this.give(...q); return { k: q[0], n: q[1] }; },
-  // Nachtschicht: solange das Spiel zu ist, läuft alles gedrosselt weiter, höchstens acht Stunden
-  awayPay(sec) { if (!(sec > 300)) return 0; this.update(0); return Math.round((this.gross || 0) * Math.min(sec, this.ab('nacht') || this.br('night') ? 50400 : 28800) * .2); },
   // Kurierdrohne: lässt ein Paket mit Teilen, Geld und manchmal Können da
   courierTick(dt) { const s = this.s; if (this.ghostOn || this.courierOn || this.busy || s.probe || this.deeds < 20) return; s.courT -= dt * this.mod('luck'); if (s.courT <= 0) this.callCourier(); },
   callCourier() { this.courierOn = true; this.s.courT = 330 + this.rnd() * 260; this.emit('courier'); return true; },

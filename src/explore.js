@@ -6,7 +6,7 @@ const st = k => g => g.s.stats[k] > 0, any = o => Object.keys(o || {}).length > 
 // n: Name, how: wo und womit, lv: ab Level, ok: schon gemacht?, to: passende Tabletseite oder die Kommandozentrale (cmd), j: Reiter dort, art: Symbol oder Zeichnung, go: Marken danach [Zähler, erste Marke, Faktor, Text]
 export const EXPLORE = {
   clean: { n: 'Aufräumen', how: 'Geh zum Müll und halt die Maus gedrückt. Manchmal liegt Brauchbares darunter.', lv: 1, ok: st('cleaned'), art: 'cleaned', c: '#8dff9e', go: ['cleaned', 6, 2.2, n => `${n}-mal aufräumen`] },
-  cable: { n: 'Kabel verlegen', how: 'Leere Hand, dann von Buchse zu Buchse. Sauber geführt gibt es drei Sterne.', lv: 1, ok: st('cables'), art: 'cables', c: '#ff9a3d', go: ['cables', 12, 2.5, n => `${n} Kabel verlegen`] },
+  cable: { n: 'Kabel verlegen', how: 'Leere Hand, dann Buchse anklicken und das Ziel. Wer mag, legt Ecke für Ecke selbst.', lv: 1, ok: st('cables'), art: 'cables', c: '#ff9a3d', go: ['cables', 12, 2.5, n => `${n} Kabel verlegen`] },
   dist: { n: 'Stadtnetz', how: 'Schließ an der Monitorwand ein Viertel an.', lv: 1, ok: st('dists'), to: 'cmd', j: 'net', art: 'dists', c: '#12dfff', go: ['dists', 3, 1.7, n => `${n} Viertel anschließen`] },
   job: { n: 'Aufträge', how: 'Nimm an der Monitorwand einen Auftrag an und liefer pünktlich.', lv: 1, ok: st('jobs'), to: 'cmd', j: 'work', art: 'jobs', c: '#ff5c8d', go: ['jobs', 3, 2.6, n => `${n} Aufträge erledigen`] },
   rang: { n: 'Rang S', how: 'Spiel irgendein Minispiel fehlerfrei und schnell.', lv: 1, ok: st('srank'), art: 'srank', c: '#ffd92e', go: ['srank', 4, 2.2, n => `${n}-mal Rang S`] },
@@ -16,7 +16,7 @@ export const EXPLORE = {
   port: { n: 'Durchführung', how: 'Klick beim Kabelziehen auf eine Bürste im Kabelkanal. R wechselt, wo das Kabel wieder herauskommt.', lv: 1, ok: st('ports'), art: 'ports', c: '#ff6fae', go: ['ports', 4, 2.2, n => `${n} Kabel durchführen`] },
   strip: { n: 'Server aufrüsten', how: 'Ziel auf einen Server und halt U für das nächste Gehäuse. R halten holt alle Teile heraus.', lv: 4, ok: st('cases'), art: '<path d="M8 34h44v18H8zM30 4l16 16H36v10H24V20H14z"/>', c: '#ffd92e', go: ['cases', 3, 2.2, n => `${n} Gehäuse aufrüsten`] },
   fix: { n: 'Störungen beheben', how: 'Klick einen kaputten Server an. Jede Störung hat ihr eigenes Minispiel.', lv: 1, ok: st('repairs'), art: 'repairs', c: '#9d7bff', go: ['repairs', 5, 2.6, n => `${n} Störungen beheben`] },
-  crank: { n: 'Anlasser', how: 'Klick kurz auf eine Stromquelle, zum Beispiel dein Schwungrad.', lv: 1, ok: st('cranks'), art: 'cranks', c: '#19d8e8', go: ['cranks', 4, 2.6, n => `${n}-mal anwerfen`] },
+  crank: { n: 'Zugleine', how: 'Klick kurz auf eine Stromquelle, zum Beispiel dein Schwungrad.', lv: 1, ok: st('cranks'), art: 'cranks', c: '#19d8e8', go: ['cranks', 4, 2.6, n => `${n}-mal anwerfen`] },
   foto: { n: 'Kabelfoto', how: 'Drück P und fotografier dein schönstes Rack.', lv: 1, ok: st('fotos'), to: 'album', art: '<path d="M8 18h10l4-7h16l4 7h10v31H8zM30 23a10 10 0 100 20 10 10 0 000-20zm0 5a5 5 0 110 10 5 5 0 010-10z" fill-rule="evenodd"/>', c: '#7ff0ff' },
   spray: { n: 'Graffiti', how: 'Klick mit leerer Hand auf die Seite oder Rückwand eines Racks.', lv: 1, ok: st('sprays'), art: 'sprays', c: '#ff5c8d', go: ['sprays', 2, 2.4, n => `${n} Racks besprühen`] },
   oc: { n: 'Übertakten', how: 'Ziel auf einen laufenden Server und drück B.', lv: 2, ok: st('ocs'), art: '<path d="M36 5L12 35h15l-5 20 26-32H33z"/>', c: '#ffd92e', go: ['ocs', 4, 2.2, n => `${n}-mal übertakten`] },
