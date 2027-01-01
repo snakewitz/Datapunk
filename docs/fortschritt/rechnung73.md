@@ -13,3 +13,5 @@ Gerechnet mit `tests/balance.mjs … h=16`, nicht gemessen. Hier steht nur das G
 Kein Verdienst überwiegt: Gäste, Filme, Archiv und Tickets bringen je etwa ein Siebtel bis ein Viertel. Die Abwärme wird erst danach groß, im Stellwerk liefert sie knapp ein Fünftel.
 
 Wie lange das Glashaus dauert, hängt stark an der Premiere. Jeder Fehlversuch macht den nächsten leichter. Zwischen zwei Rechnungen schwankt die Dauer deshalb um bis zu eine Stunde.
+
+Das Konzept hatte für das Glashaus 3,9 bis 6 Stunden angesetzt. Die Testrechnung kommt auf gut die Hälfte, wie schon in den Orten davor. Zwei Gründe: Die gerechneten Spieler wissen immer, was als Nächstes zu tun ist, und sie stehen nie am Fenster, lesen keine Nachricht zweimal und richten nichts ein. Ob es am Ende zu schnell geht, zeigt erst die Mitschrift echter Spielzeiten im Testmenü. Bei der großen Prüfung nach 8.1 wird das verglichen.
