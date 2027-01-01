@@ -14,7 +14,7 @@ export const WASSER = { // Methoden für die Simulation. s.flut = { ph Phase, t 
   flutStart(nacht) { const f = this.flutInit(); if (this.s.room !== KELLER || f.ph !== 'ruhe') return false; f.nacht = nacht ? 1 : 0; f.m = this.flutMax(); f.ph = 'warn'; f.t = nacht ? 12 : FLUT.warn; this.emit('flut', { ph: 'warn', m: f.m, nacht: f.nacht }); return true; },
   flutTick(dt) {
     const s = this.s; if (s.room !== KELLER) { if (s.flut) { if (s.flut.nacht) this.hochEnde('Du bist ausgezogen.'); if (s.flut.ph !== 'ruhe') Object.assign(s.flut, { ph: 'ruhe', h: 0, t: 300, nacht: 0 }); } this.nassTick(dt); return; }
-    const f = this.flutInit(), Z = f.nacht ? HOCH : FLUT; if (f.ph !== 'ruhe' || !s.probe) f.t -= dt;
+    const f = this.flutInit(), Z = f.nacht ? HOCH : FLUT; if (f.ph !== 'ruhe' || !s.probe && f.nacht !== 2) f.t -= dt; // solange noch Daten zurückzuholen sind, kommt kein neues Wasser
     if (f.ph === 'steigt') f.h = f.m * (1 - Math.max(0, f.t) / Z.steigt); else if (f.ph === 'faellt') f.h = f.m * Math.max(0, f.t) / Z.faellt;
     this.nassTick(dt); if (f.t > 0) return;
     if (f.ph === 'ruhe') this.flutStart(); else if (f.ph === 'warn') { f.ph = 'steigt'; f.t = Z.steigt; this.emit('flut', { ph: 'steigt', m: f.m, nacht: f.nacht }); } else if (f.ph === 'steigt') { f.ph = 'steht'; f.h = f.m; f.t = Z.steht; } else if (f.ph === 'steht') { f.ph = 'faellt'; f.t = Z.faellt; this.emit('flut', { ph: 'faellt', m: f.m, nacht: f.nacht }); }

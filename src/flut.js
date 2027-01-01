@@ -30,6 +30,16 @@ const SACHEN = [
   k => { k.add(rod(.036, .11, 0, 0, 0, 'x', 24), '#c9303f', { m: .7, r: .3 }); for (const s of [-1, 1]) k.add(rod(.033, .006, s * .056, 0, 0, 'x', 24), ...STEEL); },
   k => { k.add(bev(.3, .16, .22, 0, .02, 0, .012), '#a77b4c', { m: 0, r: .9 }); k.add(bev(.302, .03, .222, 0, .045, 0, .004), '#d8c79a', { m: 0, r: .6 }); k.add(new THREE.PlaneGeometry(.09, .06).translate(.07, .0, .1115), '#f4f0ff', { m: 0, r: .7 }); },
 ];
+// Was nach dem Hochwasser liegen bleibt: [Ding, x, y, z, Drehung, Kippen]
+const HAUFEN = [
+  ['Treibholz mit Flaschenpost', [1, 0, .05, 0, .4, .04], [1, -.06, .085, .06, -.7, -.05], [0, .12, .12, .05, .9, .1]], ['Kabeltrommel aus dem Kanal', [2, .02, .15, 0, .3, 1.5], [3, .22, .05, .12, 1.1, 0], [1, -.1, .035, .2, .1, 0]],
+  ['Durchweichtes Paket', [4, 0, .09, 0, .5, .08], [3, -.2, .05, .1, .4, 0], [3, .2, .05, -.06, 2.1, 0]], ['Bretter und Dosen', [1, 0, .04, .05, -.3, 0], [1, .02, .07, -.08, .9, .06], [3, .1, .06, .18, .2, 0], [3, -.17, .11, .0, 1.4, .2]], ['Flaschen aus dem Kanal', [0, -.05, .05, 0, .3, 0], [0, .08, .05, .11, -.9, 0], [4, .1, .08, -.14, 1.2, -.1]],
+];
+export const treibName = t => HAUFEN[t % 5][0]; const TG = new Map();
+export function treibgut(t) { // liegt in einer Schlammpfütze, mit etwas Grün vom Grund des Kanals
+  t %= 5; if (TG.has(t)) return TG.get(t); const k = new Kit(), S = new THREE.Shape(), q = a => .3 + .05 * Math.sin(a * 3 + t) + .03 * Math.sin(a * 7 + t * 2); for (let i = 0; i <= 40; i++) { const a = i / 40 * 6.2832; S[i ? 'lineTo' : 'moveTo'](Math.cos(a) * q(a), Math.sin(a) * q(a) * .85); } k.add(new THREE.ShapeGeometry(S).rotateX(-Math.PI / 2).translate(0, .005, 0), '#3a2c1c', { m: .25, r: .12 });
+  for (const [i, x, y, z, a, b] of HAUFEN[t].slice(1)) k.at(new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(b, a, 0, 'YXZ')).setPosition(x, y, z), n => SACHEN[i](n)); for (let i = 0; i < 9; i++) { const a = i * 2.4 + t, r = .1 + (i * 7 % 5) * .03, P = [0, 1, 2, 3].map(j => new THREE.Vector3(Math.cos(a + j * .3) * (r + j * .035), .012 + (j % 2) * .012, Math.sin(a + j * .3) * (r + j * .035))); k.add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(P), 12, .006, 5), i % 2 ? '#2f6b3f' : '#4a8a3a', { m: .1, r: .35 }); } const g = k.build(); TG.set(t, g); return g;
+}
 export class Flut {
   constructor(world, game) {
     Object.assign(this, { world, game, y: 0, t: 0, ri: 0, was: null }); const A = world.g.s.light, mir = world.mirror.u; this.u = { uMir: mir.uMir, uMirM: mir.uMirM, uK: { value: 0 }, uT: { value: 0 }, uH: { value: 0 }, uGo: { value: 0 }, uRoom: { value: new THREE.Vector2(1, 1) }, uA: { value: new THREE.Color(A.a) }, uB: { value: new THREE.Color(A.b) }, uR: { value: Array.from({ length: R }, () => new THREE.Vector4(0, 0, 9, 0)) } };

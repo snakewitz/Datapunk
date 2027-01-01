@@ -94,7 +94,7 @@ test('Kommandozentrale: Rechenleistung verteilen', () => { const g = new Game(SC
 test('Alte Spielstände: Einführung geht weiter, danach passt das große Ziel, Viertel sind schon am Netz', () => {
   const J = o => { const s = JSON.parse(JSON.stringify({ ...fresh().s, qv: 2, ...o })); if (!('net' in o)) delete s.net; return new Game(s); };
   for (const [old, id] of [['clean', 'clean'], ['mount', 'rack'], ['net', 'cable'], ['harvest', 'dist'], ['feed', 'infra'], ['two', 'two'], ['gpu', 'wohn'], ['deko', 'wohn'], ['e2', 'wohn']]) { const g = J({ qid: old, quest: 3 }); assert.equal(g.quest.id, id, old); assert.equal(new Game(JSON.parse(JSON.stringify(g.s))).quest.id, id, 'nur einmal'); }
-  const h = J({ qid: 'mk2', room: 1, level: 6, xp: 31000, stats: { ...fresh().s.stats, harvests: 400 } }), c = h.s.credits; assert.equal(h.quest.id, 'augen', 'Garage schon verlassen'); assert.equal(h.s.credits, c, 'keine Nachzahlung'); assert.ok(distCount(h) >= 1); assert.ok(h.s.xp >= LEVEL_XP[5]); assert.equal(distCount(J({ level: 1 })), 0);
+  const h = J({ qid: 'mk2', room: 1, level: 6, xp: 31000, stats: { ...fresh().s.stats, harvests: 400 } }), c = h.s.credits; assert.equal(h.quest.id, 'archiv', 'Garage schon verlassen'); assert.equal(h.s.credits, c, 'keine Nachzahlung'); assert.ok(distCount(h) >= 1); assert.ok(h.s.xp >= LEVEL_XP[5]); assert.equal(distCount(J({ level: 1 })), 0);
 });
 
 import { puzzle, flow } from '../src/puzzle.js';
@@ -305,7 +305,7 @@ test('Werkstatt: kaufen, tragen, reine Optik ohne Bonus, Umzug', () => {
 import { Net, SIZES, sizeAt, rankOf, parOf } from '../src/route.js';
 import { MINIS, HARD, practice } from '../src/minis.js';
 test('Übungsstand: hat alles für jedes Minispiel und lässt den eigenen Stand in Ruhe', () => {
-  const g = new Game(SCENES.klein[2]()); g.s.hi = 7; const was = JSON.stringify(g.s); assert.equal(Object.keys(MINIS).length, 15);
+  const g = new Game(SCENES.klein[2]()); g.s.hi = 7; const was = JSON.stringify(g.s); assert.equal(Object.keys(MINIS).length, 16);
   for (const h in HARD) for (let i = 0; i < 5; i++) { const p = practice(g, h); assert.ok(p.meltList().some(m => m.ok), h); assert.equal(p.sprayPicks().length, 3); assert.ok(p.boss().hp > 0); assert.equal(p.s.hi, 7); assert.ok(p.openCrate(2).length); assert.ok(p.startSort('shards')); p.crack(); p.crack(); p.crack(); while (p.s.sort) { const it = p.s.sort.items[0]; p.sortInto(it.id, it.bin, 1); } }
   assert.equal(JSON.stringify(g.s), was);
 });
@@ -364,7 +364,7 @@ test('Viertel wachsen voll versorgt am schnellsten, jede Stufe bringt drei Karte
 });
 test('Große Ziele verraten nichts: kein Wegpunkt, kein Tipp, Ergebnis zählt', () => {
   const Z = QUESTS.filter(q => q.big); assert.ok(QUESTS.length - Z.length <= 10, 'kurze Einführung'); assert.ok(Z.length >= 5); for (const q of Z) { assert.equal(q.m, undefined); assert.ok(!/Tab|Level|klick|Klick|kauf|Ausbau|Tablet|Zentrale/.test(q.h + q.t), q.h); }
-  const g = fresh(1e7); g.s.quest = QUESTS.findIndex(q => q.id === 'garage'); const c = kern(g); assert.equal(g.checkQuest(), false); darfRaus(g, 1); assert.ok(g.buyInfra('room')); c.n = 0; assert.ok(g.checkQuest()); assert.equal(g.quest.id, 'augen'); assert.equal(g.s.inv.crate, 2); assert.equal(c.n, 2);
+  const g = fresh(1e7); g.s.quest = QUESTS.findIndex(q => q.id === 'garage'); const c = kern(g); assert.equal(g.checkQuest(), false); darfRaus(g, 1); assert.ok(g.buyInfra('room')); c.n = 0; assert.ok(g.checkQuest()); assert.equal(g.quest.id, 'archiv'); assert.equal(g.s.inv.crate, 2); assert.equal(c.n, 2);
 });
 test('Verkaufen aus dem Gepäck: Teil weg, Geld da', () => { const g = fresh(1000); g.give('srv1', 2); const v = g.sellValue('srv1'); assert.ok(v > 0); assert.equal(g.sell('srv1'), v); assert.equal(g.s.inv.srv1, 1); assert.equal(g.s.credits, 1000 + v); });
 test('Rack-Kanal: Kabel liegen tief unter den Brücken, die Vorschau rastet dort ein', () => {
@@ -478,7 +478,11 @@ test('Wasserstand: unten wird es nass, danach trocknet alles, der Kanal lässt e
 });
 test('Hochwassernacht: nur mit Kopien oben zu schaffen, scheitern kostet nichts, danach geht es weiter ins Netzcafé', () => {
   const { g, S } = keller(), run = t => { for (let i = 0; i < t * 2; i++) g.tick(.5); }, D = [S[0][0], S[0][1], S[1].at(-1), S[1].at(-2)], ev = []; g.on('hoch', q => ev.push(q.st)); assert.match(g.hochWhy(), /0 von 6/); for (const d of D) g.setRolle(d, 'archiv'); while (g.s.arch.L.length < HOCH.kopien) g.archNeu(); const L = g.s.arch.L; for (const [i, c] of L.entries()) { const c2 = L[i]; for (const w of ['p', 'q']) { const X = w === 'p' ? D.slice(0, 2) : D.slice(2); let ok = false; for (const d of X) for (let r = 0; r < 4 && !ok; r++) for (let y = 0; y < GH && !ok; y++) for (let x = 0; x < GW && !ok; x++) ok = g.lege(c2, w, d.id, x, y, r); } } assert.equal(g.doppelt(), 6);
-  g.s.net.d.hafen = { l: 1, x: 0 }; assert.match(g.hochWhy(), /Vertrauen 1 von 2/); g.s.net.d.hafen.l = 2; assert.equal(g.hochWhy(), null); assert.equal(g.moveAsk(2).some(a => !a.ok), true); assert.ok(g.hochStart()); run(12 + HOCH.steigt + 5); assert.equal(g.pegel, HOCH.h); assert.ok(D[0].schlamm && D[1].schlamm && !D[2].schlamm); assert.equal(g.hol(D[0]), false, 'erst muss das Wasser weg'); run(HOCH.steht + HOCH.faellt + FLUT.trocken + 3); assert.deepEqual(ev, ['holen']); assert.ok(g.hol(D[0])); assert.ok(!g.s.m.flut); assert.ok(g.hol(D[1])); assert.ok(g.s.m.flut); assert.deepEqual(ev, ['holen', 'gut']); assert.ok(g.moveAsk(2).every(a => a.ok)); assert.equal(L.length >= 6, true); assert.equal(g.doppelt() >= 6, true);
+  g.s.net.d.hafen = { l: 1, x: 0 }; assert.match(g.hochWhy(), /Vertrauen 1 von 2/); g.s.net.d.hafen.l = 2; assert.equal(g.hochWhy(), null); assert.equal(g.moveAsk(2).some(a => !a.ok), true); assert.ok(g.hochStart()); run(12 + HOCH.steigt + 5); assert.equal(g.pegel, HOCH.h); assert.ok(D[0].schlamm && D[1].schlamm && !D[2].schlamm); assert.equal(g.hol(D[0]), false, 'erst muss das Wasser weg'); run(HOCH.steht + HOCH.faellt + FLUT.trocken + 3); assert.deepEqual(ev, ['holen']); g.s.flut.t = 2; run(20); assert.equal(g.s.flut.ph, 'ruhe', 'das nächste Wasser wartet'); assert.equal(g.s.flut.nacht, 2); assert.ok(g.hol(D[0])); assert.ok(!g.s.m.flut); assert.ok(g.hol(D[1])); assert.ok(g.s.m.flut); assert.deepEqual(ev, ['holen', 'gut']); assert.ok(g.moveAsk(2).every(a => a.ok)); assert.equal(L.length >= 6, true); assert.equal(g.doppelt() >= 6, true);
   // beide Kopien unten: die Übung geht schief, die Daten bleiben
   const n = g.doppelt(); g.moveDev(D[2], g.dev.get(D[2].id).e, 0); g.moveDev(D[3], g.dev.get(D[3].id).e, 2); g.s.flut.ph = 'ruhe'; assert.ok(g.hochStart()); run(12 + HOCH.steigt + HOCH.steht + HOCH.faellt + 3); assert.equal(ev.at(-1), 'aus'); assert.equal(g.doppelt(), n); assert.equal(g.schlamm().length, 0);
+});
+test('Keller: Warnung, wenn beide Kopien zu tief liegen; die Mauer geht einmal auf und bleibt offen', () => {
+  const { g, R, S } = keller(), lo = S[0][0], hi = S[1].at(-1); g.setRolle(lo, 'archiv'); g.setRolle(hi, 'archiv'); if (lo.slot) g.moveDev(lo, R[0], 0); const c = g.s.arch.L[0]; assert.ok(g.lege(c, 'p', lo.id, 0, 0)); assert.equal(g.hochRisiko(), 1, 'nur eine Kopie, und die liegt unten'); assert.ok(g.lege(c, 'q', hi.id, 0, 0)); assert.equal(g.hochRisiko(), 0); assert.ok(g.hochLohn() > 0);
+  let n = 0; g.on('mauer', () => n++); assert.ok(!g.s.m.mauer); g.s.flut.n = 2; assert.equal(g.flutMax(), 4); g.s.flut.t = .5; for (let i = 0; i < (FLUT.warn + FLUT.steigt + FLUT.steht + FLUT.faellt + 8) * 2; i++) g.tick(.5); assert.equal(g.s.flut.ph, 'ruhe'); assert.ok(g.s.m.mauer); assert.equal(n, 1); g.mauerAuf(); assert.ok(new Game(JSON.parse(JSON.stringify(g.s))).s.m.mauer);
 });

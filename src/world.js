@@ -21,7 +21,7 @@ import { SkyShow } from './skyshow.js';
 import { Trophies } from './trophy.js';
 import { WallShow } from './wallshow.js';
 import { Moods } from './moods.js';
-import { versteck, LOCH } from './versteck.js';
+import { versteck, LOCH } from './versteck.js'; import { treibgut } from './flut.js';
 import { PLACES, FSC, roomMats, westWall, alcove, archWall, backs, doorway, lampAt, ceiling, roofGlass, neonWord, extras, upper, pendant, snowCap } from './rooms.js';
 import { tunnel } from './tunnel.js';
 import { patchLamps, FloorMirror, WaterMirror, groundMist, GUT } from './light.js';
@@ -337,9 +337,10 @@ export class World {
     const live = new Set(this.g.s.mess.map(m => m.id)); for (const [id, m] of this.messM) if (!live.has(id)) { this.bin(m); this.messM.delete(id); }
     for (const m of this.g.s.mess) { if (this.messM.has(m.id)) continue; const g = new THREE.Group(), add = (ge, c, r = .8, me = .1) => { const o = new THREE.Mesh(ge, std({ color: c, roughness: r, metalness: me })); o.castShadow = o.receiveShadow = true; g.add(o); return o; };
       const bag = (x, z, s, c) => { const q = new THREE.IcosahedronGeometry(s, 2), p = q.attributes.position; for (let i = 0; i < p.count; i++) { const a = p.getX(i), b = p.getY(i), d = p.getZ(i), f = 1 + .13 * Math.sin(a * 40 + b * 22) * Math.cos(d * 37); p.setXYZ(i, a * f, Math.max(-s * .65, b * f), d * f); } q.computeVertexNormals(); add(q.translate(x, s * .65, z), c, .35, .2); add(new THREE.ConeGeometry(.04, .1, 7).translate(x, s * 1.62, z), c, .4); };
+      if (m.treib) { const o = new THREE.Mesh(treibgut(m.t), this.kitOn); o.castShadow = o.receiveShadow = true; g.add(o); } else {
       if (m.t === 0) { bag(-.06, 0, .19, '#1d2030'); bag(.15, .12, .14, '#2c2036'); } if (m.t === 1) { add(box(.34, .24, .28, -.03, .12, 0), '#8f6b45'); add(box(.22, .16, .2, .06, .32, .02).rotateY(.4), '#a77f55'); add(box(.16, .01, .28, .24, .2, 0).rotateZ(-.3), '#a77f55'); }
       if (m.t === 2) ['#ff8a1f', '#12dfff', '#e8eef0', '#ff2f6d'].forEach((c, k) => { const P = []; for (let i = 0; i < 9; i++) P.push(V(Math.sin(i * 2.1 + k * 1.7) * (.1 + (i % 3) * .06), .02 + Math.abs(Math.sin(i * 1.3 + k)) * .13, Math.cos(i * 1.7 + k * 2.3) * (.1 + (i % 4) * .045))); add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(P, true), 70, .011, 6, true), c, .5); });
-      if (m.t === 3) { add(box(.4, .3, .32, 0, .16, 0).rotateZ(.12), '#5b5f70', .5, .3); add(box(.32, .22, .01, 0, .17, .165).rotateZ(.12), '#10131c', .15, .6); add(box(.3, .025, .12, .05, .015, .27), '#3a3e4d'); } if (m.t === 4) { [[0, 0], [.1, .05], [-.09, .08], [.03, -.11]].forEach(([x, z], i) => add(new THREE.CylinderGeometry(.033, .033, .13, 12).translate(x, .065, z), ['#ff2f6d', '#ffd92e', '#12dfff', '#3dff9e'][i], .25, .8)); add(box(.2, .06, .2, -.1, .03, -.06), '#c94f2b'); }
+      if (m.t === 3) { add(box(.4, .3, .32, 0, .16, 0).rotateZ(.12), '#5b5f70', .5, .3); add(box(.32, .22, .01, 0, .17, .165).rotateZ(.12), '#10131c', .15, .6); add(box(.3, .025, .12, .05, .015, .27), '#3a3e4d'); } if (m.t === 4) { [[0, 0], [.1, .05], [-.09, .08], [.03, -.11]].forEach(([x, z], i) => add(new THREE.CylinderGeometry(.033, .033, .13, 12).translate(x, .065, z), ['#ff2f6d', '#ffd92e', '#12dfff', '#3dff9e'][i], .25, .8)); add(box(.2, .06, .2, -.1, .03, -.06), '#c94f2b'); } }
       const s = new THREE.Mesh(new THREE.PlaneGeometry(.75, .75).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: this.softT, color: '#000008', transparent: true, opacity: .7, depthWrite: false })); s.position.y = .004; g.add(s); g.position.set((m.cx + .5) * .6, 0, (m.cz + .5) * .6); g.rotation.y = m.a; this.scene.add(g); this.messM.set(m.id, g); } this.shadows();
   }
   // Werte aus dem Grafiktest übernehmen
