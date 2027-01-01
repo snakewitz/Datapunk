@@ -30,7 +30,7 @@ Nichts davon wurde bisher im Browser angesehen. Alle Einheitentests waren grün,
 - **Stadt:** Traumsalons als zwölf schimmernde Schlafkapseln unter der Brücke am Zwillingsturm.
 - **Meisterstück „Volles Haus“:** sechs Mieter, 170 Sekunden Nacht, höchstens 18 laute Sekunden.
 - **Umzug weiter:** volles Haus und Vertrauen 2 der Traumsalons.
-- **Gerechnet:** 1,8 bis 4,9 Stunden, siehe `rechnung76.md`.
+- **Gerechnet:** 1,8 bis 4,9 Stunden, siehe `rechnung-hotel.md`.
 - **Offen:** ansehen (Seite, Geräuschkarte, Hauben, Kapseln, Nachtlicht, Samis Werkplatz, Schild, `chil_s`), Spieltest `hotel` erstmals laufen lassen.
 
 ## 7.7 Sendeturm

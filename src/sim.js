@@ -68,14 +68,14 @@ export class Game {
   constructor(state) { this.s = state || newState(); for (const e of this.s.ents || []) if (e.devs?.some(d => d.fault === 'heat')) { e.glow = true; for (const d of e.devs) if (d.fault === 'heat') d.fault = false; } /* früher glühte jeder Server einzeln */ this.listeners = {}; this.rnd = Math.random; this.acc = 0; const s = this.s; s.mess ||= []; this.neu7 = uebernahme(s); if (!s.pv) { s.pv = 1; if (s.room >= 2) s.room = 5; } // aus drei Räumen wurden elf Orte, der Tower steht jetzt an sechster Stelle
     for (const j of [...s.jobs, ...s.offers]) j.text &&= j.text.replace('Note A oder besser', 'drei Sternen').replace('aus Servern unter Schub liefern', 'Rechenleistung liefern');
     // Alte Spielstände: Lieferkisten ins Gepäck, Sicherungskasten gegen Stromquellen tauschen, Kabel dorthin erstatten
-    if (s.boxes) { for (const b of s.boxes) s.inv[b.item] = (s.inv[b.item] || 0) + b.n; delete s.boxes; }
+    delete s.inv.bridge; for (const c of s.cables) delete c.br; if (s.boxes) { for (const b of s.boxes) s.inv[b.item] = (s.inv[b.item] || 0) + b.n; delete s.boxes; }
     if (s.breaker !== undefined) { s.cables = s.cables.filter(c => !c.a.startsWith('BRK') || (s.credits += c.cost, false)); for (const k of [['g_fuel'], ['g_fuel', 'g_fuel', 'g_rain'], ['g_burn', 'g_burn', 'g_rain'], ['g_h2', 'g_geo'], ['g_fus', 'g_h2']][s.breaker]) s.inv[k] = (s.inv[k] || 0) + 1; delete s.breaker; delete s.mainTrip; this.migrated = true; }
     questFrom(s); this.grow(); this.netInit(); this.archInit(); s.share ||= newShare(); s.light ||= newLight(); s.firm ||= ''; // neue Quest eingeschoben: Fortschritt mitziehen
     this.rebuild(); this.settle();
-    if (s.quest < 0) { s.quest = GOAL; while (s.quest < QUESTS.length - 1 && this.questP()[0] >= this.questP()[1]) s.quest++; } // alter Spielstand: gleich zum passenden großen Ziel, Erledigtes überspringen
+    if (s.quest < 0) { s.quest = GOAL; this.questVor(); } // alter Spielstand: gleich zum passenden großen Ziel, Erledigtes überspringen
     if (!this.s.offers.length) this.rollOffers(); }
   on(t, f) { (this.listeners[t] ||= []).push(f); }
-  emit(t, d) { if (this.s.probe) this.probeTouch(t); (this.listeners[t] || []).forEach(f => f(d)); }
+  emit(t, d) { (this.listeners[t] || []).forEach(f => f(d)); }
   id() { return this.s.nextId++; }
   get room() { return this.s.fremd ? FREMD[this.s.fremd.k] : ROOMS[this.s.room]; }
 
@@ -177,7 +177,7 @@ export class Game {
   }
   evalPath(pts, type, aKey, bKey, self) {
     const { v, e } = this.expand(pts); let over = 0, cover = 0, air = 0, floor = 0, inside = 0, par = 0, block = 0, face = 0, join = 0, tray = 0, chan = 0, hid = 0;
-    const da = aKey ? +aKey.split(':')[0] : 0, db = bKey ? +bKey.split(':')[0] : 0, overWith = new Set(), own = new Set(), C = v.map(p => this.classify(p)), joint = q => q.f & 24, mates = new Set(), at = [], br = self?.br;
+    const da = aKey ? +aKey.split(':')[0] : 0, db = bKey ? +bKey.split(':')[0] : 0, overWith = new Set(), own = new Set(), C = v.map(p => this.classify(p)), joint = q => q.f & 24, mates = new Set(), at = [];
     e.forEach((k, i) => {
       if (own.has(k)) over++; own.add(k); const free = joint(C[i]) && joint(C[i + 1]);
       const o = this.emap.get(k); if (o) for (const c of o) if (c !== self) { join++; mates.add(c); if (!free) overWith.add(c); }
@@ -186,14 +186,14 @@ export class Game {
       if (near) par++;
     });
     v.forEach((p, i) => {
-      const q = C[i], k = vkey(...p), o = !joint(q) && this.vmap.get(k); if (o) { let hit = false; for (const c of o) if (c !== self && !overWith.has(c) && !c.br?.includes(k)) hit = true; if (hit && !br?.includes(k)) at.push(k); }
+      const q = C[i], k = vkey(...p), o = !joint(q) && this.vmap.get(k); if (o) { let hit = false; for (const c of o) if (c !== self && !overWith.has(c)) hit = true; if (hit) at.push(k); }
       if (i === 0 || i === v.length - 1) return;
       if (this.portAt.has(k)) block++;
       if (q.f & 1) inside++; else if (q.f & 8) tray++; else if (q.f & 4) floor++; else if (!(q.f & 2)) air++; if (q.f & 16) chan++; if (q.f & 192) hid++;
       if (q.dev) { if (q.dev !== da && q.dev !== db) cover++; else face++; }
     });
-    // Drei Regeln, drei Sterne. Ecken, Länge und Nachbarn kosten nie etwas. Im Kabelkanal und auf der Trasse ist Platz für viele Kabel, sie liegen dort nebeneinander.
-    const cross = at.length, ok = [!cross && !over, air <= 8 && floor <= 48 && inside <= 2, !block && cover <= 2], stars = ok.filter(Boolean).length;
+    // Drei Regeln, drei Sterne. Einmal kreuzen ist erlaubt, das obere Kabel legt sich dort in einen flachen Bogen. Ecken, Länge und Nachbarn kosten nie etwas. Im Kabelkanal und auf der Trasse ist Platz für viele Kabel, sie liegen dort nebeneinander.
+    const cross = at.length, ok = [cross < 2 && !over, air <= 8 && floor <= 48 && inside <= 2, !block && cover <= 2], stars = ok.filter(Boolean).length;
     const n = Math.max(1, e.length), bends = pts.length - 2, score = [10, 40, 70, 100][stars];
     return { score, stars, ok, cross, at, over, block, face, cover, air, floor, inside, bends, par, join, mates: mates.size, chan, tray, hid, len: n * G };
   }
@@ -253,7 +253,7 @@ export class Game {
   // Räumt alte Kabel auf, die noch durch die Luft hängen, höchstens ms lang. Der Rest ist beim nächsten Laden dran
   tidy(ms = 1200) {
     const s = this.s, t = performance.now(), L = s.cables; let n = 0;
-    for (const c of L.filter(c => !c.q.ok[1] && c.tid !== 2).sort((a, b) => b.q.air - a.q.air)) { if (performance.now() - t > ms) return n; c.tid = 2; const A = this.port.get(c.a), B = this.port.get(c.b); if (!A || !B) continue; s.cables = L.filter(q => q !== c); this.indexCables(); const w = this.bestWay(c.a, c.b), p = w && Game.simplify(w.pts.map(v => v.slice())), q = w?.q; if (q && !q.block && !q.over && (q.stars > c.q.stars || q.stars === c.q.stars && (q.ok[1] || q.air < c.q.air - 8))) { if (c.br) this.give('bridge', c.br.length); delete c.br; c.pts = p; c.q = q; n++; } s.cables = L; this.indexCables(); } return n;
+    for (const c of L.filter(c => !c.q.ok[1] && c.tid !== 2).sort((a, b) => b.q.air - a.q.air)) { if (performance.now() - t > ms) return n; c.tid = 2; const A = this.port.get(c.a), B = this.port.get(c.b); if (!A || !B) continue; s.cables = L.filter(q => q !== c); this.indexCables(); const w = this.bestWay(c.a, c.b), p = w && Game.simplify(w.pts.map(v => v.slice())), q = w?.q; if (q && !q.block && !q.over && (q.stars > c.q.stars || q.stars === c.q.stars && (q.ok[1] || q.air < c.q.air - 8))) { c.pts = p; c.q = q; n++; } s.cables = L; this.indexCables(); } return n;
   }
   // Halterungen: jedes gerade Stück bekommt, was ein Profi dort anbringen würde. floor/wall: Lochschiene mit Schellen, body: Schellen am Gerät, hang: Seil zur Decke, stand: Stütze vom Boden, pole: Steigsäule bis zur Decke
   holds(c) {
@@ -276,12 +276,6 @@ export class Game {
   // Kabel je Rack, die durch eine Bürste oder ein Rangierfeld laufen: man sieht weniger Kabel, die Luft strömt besser
   hidden(e) { if (!this.hidC) { this.hidC = new Map(); for (const c of this.s.cables) if (c.q?.hid) for (const id of new Set([c.a, c.b].map(k => this.dev.get(+k.split(':')[0])?.e.id).filter(Boolean))) this.hidC.set(id, (this.hidC.get(id) || 0) + 1); } return this.hidC.get(e.id) || 0; }
   hidBonus(e) { return Math.min(.06, this.hidden(e) * .01); }
-  // Richtung und Außenseite einer Kabelbrücke
-  bridgeAt(c, k) { const { v } = this.expand(c.pts), i = v.findIndex(p => vkey(...p) === k); if (i < 1 || i >= v.length - 1) return null; const p = v[i], d = p.map((x, a) => x - v[i - 1][a]); if (v[i + 1].some((x, a) => x - p[a] !== d[a])) return null; const N = [[0, 1, 0], [1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1]].filter(n => n.every((x, a) => !x || !d[a])), W = this.room.w * CELL, D = this.room.d * CELL; const solid = q => q[0] < 1 || q[1] < 1 || q[2] < 1 || q[0] >= W || q[2] >= D || this.classify(q).f & 1; return { p, d, n: N.find(n => solid(p.map((x, a) => x - n[a])) && !solid(p.map((x, a) => x + n[a]))) || N.find(n => !solid(p.map((x, a) => x + n[a]))) || N[0] }; }
-  // Wertung mit Brücken, wie sie beim Verlegen herauskäme
-  judge(q) { if (!this.bridgeable(q)) return q; const stars = q.stars + 1; return { ...q, ok: [true, q.ok[1], q.ok[2]], stars, score: [10, 40, 70, 100][stars], bridge: q.cross, cross: 0 }; }
-  // Kreuzungen, die Kabelbrücken aus dem Gepäck lösen können
-  bridgeable(q) { return q.cross > 0 && !q.over && q.cross <= (this.s.inv.bridge || 0); }
   addCable(kA, kB, pts, color = 0) {
     const p = this.port.get(kA), q = this.port.get(kB); if (!this.compatible(p, q)) return { err: 'Passt nicht zusammen' };
     pts = Game.simplify(pts); if (p.io === 'in') pts = pts.slice().reverse();
@@ -289,18 +283,17 @@ export class Game {
     if (this.s.credits < cost) return { err: 'Zu wenig Credits' };
     this.s.credits -= cost;
     const c = { id: this.id(), type: p.type, color, a: p.io === 'out' ? kA : kB, b: p.io === 'out' ? kB : kA, pts, cost }; if (glas) c.glas = 1;
-    { const q = this.evalPath(pts, p.type, c.a, c.b); if (this.bridgeable(q)) { c.br = q.at; for (const _ of q.at) this.take('bridge'); } }
     this.s.cables.push(c); this.s.stats.cables++; this.indexCables(); this.update(0); let fresh; { const n = this.s.cables.length; fresh = n > this.s.peakC; this.s.peakC = Math.max(n, this.s.peakC); if (c.q.stars === 3 && fresh) this.s.stats.star3 = (this.s.stats.star3 || 0) + 1; if (fresh) this.tat('kabel', [.5, 1, 2, 3][c.q.stars], `kabel:${c.type}${c.q.stars === 3 ? 3 : ''}`); if (c.q.hid && fresh) this.s.stats.ports = (this.s.stats.ports || 0) + 1; }
     if (c.q.stars === 3) this.jobProgress('neat', 1);
     this.emit('cables'); return { c, fresh };
   }
   removeCables(list, quiet) {
     if (!list.length) return; const set = new Set(list); this.s.cables = this.s.cables.filter(c => !set.has(c));
-    for (const c of list) { this.s.credits += c.cost; if (c.br) this.give('bridge', c.br.length); }
+    for (const c of list) this.s.credits += c.cost;
     this.indexCables(); this.update(0); if (!quiet) this.emit('cables');
   }
   // Kabel-Instinkt: sucht den saubersten Weg über die Kabelkanäle, zu Wand und Trasse
-  smart(kA, kB) { const k = kA + '>' + kB + '|' + (this.s.inv.bridge || 0) + '|' + this.up('route'), M = this.smartC ||= new Map(); if (!M.has(k)) M.set(k, this.smartWay(kA, kB)); return M.get(k); } // gemerkt bis zur nächsten Kabeländerung
+  smart(kA, kB) { const k = kA + '>' + kB + '|' + this.up('route'), M = this.smartC ||= new Map(); if (!M.has(k)) M.set(k, this.smartWay(kA, kB)); return M.get(k); } // gemerkt bis zur nächsten Kabeländerung
   smartWay(kA, kB) {
     const p = this.port.get(kA), q = this.port.get(kB); if (!this.compatible(p, q)) return null; const ends = [p, q].map(p => { const x = this.dev.get(+p.uid); return x ? { p, e: x.e, y0: RACK_BASE + x.d.slot * U } : { p }; }), [A, B] = ends[0].e ? ends : ends.slice().reverse(); if (!A.e) return null; const zwei = this.zweitweg(kA, kB) ? -1 : 1; // der zweite Weg nimmt von sich aus die andere Seite
     const lanes = (E, lv) => { const n = DIRS[E.e.rot], [cx, cz] = centerOf(E.e), u0 = (E.p.g[0] - cx) * n.u[0] + (E.p.g[2] - cz) * n.u[1], out = []; const w = { power: 16, net: 19, cool: 21 }[E.p.type]; for (const sd of [1, -1]) for (const r of E.p.role === 'mainonly' ? [9, 10, 8].map(r => E.y0 + r) : [E.p.g[1], ...[7, 6, 5, 4, 3, 2, 1, 9, 10].map(r => E.y0 + r)]) { if (isServer(this.dev.get(+E.p.uid).d) && (r !== E.p.g[1] || Math.sign(u0) !== sd)) continue; const P = (u, y) => [cx + n.u[0] * u + n.n[0] * 13, y, cz + n.u[1] * u + n.n[1] * 13]; out.push(Object.assign([P(u0, r), P(sd * w, r)], { m: E.p.type !== 'cool' && sd !== (E.p.type === 'power' ? -1 : 1) * zwei ? zwei < 0 ? 30 : 5 : 0 })); } return out; }; let mal = 0; // Strom links, Netz rechts, wie im echten Rechenzentrum
@@ -320,15 +313,15 @@ export class Game {
     const inside = this.dev.has(+A.uid) && this.dev.has(+B.uid), far = () => put(this.hug(A.g, B.g, { aKey: kA, bKey: kB, full: 1 })), near = () => put(this.smart(kA, kB)?.pts); (inside ? near() || far() : far() || near()) || put(this.hug(A.g, B.g, { aKey: kA, bKey: kB })) || this.routes(null, A.g, B.g, A.type, kA, kB).slice(0, 2).forEach(r => put(r.pts)); L.sort((a, b) => a.c - b.c); return L[0]?.q.inside < 9 ? L[0] : null;
   }
   // Ausrichten: liegt das Kabel besser als jetzt, zieht es um. Liefert true, wenn sich etwas geändert hat
-  richte(c) { const s = this.s, L = s.cables; s.cables = L.filter(q => q !== c); this.indexCables(); const w = this.bestWay(c.a, c.b), K = q => (3 - q.stars) * 100 + q.cross * 6 + q.cover * 2 + q.air + q.len + q.bends * .4, gut = !!w && K(w.q) < K(this.evalPath(c.pts, c.type, c.a, c.b)) - .6; s.cables = L; if (gut) { if (c.br) { this.give('bridge', c.br.length); delete c.br; } c.pts = Game.simplify(w.pts.map(p => p.slice())); } this.indexCables(); return gut; }
+  richte(c) { const s = this.s, L = s.cables; s.cables = L.filter(q => q !== c); this.indexCables(); const w = this.bestWay(c.a, c.b), K = q => (3 - q.stars) * 100 + q.cross * 6 + q.cover * 2 + q.air + q.len + q.bends * .4, gut = !!w && K(w.q) < K(this.evalPath(c.pts, c.type, c.a, c.b)) - .6; s.cables = L; if (gut) { c.pts = Game.simplify(w.pts.map(p => p.slice())); } this.indexCables(); return gut; }
   // Verlegt Kabel neu, die gerade abgesteckt sind. keep: Wege, die schon passen könnten. Liefert, was nirgends mehr hinpasst
   relink(list, keep) { const s = this.s, lost = [];
-    for (const c of list) { if (c.br) { this.give('bridge', c.br.length); delete c.br; } let w = this.bestWay(c.a, c.b); const k = keep?.get(c); if (k) { const q = this.evalPath(k, c.type, c.a, c.b); if (!w || q.stars > w.q.stars || q.stars === w.q.stars && q.len <= w.q.len + .4) w = { pts: k, q }; } if (!w) { s.credits += c.cost; lost.push(c); continue; } c.pts = Game.simplify(w.pts.map(p => p.slice())); s.cables.push(c); this.indexCable(c); this.smartC = null; } return lost; }
+    for (const c of list) { let w = this.bestWay(c.a, c.b); const k = keep?.get(c); if (k) { const q = this.evalPath(k, c.type, c.a, c.b); if (!w || q.stars > w.q.stars || q.stars === w.q.stars && q.len <= w.q.len + .4) w = { pts: k, q }; } if (!w) { s.credits += c.cost; lost.push(c); continue; } c.pts = Game.simplify(w.pts.map(p => p.slice())); s.cables.push(c); this.indexCable(c); this.smartC = null; } return lost; }
   // Steht etwas Neues im Weg, weichen die Kabel dort aus. was: Wertung vorher
   dodge(was) { const s = this.s, L = s.cables.filter(c => { const q = was.get(c.id); return q && (c.q.inside > Math.max(2, q.inside) || c.q.block > q.block || c.q.cover > Math.max(2, q.cover)); }); if (!L.length) return 0; const ord = new Map(s.cables.map((c, i) => [c, i])), old = new Map(L.map(c => [c, c.pts])); s.cables = s.cables.filter(c => !L.includes(c)); this.indexCables(); for (const c of this.relink(L, old)) { s.credits -= c.cost; c.pts = old.get(c); s.cables.push(c); } s.cables.sort((a, b) => ord.get(a) - ord.get(b)); this.indexCables(); return L.length; }
   // Ein wartendes Kabel einstecken. pts: sein neuer Weg, null heißt es passt nirgends und wird erstattet
   plugIn(id, pts) { const s = this.s, i = (s.pend || []).findIndex(x => x.c.id === id); if (i < 0) return null; const [{ c, at }] = s.pend.splice(i, 1), A = this.port.get(c.a), B = this.port.get(c.b); if (!s.pend.length) delete s.pend; const same = (p, q) => p.every((v, k) => v === q[k]);
-    if (!pts || !A || !B || this.used.has(c.a) || this.used.has(c.b) || !same(pts[0], A.g) || !same(pts.at(-1), B.g)) { s.credits += c.cost; this.emit('cables'); return { lost: c }; } c.pts = pts; s.cables.splice(Math.min(at, s.cables.length), 0, c); this.indexCables(); if (this.bridgeable(c.q)) { c.br = c.q.at; for (const _ of c.br) this.take('bridge'); this.indexCables(); } this.update(0); this.emit('cables'); return { c }; }
+    if (!pts || !A || !B || this.used.has(c.a) || this.used.has(c.b) || !same(pts[0], A.g) || !same(pts.at(-1), B.g)) { s.credits += c.cost; this.emit('cables'); return { lost: c }; } c.pts = pts; s.cables.splice(Math.min(at, s.cables.length), 0, c); this.indexCables(); this.update(0); this.emit('cables'); return { c }; }
   // Alles, was noch wartet, sofort verlegen: nach dem Laden oder wenn schon das Nächste umzieht
   settle() { const s = this.s, L = s.pend; if (!L) return 0; let n = 0; for (const { c } of [...L]) { const free = this.port.has(c.a) && this.port.has(c.b) && !this.used.has(c.a) && !this.used.has(c.b), w = free && this.bestWay(c.a, c.b); if (this.plugIn(c.id, w ? Game.simplify(w.pts.map(p => p.slice())) : null)?.c) n++; } delete s.pend; return n; }
   marks() { return new Map(this.s.cables.map(c => [c.id, c.q])); }
@@ -372,9 +365,9 @@ export class Game {
     this.settle(); const s = this.s, own = new Set([e.id, ...(e.devs || []).map(d => d.id)].map(String)), mine = k => own.has(k.split(':')[0]), [ox, oz] = centerOf(e), D = DIRS[e.rot]; Object.assign(e, { cx, cz, rot }); const [nx, nz] = centerOf(e), N = DIRS[rot];
     const turn = p => { const a = p[0] - ox, b = p[2] - oz, u = a * D.u[0] + b * D.u[1], n = a * D.n[0] + b * D.n[1]; return [nx + u * N.u[0] + n * N.n[0], p[1], nz + u * N.u[1] + n * N.n[1]]; };
     const move = s.cables.filter(c => mine(c.a) || mine(c.b)), out = move.filter(c => !(mine(c.a) && mine(c.b))), order = new Map(s.cables.map((c, i) => [c, i])); let lost = 0;
-    const was = this.marks(); for (const c of move) { was.delete(c.id); if (c.br) { this.give('bridge', c.br.length); delete c.br; } if (!out.includes(c)) c.pts = c.pts.map(turn); } s.cables = s.cables.filter(c => !out.includes(c)); this.rebuild(); if (later && out.length) { s.pend = out.map(c => ({ c, at: order.get(c) })); this.update(0); this.emit('ent', e); this.emit('cables'); return { wait: out.length, out, was: [...was].map(([id, q]) => [id, { inside: q.inside, block: q.block, cover: q.cover }]) }; }
+    const was = this.marks(); for (const c of move) { was.delete(c.id); if (!out.includes(c)) c.pts = c.pts.map(turn); } s.cables = s.cables.filter(c => !out.includes(c)); this.rebuild(); if (later && out.length) { s.pend = out.map(c => ({ c, at: order.get(c) })); this.update(0); this.emit('ent', e); this.emit('cables'); return { wait: out.length, out, was: [...was].map(([id, q]) => [id, { inside: q.inside, block: q.block, cover: q.cover }]) }; }
     lost = this.relink(out).length;
-    s.cables.sort((a, b) => order.get(a) - order.get(b)); this.indexCables(); const away = this.dodge(was); this.update(0); for (const c of move) if (s.cables.includes(c) && this.bridgeable(c.q)) { c.br = c.q.at; for (const _ of c.br) this.take('bridge'); this.indexCables(); }
+    s.cables.sort((a, b) => order.get(a) - order.get(b)); this.indexCables(); const away = this.dodge(was); this.update(0);
     this.update(0); this.emit('ent', e); this.emit('cables'); return { lost, n: out.length - lost, away };
   }
   slotFree(e, slot, u) { return slot >= 0 && slot + u <= RACK_U && e.devs.every(d => slot + u <= d.slot || slot >= d.slot + info(d.item).u); }
@@ -494,7 +487,7 @@ export class Game {
       if (e.on && e.load > it.cap) { e.over = (e.over || 0) + dt; if (e.over > 4) { e.trip = true; e.over = 0; e.back = 30; this.emit('alert', { t: `${it.name} überlastet und abgeschaltet. Mehr Strom oder Last verteilen!`, bad: 1 }); } } else e.over = 0;
       if (e.trip && this.ab('wieder') && (e.back = (e.back ?? 30) - dt) <= 0) { e.trip = false; e.over = -30; this.emit('zurueck', e.id); }
       if (e.turbo > 0) e.turbo -= dt; else if (e.nach > 0 && !e.charge) { e.nach -= dt; if (e.nach <= 0) this.emit('alert', { t: `${it.name} steht jetzt wirklich still. ${it.care}!`, bad: 1 }); } else if (it.kwh) { if (e.on && e.load) { const q = e.load / 1000 * dt * 24 / TAGL / it.kwh; e.charge = Math.max(0, e.charge - q); if (!e.charge) this.emit('alert', { t: `${it.name} ist leer. Ohne Sonne kommt nichts nach.`, bad: 1 }); } } else if (it.care && e.on && e.load) { e.charge = Math.max(0, e.charge - dt / (it.dur * (this.ab('schwung') ? 1.5 : 1) * (1 + this.leg('tank'))) * (this.ab('regen') && this.rain ? .5 : 1) * Math.max(.25, Math.min(1, e.load / it.cap)));
-        if (!e.charge && this.ab('nach')) { e.nach = 90; e.warn = 2; this.emit('alert', { t: `${it.name} läuft noch 90 Sekunden nach. ${it.care}!`, bad: 1 }); } else if (!e.charge) { e.warn = 2; this.emit('alert', { t: `${it.name} steht still. ${it.care}!`, bad: 1 }); } else if (e.charge < .15 && !e.warn) { e.warn = 1; this.emit('alert', { t: `${it.name} geht zur Neige. Bald ${it.care.toLowerCase().replace('plasma', 'Plasma').replace('zellen', 'Zellen')}.` , bad: 1 }); } } }
+        if (!e.charge && this.leg('selbst') && !((s.kurbT || 0) > s.stats.time)) { s.kurbT = s.stats.time + 600; e.charge = .6; e.warn = 0; this.emit('kurbel', e); } else if (!e.charge && this.ab('nach')) { e.nach = 90; e.warn = 2; this.emit('alert', { t: `${it.name} läuft noch 90 Sekunden nach. ${it.care}!`, bad: 1 }); } else if (!e.charge) { e.warn = 2; this.emit('alert', { t: `${it.name} steht still. ${it.care}!`, bad: 1 }); } else if (e.charge < .15 && !e.warn) { e.warn = 1; this.emit('alert', { t: `${it.name} geht zur Neige. Bald ${it.care.toLowerCase().replace('plasma', 'Plasma').replace('zellen', 'Zellen')}.` , bad: 1 }); } } }
     for (const e of racks) for (const d of e.devs) if (info(d.item).kind === 'pdu') { if (d.on && d.load > this.leistCap(d)) { d.over = (d.over || 0) + dt; if (d.over > 4) { d.trip = true; d.over = 0; d.back = 30; this.emit('alert', { t: 'Eine Stromleiste ist überlastet und abgeschaltet.', bad: 1 }); } } else d.over = 0; if (d.trip && this.ab('wieder') && (d.back = (d.back ?? 30) - dt) <= 0) { d.trip = false; d.over = -30; this.emit('zurueck', d.id); } }
   }
   tick(dt) {
@@ -503,7 +496,7 @@ export class Game {
     const all = [...this.dev.values()].filter(x => isServer(x.d) && x.d.on);
     this.heatTick(dt);
     if (all.length >= 3 && !this.busy && !s.probe) s.nextEvent -= dt * (1 - this.shield) * this.mod('fault') * this.risk;
-    this.flutTick(dt); this.netTick(dt); this.archTick(dt); this.abendTick(dt); this.luftTick(dt); this.filmTick(dt); this.wegeTick(dt); this.towerTick(dt); this.hausTick(dt); this.teamTick(dt); this.wallTick(dt); this.gewTick(dt); this.sturmTick(dt); this.einTick(dt); this.wolkeTick(dt); this.orbTick(dt); this.planTick(dt); this.work(dt); this.runDrones(dt); this.ghostTick(dt); this.stormTick(dt); this.cityTick(dt); this.ticketTick(dt); this.probeTick(dt);
+    this.flutTick(dt); this.netTick(dt); this.archTick(dt); this.abendTick(dt); this.luftTick(dt); this.filmTick(dt); this.wegeTick(dt); this.towerTick(dt); this.hausTick(dt); this.teamTick(dt); this.wallTick(dt); this.gewTick(dt); this.sturmTick(dt); this.einTick(dt); this.wolkeTick(dt); this.orbTick(dt); this.planTick(dt); this.work(dt); this.runDrones(dt); this.ghostTick(dt); this.stormTick(dt); this.cityTick(dt); this.ticketTick(dt); this.megaTick(dt); this.probeTick(dt);
     if (s.nextEvent <= 0 && this.hacked) s.nextEvent = 45; // erst den Virus loswerden, dann kommt die nächste Störung
     if (s.nextEvent <= 0 && all.length) {
       s.nextEvent = (230 + this.rnd() * 190) * (this.ab('ruhe') ? 1.33 : 1) * (1 + this.leg('calm'));
@@ -541,9 +534,11 @@ export class Game {
   get quest() { const q = questAt(this, this.s.quest); this.s.qid = q.id; return q; }
   questP() { const [a, b] = this.quest.p(this); return [Math.min(a, b), b]; }
   checkQuest(force) {
-    if (this.s.fremd) return false; const [a, b] = this.questP(); if (a < b && !force) return false; const q = this.quest; this.s.quest++; this.questT = 0; const v = this.questPay(q); if (v) this.earn(v, 'extra'); this.merk('Ziel: ' + q.t);
+    if (this.s.fremd) return false; const [a, b] = this.questP(); if (a < b && !force) return false; const q = this.quest; this.s.quest++; this.questT = 0; this.questVor(); const v = this.questPay(q); if (v) this.earn(v, 'extra'); this.merk('Ziel: ' + q.t);
     for (const k of q.items || []) this.give(k, 1, `Ziel „${q.t}“`); if (q.core) this.addCores(q.core); this.emit('quest', { ...q, c: v }); return true;
   }
+  // Große Ziele, die schon erfüllt sind, wenn sie drankommen, fallen still weg. Sonst hagelt es Belohnungen für längst Getanes
+  questVor() { while (this.s.quest < QUESTS.length - 1 && QUESTS[this.s.quest].big && this.questP()[0] >= this.questP()[1]) this.s.quest++; }
   questPay(q = this.quest) { return q.big ? Math.round(this.lohn(q.c)) : q.c; } // große Ziele zahlen in Minuten Einkommen
   clean(id) {
     const m = this.s.mess.find(m => m.id === id); if (!m) return null; this.s.mess = this.s.mess.filter(x => x !== m); this.messAt.delete(m.cx + ',' + m.cz);
@@ -552,12 +547,12 @@ export class Game {
   }
   styles() { return new Set(this.s.ents.filter(e => e.kind === 'deko').map(e => e.item)).size; }
   refill(e, dt) { // Gedrückt halten: Ladung steigt, kostet anteilig (nie mehr, als da ist)
-    const it = info(e.item), n = Math.min(1 - e.charge, dt / 2.4); if (!it.care || n <= 0) return false; if (this.s.probe) this.probeStop('Du hast eine Stromquelle nachgefüllt.');
+    const it = info(e.item), n = Math.min(1 - e.charge, dt / 2.4); if (!it.care || n <= 0) return false;
     e.charge += n; if (e.charge > .999) e.charge = 1; this.s.credits = Math.max(0, this.s.credits - this.fuel(e) * n); if (e.charge > .3) e.warn = 0; return true;
   }
   fuel(e) { const it = info(e.item); return it.refill ? it.price * .04 * (this.ab('tank') ? .5 : 1) : 0; } // einmal volltanken
   canCrank(e) { return !!info(e.item).care && !e.trip && e.charge < .95; }
-  crank(e, rank) { if (this.s.probe) this.probeStop('Du hast eine Stromquelle angeworfen.'); // Anlasser: voll geladen, guter Rang spart Kosten und gibt Turbo (kein Verbrauch)
+  crank(e, rank) { // Anlasser: voll geladen, guter Rang spart Kosten und gibt Turbo (kein Verbrauch)
     const it = info(e.item), low = e.charge < .6, cost = Math.min(this.s.credits, Math.round(this.fuel(e) * (1 - e.charge) * { S: .5, A: .75, B: 1, C: 1 }[rank])), t = { S: 180, A: 90, B: 30, C: 0 }[rank]; this.s.credits -= cost; e.charge = 1; e.warn = e.nach = 0; if (this.ab('imtakt')) for (const o of this.gens) if (o !== e && info(o.item).care && !o.trip) o.charge = Math.min(1, o.charge + .25); if (low) this.tat('strom', { S: 3, A: 2.5, B: 2, C: 1.5 }[rank], 'strom:' + e.item); e.turbo = Math.max(e.turbo || 0, t); this.s.stats.cranks = (this.s.stats.cranks || 0) + 1; const s = rank === 'S' && !!low, core = s ? this.sRank() : 0; this.update(0); return { cost, t, core, s };
   }
   hold(d) { if (this.ab('reserve')) d.res = 120; if (this.hatZwei(d)) d.res = Math.max(d.res || 0, 45); }
@@ -568,6 +563,8 @@ export class Game {
       e.hotT = e.temp > HEAT.at && !(e.rest > 0) ? (e.hotT || 0) + dt : 0; if (e.hotT > HEAT.wait && !s.heatT && !this.busy) this.overheat(e); }
   }
   overheat(e) { e.glow = true; e.hotT = 0; this.s.heatT = HEAT.gap; this.emit('alert', { t: `Rack ${this.s.ents.filter(q => q.kind === 'rack').indexOf(e) + 1} glüht. Einmal abkühlen reicht fürs ganze Rack, ein Kühlmodul hilft auf Dauer`, bad: 1 }); }
+  // Hebel 88: alles Kaputte auf einmal. Gibt zurück, wie viel es war, oder wie lange er noch klemmt
+  hebel() { const s = this.s, t = (s.hebT || 0) - s.stats.time; if (t > 0) return { t }; const L = [...this.ent.values(), ...[...this.dev.values()].map(x => x.d)].map(q => q.id).filter(id => this.broken(id)); if (!L.length) return { n: 0 }; for (const id of L) this.repair(id); s.hebT = s.stats.time + 720; return { n: L.length }; }
   repair(uid) {
     const e = this.ent.get(uid); if (e) { if (e.kind === 'rack') for (const q of this.ab('vorrat') ? this.s.ents.filter(q => q.kind === 'rack') : [e]) { q.glow = false; q.hotT = 0; q.rest = HEAT.rest; q.temp = Math.min(q.temp, 48); } else { e.trip = false; e.over = -30; } } else { const { d } = this.dev.get(uid); if (d.trip) d.over = -30; if (d.hack) { d.imm = VIRUS.safe; this.s.virT = Math.max(this.s.virT || 0, VIRUS.rest); } d.fault = false; d.hack = 0; d.trip = false; } // nach einer Überlastung bleibt etwas Luft zum Umstecken
     this.s.stats.repairs++; this.update(0); this.emit('fixed', uid);
@@ -575,7 +572,7 @@ export class Game {
   brokenKind(uid) { if (this.ent.get(uid)?.glow) return 'heat'; if (this.ent.get(uid)?.trip) return 'load'; const d = this.dev.get(uid)?.d; return !d ? null : d.hack ? 'virus' : d.trip ? 'load' : d.fault ? 'short' : null; }
   fixPay(rank, bonus = 0) { return this.lohn(.3) * ({ S: 2.4, A: 1.5, B: 1, C: .5 }[rank] + bonus * .6) * (1 + this.leg('fix')); }
   repairAs(uid, rank, bonus) { // mit Minispiel: Lohn nach Rang
-    const kind = this.brokenKind(uid); if (kind) this.repair(uid); const v = Math.round(this.fixPay(rank, bonus)), st = this.s.stats; this.earn(v, 'fix'); st.fixS = (st.fixS || 0) + (rank === 'S' ? 1 : 0); const core = rank === 'S' ? this.sRank() : 0; this.tat('fix', { S: 4, A: 3.2, B: 2.5, C: 1.6 }[rank], 'fix:' + kind); return { v, kind, core };
+    const kind = this.brokenKind(uid); if (kind) this.repair(uid); const v = Math.round(this.fixPay(rank, bonus)), st = this.s.stats; this.earn(v, 'fix'); st.fixS = (st.fixS || 0) + (rank === 'S' ? 1 : 0); this.megaFall(); const core = rank === 'S' ? this.sRank() : 0; this.tat('fix', { S: 4, A: 3.2, B: 2.5, C: 1.6 }[rank], 'fix:' + kind); return { v, kind, core };
   }
   broken(uid) { const e = this.ent.get(uid); if (e) return !!(e.trip || e.glow); const d = this.dev.get(uid)?.d; return !!d && !!(d.fault || d.hack || d.trip); }
 
@@ -637,7 +634,7 @@ export class Game {
     if (this.s.sort || !this.take(k)) return false; const T = this.scrapTier() + 1, r = this.rnd, items = [];
     for (let i = 0; i < (k === 'scrap' ? 10 : 12); i++) {
       let bin, item = null;
-      if (k === 'scrap') { const x = r(); bin = i < (this.ab('kiste') ? 5 : 7) ? 3 : x < .4 ? 0 : x < .84 || T < 2 ? 1 : 2; if (bin < 3) { const t = Math.max(1, (r() < .7 ? T : T - 1) - (bin === 2)); item = ['cpu', 'ram', 'gpu'][bin] + t; } } else bin = Math.floor(r() * 4);
+      if (k === 'scrap') { const x = r(); bin = i < (this.leg('rein') ? 2 : this.ab('kiste') ? 5 : 7) ? 3 : x < .4 ? 0 : x < .84 || T < 2 ? 1 : 2; if (bin < 3) { const t = Math.max(1, (r() < .7 ? T : T - 1) - (bin === 2)); item = ['cpu', 'ram', 'gpu'][bin] + t; } } else bin = Math.floor(r() * 4);
       const row = i % 6, col = Math.floor(i / 6); // verstreut, aber nie übereinander
       items.push({ id: this.id(), bin, item, z: -.85 + row * .33 + (r() - .5) * .14, x: col * .2 + (r() - .5) * .06, a: r() * 6.3 });
     }

@@ -57,7 +57,7 @@ export const SCENES = {
 const any = L => L[Math.floor(Math.random() * L.length)];
 const hit = f => g => { const d = any(servers(g).filter(d => d.on)); return d ? (f(g, d), true) : 'Dafür muss ein Server laufen. Lade zum Beispiel „Kleine Garage“.'; };
 const needGen = f => g => gens(g).length ? (f(g, gens(g)), true) : 'Dafür brauchst du eine Stromquelle. Lade zum Beispiel „Kleine Garage“.';
-const mega = k => g => { g.s.level = Math.max(g.s.level, MEGA[k].lvl); if (g.megaSt(k) >= 5) { g.s.mega[k].st = 0; g.emit('mega', { k, st: 0, core: 0 }); return true; } g.s.credits += g.megaNeed(k); g.megaPay(k); return true; };
+const mega = k => g => { g.s.level = Math.max(g.s.level, MEGA[k].lvl); if (g.megaSt(k) >= 5) { g.s.mega[k].st = 0; g.emit('mega', { k, st: 0, core: 0 }); return true; } g.megaUp(k); return true; };
 // Archive zum Testen: reihum in verschiedenen Racks, oben im Rack zuerst
 const archBau = (g, n, tief) => { const h = g.homeInit(); h.own = Math.max(1, h.own); g.s.level = Math.max(4, g.s.level); const R = g.s.ents.filter(e => e.kind === 'rack').map(e => e.devs.filter(d => d.parts && d.parts.cpu).sort((a, b) => b.slot - a.slot)).filter(L => L.length); if (!R.length) return 'Dafür muss ein Server stehen. Lade zum Beispiel „Kellergewölbe“.'; let da = g.platten().length; for (let i = 0; da < n && i < 40; i++) { const L = R[i % R.length], j = Math.floor(i / R.length), d = L[tief && i % R.length === 0 ? L.length - 1 - j : j]; if (!d || g.istArch(d) && d.parts.hdd) continue; g.setRolle(d, 'archiv'); d.parts.hdd ||= 'hdd' + Math.min(10, Math.max(1, ITEMS[d.parts.cpu].tier)); da++; g.emit('ent', g.dev.get(d.id).e); } g.update(0); return true; };
 // Spielserver zum Testen: die schnellsten zuerst

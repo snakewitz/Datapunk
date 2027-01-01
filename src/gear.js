@@ -163,11 +163,7 @@ export function device(k, parts, time, rolle = '') {
 }
 let KK = null; export const KITS = time => KK ||= [kitMat(time, 0), kitMat(time, 1)];
 
-// ---------- Ordnung: Kabelbrücke, Klettband um Stränge, Rang-Schild ----------
-export function bridgeKit(k, p, d, n, color) { // kleiner Stahlbogen mit Warnstreifen, Kabel läuft oben drüber
-  const D = V(...d), N = V(...n), S = N.clone().cross(D), m = new THREE.Matrix4().makeBasis(D, N, S).setPosition(V(...p).multiplyScalar(G)); k.at(m, q => {
-    const F = ['#2b2f3a', { m: .75, r: .4 }]; for (const s of [-1, 1]) { const sh = new THREE.Shape(); sh.moveTo(-.088, -.022); sh.lineTo(-.044, .02); sh.lineTo(.044, .02); sh.lineTo(.088, -.022); sh.lineTo(.066, -.022); sh.lineTo(.036, .008); sh.lineTo(-.036, .008); sh.lineTo(-.066, -.022); sh.lineTo(-.088, -.022); q.add(new THREE.ExtrudeGeometry(sh, { depth: .006, bevelEnabled: false }).translate(0, 0, s * .0225 - .003), ...F); q.box(.09, .0025, .003, 0, .0205, s * .0225, ['#19e3ff', { m: 0, r: .4, e: 1.3 }]); }
-    q.box(.086, .004, .042, 0, .018, 0, F); for (const s of [-1, 1]) { q.box(.024, .0035, .052, s * .078, -.0205, 0, F); q.screw(s * .078, -.0205, .02, .003); } for (let i = 0; i < 5; i++) q.box(.009, .0006, .012, -.034 + i * .017, .0204, i % 2 ? .016 : -.016, ['#e3b81c', { m: .1, r: .5 }]); q.box(.012, .007, .034, 0, .044, 0, [color, { m: .1, r: .4, e: .5 }]); for (const s of [-1, 1]) q.box(.012, .026, .004, 0, .032, s * .0165, F); }); }
+// ---------- Ordnung: Klettband um Stränge, Rang-Schild ----------
 // Halterung für ein gerades Kabelstück: Lochschiene, Schellen, Seil oder Stütze
 export function holdKit(k, h, r, color, id) {
   const A = V(...h.a).multiplyScalar(G), B = V(...h.b).multiplyScalar(G), d = B.clone().sub(A), L = d.length(); d.divideScalar(L); const N = V(...h.out), X = d.clone().cross(N), m = new THREE.Matrix4().makeBasis(X, d, N).setPosition(A), W = r * 2, gap = G - r; // y läuft am Kabel entlang, z zeigt von der Fläche weg, das Kabel liegt bei z = 0

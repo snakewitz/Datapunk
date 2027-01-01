@@ -37,7 +37,6 @@ export const ITEMS = {
   rack_void: { cat: 'bau', kind: 'rack', name: 'Rack Ereignishorizont', price: 1800000000000, lvl: 26, air: 8, ice: 400000, safe: .95, plus: .5, desc: 'Von innen größer als von außen. Kühlt sich selbst, wird fast nie krank, rechnet um die Hälfte schneller.' },
   tray:  { cat: 'bau', name: 'Kabeltrasse', price: 12, lvl: 2, desc: 'Hängt auf 2,4 m. Kabel darauf gelten als sauber geführt.' },
   gully: { cat: 'bau', name: 'Bodenkanal', price: 14, lvl: 2, desc: 'Flache Platte mit Glasdeckel. Kabel laufen darunter quer durch den Raum, du läufst einfach drüber.' },
-  bridge: { cat: 'bau', kind: 'bridge', name: 'Kabelbrücke', price: 18, lvl: 1, desc: 'Hebt ein Kabel über ein anderes. Wird beim Verlegen von selbst eingesetzt, solange du welche dabei hast.' },
   srv1:  { cat: 'server', name: 'Gehäuse Mk1', price: 90, lvl: 1, u: 2, max: 2, watt: 20, desc: 'Nimmt Teile bis Stufe 2.' },
   srv2:  { cat: 'server', name: 'Gehäuse Mk2', price: 1000, lvl: 4, u: 2, max: 3, watt: 30, boost: 1.1, desc: 'Teile bis Stufe 3, +10 % Leistung.' },
   srv3:  { cat: 'server', name: 'Gehäuse Mk3', price: 16000, lvl: 7, u: 2, max: 5, watt: 50, boost: 1.25, ki: 1, desc: 'Teile bis Stufe 5, +25 % Leistung. Hat einen Steckplatz für KI-Chips.' },
@@ -146,7 +145,7 @@ export const WERT = EIN.map((v, c) => v * (c ? 15 : 11));
 const rund = v => { const p = 10 ** Math.max(0, Math.floor(Math.log10(v)) - 1); return Math.round(v / p) * p; };
 // Gerät: [ab Level, Anteil am Preis eines kompletten Servers dieser Zeit]
 const TECH = {
-  rack: [1, .15], rack_air: [7, .25], rack_safe: [11, .3], rack_ice: [14, .4], rack_gold: [19, .4], rack_mono: [26, .5], rack_void: [32, .6], tray: [2, .004], gully: [2, .005], bridge: [1, .006],
+  rack: [1, .15], rack_air: [7, .25], rack_safe: [11, .3], rack_ice: [14, .4], rack_gold: [19, .4], rack_mono: [26, .5], rack_void: [32, .6], tray: [2, .004], gully: [2, .005],
   srv1: [1, .4], srv2: [7, .3], srv3: [10, .3], srv4: [16, .3], srv5: [19, .3], srv6: [25, .3], srv7: [28, .3],
   pdu1: [1, .13], pdu2: [4, .1], pdu3: [10, .1], pdu4: [16, .1], pdu5: [22, .1], pdu6: [31, .1], sw1: [1, .13], sw2: [4, .1], sw3: [10, .1], sw4: [16, .1], sw5: [19, .1], sw6: [25, .1], sw7: [28, .1], duct1: [2, .03],
   cool1: [4, .1], cool2: [8, .12], cool3: [13, .12], cool4: [18, .12], cool5: [24, .12], cool6: [30, .12], chil1: [4, .15], chilk: [4, .1], chil2: [8, .2], chil3: [13, .2], chil4: [18, .2], chil5: [24, .2], chil6: [30, .2],

@@ -1,18 +1,36 @@
-# Testrechnung für 7.6
+# Prüfung der ersten sechs Orte für 7.6
 
-Gerechnet mit `tests/balance.mjs`, nicht gemessen. Hier steht nur das Hotel. „Neu“ und „Spielweise“: typischer bis längster Abstand in Minuten.
+Garage, Keller, Netzcafé, Glashaus, Stellwerk und Tower. Gerechnet mit `tests/balance.mjs`, nicht gemessen. Die Sekunden je Handgriff sind geschätzt.
 
-| Spielertyp | Dauer im Hotel | Neu | Spielweise | Miete am Geld | Stille Nächte | Hauben |
+## Wann man wo ankommt
+
+| Spielertyp | Keller | Netzcafé | Glashaus | Stellwerk | Tower | Hotel |
 | --- | --- | --- | --- | --- | --- | --- |
-| Zielstrebig | 2.4 h | 2 bis 21 | 5 bis 67 | 26 % | 4 von 10 | 11 |
-| Gründlich | 3.1 h | 4 bis 33 | 18 bis 64 | 24 % | 7 von 14 | 17 |
-| Optimierer | 1.8 h | 1 bis 21 | 8 bis 45 | 20 % | 6 von 8 | 7 |
-| Ungeschickt | 4.9 h | 4 bis 84 | 7 bis 209 | 21 % | 5 von 13 | 10 |
-| Lässt oft laufen | 3.5 h | 5 bis 45 | 25 bis 99 | 23 % | 6 von 15 | 8 |
+| Zielstrebig | 1:31 | 2:55 | 4:27 | 5:55 | 9:30 | 11:38 |
+| Optimierer | 1:20 | 2:51 | 4:25 | 5:58 | 9:33 | nach 10:00 |
+| Gründlich | 1:54 | 3:46 | 6:37 | 8:30 | 12:42 | nach 14:00 |
+| Ungeschickt | 2:20 | 4:33 | 8:39 | 11:15 | 16:34 | 19:27 |
+| Lässt oft laufen | 2:10 | 4:51 | 8:10 | 11:13 | nach 16:00 | |
 
-Die Nächte gelten für die ganze Rechnung, also auch für die Zeit nach dem Umzug.
+## Längste Strecke ohne etwas Neues, in Minuten
 
-Was die Rechnung gezeigt hat:
+| Spielertyp | Garage | Keller | Netzcafé | Glashaus | Stellwerk | Tower |
+| --- | --- | --- | --- | --- | --- | --- |
+| Zielstrebig | 21 | 16 | 16 | 17 | 35 | 21 |
+| Optimierer | 14 | 24 | 21 | 19 | 49 | 6 |
+| Gründlich | 26 | 25 | 21 | 25 | 56 | 22 |
+| Ungeschickt | 31 | 26 | 51 | 45 | 50 | 24 |
+| Lässt oft laufen | 39 | 34 | 64 | 54 | 64 | |
 
-- Beim Gründlichen hielt ein einziger alter Dieselgenerator das ganze Hotel wach, trotz Dämmhaube auf allen Geräten. 18 Nächte lang kam kein Mieter. Das ist gewollt, solange man die Ursache findet: Die Monitorwand nennt den lautesten Übeltäter zuerst. Der gerechnete Spieler verkauft ihn jetzt auch.
-- Der Ungeschickte braucht für das volle Haus mehrere Anläufe. Die Miete läuft dabei weiter, es kostet nur Zeit.
+Typisch liegen zwei bis sechs Minuten dazwischen. Am längsten zieht sich das Stellwerk.
+
+## Was die Prüfung gezeigt hat
+
+- Keine Einnahme erdrückt die anderen. Die größte ist in der Garage das Web mit 42 bis 55 Prozent, ab dem Netzcafé liegt keine mehr über 38 Prozent.
+- Alte Verdienstwege sind alle noch da und lohnen sich: Aufträge, Jagd, Archiv, Tickets, Reparaturen.
+- Die Nachtprobe brach ab, sobald irgendein Kabel, auch von allein, seine Form änderte, und beim Nachkurbeln. Ein Schwungrad hält aber nur vier Minuten, acht waren verlangt. Jetzt zählt nur noch, ob fünf Server laufen, und man hat eine Minute zum Retten.
+- Große Ziele, die längst erfüllt waren, kamen trotzdem einzeln dran und warfen mehrere Kisten auf einmal ab. Sie fallen jetzt still weg, und ein Ziel bringt höchstens zwei Kisten.
+- Einzelstücke waren fast alle nur ein paar Prozent. Acht davon können jetzt etwas Eigenes.
+- Großprojekte waren nur ein Loch für Geld. Jetzt verlangt jede Stufe etwas anderes: Geld, Bauteile, gelöste Fälle, freien Strom.
+- Kabelbrücken hatten keinen Nutzen und sind weg. Einmal kreuzen ist ohne Abzug erlaubt.
+- Netzknacken läuft über ein Brett statt zwei.

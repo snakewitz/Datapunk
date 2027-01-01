@@ -30,7 +30,7 @@ export const BRAIN = { // Methoden für die Simulation. s.brain = { Knoten: Stuf
   kitUp() { for (const k in KIT) this.give(k, KIT[k]); },
   moveIn() { if (this.br('start')) this.s.credits += 4000; if (this.br('kit')) this.kitUp(); }, // nach dem Umzug
   get diveMax() { return 3 + 2 * this.br('lung'); },
-  get jobMax() { return 3 + this.br('jobs'); },
+  get jobMax() { return 3 + this.br('jobs') + this.leg('platz'); },
   get huntMax() { return 3 + this.br('hunt'); },
   get brainMult() { return 1 + .02 * this.br('over'); },
 };
