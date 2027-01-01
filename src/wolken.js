@@ -83,7 +83,7 @@ export const WOLKE = { // s.wolke = { h Stunde, d Tag, N: Schwankung je Stunde, 
   },
   // ---------- Meisterstück: die teuerste Stunde ----------
   stundeWhy() {
-    const s = this.s, W = this.wolkeInit(); if (!this.oben()) return 'Das geht nur über den Wolken'; if (s.stunde) return 'Läuft schon'; if (W.ruf || s.probe || s.wall?.A) return 'Gerade läuft etwas anderes'; if (s.level < STUNDE.lv) return `Ab Level ${STUNDE.lv}`; if (!this.trust('werk')) return 'Das Androidenwerk ist noch nicht am Netz';
+    const s = this.s, W = this.wolkeInit(); if (!this.oben()) return 'Das geht nur über den Wolken'; if (s.stunde) return 'Läuft schon'; if (W.ruf || this.ernst || s.wall?.A) return 'Gerade läuft etwas anderes'; if (s.level < STUNDE.lv) return `Ab Level ${STUNDE.lv}`; if (!this.trust('werk')) return 'Das Androidenwerk ist noch nicht am Netz';
     if (this.akkuGes() < 4000) return 'Dafür braucht es Speicher für 4.000 kWh'; if (this.akkuStand() < STUNDE.voll) return `Der Speicher ist erst zu ${Math.floor(this.akkuStand() * 100)} % voll`; if (!W.kopf || W.kopf.have / W.kopf.need < STUNDE.kopf) return 'Ein Kopf muss zu zwei Fünfteln fertig sein'; return '';
   },
   stundeLohn() { return Math.round(this.lohn(this.s.m.stunde ? 3 : 12)); },

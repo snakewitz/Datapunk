@@ -64,7 +64,7 @@ export const WACHE = { // s.wall = { t bis zum nächsten, A: { m, L, n, zt, t, f
   funkAn(hz) { if (!this.funkOpen() || !hz) return false; const F = this.funkInit(); F.x = hz; if (Math.abs(hz - F.hz) > .15 || this.s.m.walzer) return false; this.s.m.walzer = { t: Math.round(this.s.stats.time) }; this.merk('Der Walzer für Vesna'); this.give('crate', 2, 'Von irgendwo da oben'); this.emit('walzer', { hz }); return true; },
   wallTick(dt) {
     if (!this.wallOpen()) return; const W = this.wallInit(), s = this.s, ph = s.abend?.ph; if (ph !== this.wphAlt) { if (this.wphAlt && ph === 'tag') this.wallTag(); this.wphAlt = ph; }
-    if (this.busy || s.fremd || s.probe) return; if (!W.A) { if (!s.sturm && !this.hacked && (W.t -= dt) <= 0) this.angriff(); return; } const A = W.A; A.t -= dt; if (A.n < A.L.length && (A.zt -= dt) <= 0) { A.zt = ANGRIFF.zeile; A.n++; this.emit('angriff', { st: 'zeile', m: A.m }); if (W.zero && !s.sturm && W.bek[A.m] >= ANGRIFF.bekannt && A.n >= 4) return this.abgewehrt(A.m, Math.round(this.lohn(.25)), 0, 1); }
+    if (this.busy || s.fremd || s.probe) return; if (!W.A) { if (!this.ernst && !this.hacked && (W.t -= dt) <= 0) this.angriff(); return; } const A = W.A; A.t -= dt; if (A.n < A.L.length && (A.zt -= dt) <= 0) { A.zt = ANGRIFF.zeile; A.n++; this.emit('angriff', { st: 'zeile', m: A.m }); if (W.zero && !s.sturm && W.bek[A.m] >= ANGRIFF.bekannt && A.n >= 4) return this.abgewehrt(A.m, Math.round(this.lohn(.25)), 0, 1); }
     if (A.t <= 0) this.treffer();
   },
 };

@@ -54,7 +54,7 @@ export const loese = P => ({ kopie: P.x, masche: P.x, rohr: P.loes, zwei: P.loes
 export const zeiger = (P, t) => Math.sin(t / P.per * Math.PI * 2);
 // ---------- Ablauf ----------
 export const FINALE = { // s.fin = { st: dunkel, brief, ort, danach, vanta, wahl, fertig, i, t, n Treffer, nein }
-  finWhy() { const s = this.s, n = MEISTER.filter(k => !s.m[k]).length; return !this.aufMond() ? 'Das beginnt auf dem Mond' : n ? `Noch ${n} ${n === 1 ? 'Meisterstück' : 'Meisterstücke'} offen` : !this.mondInit().kern ? 'Erst sollen alle Kuppeln leuchten' : s.allein ? 'Gerade läuft etwas anderes' : ''; },
+  finWhy() { const s = this.s, n = MEISTER.filter(k => !s.m[k]).length; return !this.aufMond() ? 'Das beginnt auf dem Mond' : n ? `Noch ${n} ${n === 1 ? 'Meisterstück' : 'Meisterstücke'} offen` : !this.mondInit().kern ? 'Erst sollen alle Kuppeln leuchten' : this.ernst ? 'Gerade läuft etwas anderes' : ''; },
   finDa() { return !!this.s.fin && this.s.fin.st !== 'fertig'; },
   // Die Stadt ist von hier aus dunkel, bis die Orte wieder laufen. 0 bis 1
   stadtHell() { const f = this.s.fin; return !f || f.st === 'wahl' || f.st === 'fertig' ? 1 : f.st === 'dunkel' || f.st === 'brief' ? 0 : (f.i + (f.st === 'danach' ? 1 : 0)) / GRIFFE.length; },
@@ -69,7 +69,7 @@ export const FINALE = { // s.fin = { st: dunkel, brief, ort, danach, vanta, wahl
   finTakt(x) { const f = this.s.fin, P = this.finRaetsel(); if (P?.a !== 'takt') return false; const ok = Math.abs(x) < P.gut; if (ok && ++f.n >= P.n) this.finGeschafft(); else this.emit('finale', { st: ok ? 'treffer' : 'daneben', n: f.n }); return ok; },
   finVanta(ja) { const f = this.s.fin; if (f?.st !== 'vanta') return false; if (ja) { const v = Math.round(this.lohn(1)); this.s.fin = { st: 'fertig', pause: 1, i: f.i }; delete this.s.fin; this.emit('finale', { st: 'vantaja', v }); return true; } f.nein = 1; f.st = 'ort'; this.finRaetsel(1); this.emit('finale', { st: 'nein' }); return true; },
   finWahl(k) { const s = this.s, f = s.fin; if (!ENDEN[k] || f?.st !== 'wahl') return false; const erst = !s.ende; s.fin = { st: 'fertig', i: GRIFFE.length }; s.ende = k; if (erst) { s.endeT = Math.round(s.stats.time); this.earn(Math.round(this.lohn(30)), 'extra'); this.merk('Das Ende: ' + ENDEN[k].n); this.give('crate', 5, 'Die Stadt'); } this.emit('finale', { st: 'ende', k, erst }); return true; },
-  finTick(dt) { const f = this.s.fin; if (f?.st === 'ort' && this.aufMond()) { this.s.nextEvent = Math.max(60, this.s.nextEvent); if (this.s.mond) this.s.mond.pt = Math.max(40, this.s.mond.pt || 0); } // während der Griffe geht oben nichts kaputt
+  finTick(dt) { const f = this.s.fin; if (f?.st === 'ort' && this.aufMond()) { if (this.s.mond) this.s.mond.pt = Math.max(40, this.s.mond.pt || 0); } // während der Griffe geht oben nichts kaputt
     if (f?.st === 'dunkel' && this.aufMond() && (f.t += dt) > 14) { f.st = 'brief'; this.emit('finale', { st: 'brief' }); } },
 };
 export { ECHO };

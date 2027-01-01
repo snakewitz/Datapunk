@@ -25,7 +25,7 @@ export const NOTFALL = { // s.ein = { L: [{ id, k }], t, n, was, H: gefundene Ha
   einOpen() { return !this.s.fremd && (this.s.wall?.gut || 0) > 0; },
   einInit() { return this.s.ein ||= { L: [], t: 12, n: 0, was: [], H: {} }; },
   einNeu() { const E = this.einInit(), K = Object.keys(FREMD).filter(k => !E.L.some(q => q.k === k)), F = K.filter(k => !E.was.includes(k)), A = F.length ? F : K, k = A[Math.floor(this.rnd() * A.length)]; if (!k) return null; const o = { id: this.id(), k }; E.L.push(o); this.emit('notruf', o); return o; },
-  einWhy() { const s = this.s; if (s.fremd) return 'Du bist schon unterwegs'; if (s.probe || s.abend?.turn || s.film?.prem || s.test || s.rnacht || s.haus?.voll || s.haus?.n > 0 && s.room === 6 || s.sturm || s.gross?.i != null || s.flut?.nacht || s.wall?.A || s.sort) return 'Gerade wirst du hier gebraucht'; return null; },
+  einWhy() { const s = this.s; if (s.fremd) return 'Du bist schon unterwegs'; if (this.ernst || s.haus?.n > 0 && s.room === 6 || s.gross?.i != null || s.wall?.A || s.sort) return 'Gerade wirst du hier gebraucht'; return null; },
   // Den fremden Raum bauen und danach kaputt machen
   fremdBau(k, tief = 0) {
     const F = FREMD[k], r = this.rnd, kit = F.kit[Math.floor(r() * F.kit.length)], X = [3, 6, 9, 12, 15].slice(0, F.racks).map(x => [x, 6]), Q = F.gen.map((g, i) => [g, F.w - 3 - i * 3]), s = BAU.scene({ level: 18, room: 7, uplink: 1, kit, pdu: 'pdu3', sw: 'sw3', gen: Q, racks: X, n: F.n, net: [], credits: 1e9, fremd: { k }, cool: F.cool, chil: F.chil, chilZ: F.d - 3 }), G = new this.constructor(s), T = F.tun; G.rnd = r; G.update(0);

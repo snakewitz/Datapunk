@@ -1,0 +1,5 @@
+import test from 'node:test'; import assert from 'node:assert/strict'; import { Game } from '../src/sim.js'; import { SCENES } from '../src/lab.js';
+// Alte Zufälle dürfen neuen Meisterstücken nicht dazwischenfunken
+for (const [sc, name, an] of [['mond', 'Allein', g => { const m = g.mondInit(); m.E = 20; m.kup = 6; for (const { d } of g.pannen()) delete d.panne; g.s.allein = { t: 0, p: 6, n: 0, heil: 0, ok: 0 }; }], ['orbit', 'Sonnensturm', g => { g.s.ssturm = { t: 0, soll: 0, ok: 0, hand: 0 }; }], ['wolken', 'Volle Stunde', g => g.stundeStart()]]) test(`${name}: kein Virus, kein Kurzschluss, kein Besuch, kein Angriff, kein Einsatz`, () => {
+  const g = new Game(SCENES[sc][2]()); g.update(0); an(g); assert.equal(g.ernst, true); const laut = []; for (const e of ['ghost', 'courier', 'storm', 'angriff', 'ticket']) g.on(e, () => laut.push(e)); g.s.nextEvent = g.s.ghostT = g.s.courT = g.s.stormT = 1; g.wallInit().t = 1; let n = 0;
+  for (; n < 400 && g.ernst; n++) { g.tick(.25); assert.ok(![...g.dev.values()].some(x => x.d.hack), 'Virus'); } assert.ok(n > 100); assert.deepEqual(laut, []); if (g.ernst) assert.ok(g.einWhy()); });

@@ -98,7 +98,7 @@ export const artDran = l => Object.keys(FAELLE).filter(k => k !== 'kasse' && (FA
 export const TIX = { first: 20, min: 400, span: 240, max: 3, zwei: 12, pay: { S: 1.35, A: 1.15, B: 1, C: .8 } };
 export const TICKETS = { // Methoden für die Simulation. s.tix = { L: [{ id, k, seed, n, d Viertel, c wer }], t bis zum nächsten, was: zuletzt }
   ticketOpen() { return !!this.s.tix; },
-  ticketTick(dt) { const q = this.s.tix; if (!q || this.busy || this.s.probe || q.L.length >= TIX.max + this.leg('tix')) return; if ((q.t -= dt) <= 0) this.newTicket(); },
+  ticketTick(dt) { const q = this.s.tix; if (!q || this.busy || this.ernst || q.L.length >= TIX.max + this.leg('tix')) return; if ((q.t -= dt) <= 0) this.newTicket(); },
   // Das allererste: Junos Kasse
   firstTicket() { const s = this.s; if (s.tix) return null; s.tix = { L: [], t: TIX.min, was: [] }; return this.newTicket('kasse'); },
   newTicket(k) {

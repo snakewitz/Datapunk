@@ -492,12 +492,14 @@ export class Game {
         if (!e.charge && this.leg('selbst') && !((s.kurbT || 0) > s.stats.time)) { s.kurbT = s.stats.time + 600; e.charge = .6; e.warn = 0; this.emit('kurbel', e); } else if (!e.charge && this.ab('nach')) { e.nach = 90; e.warn = 2; this.emit('alert', { t: `${it.name} läuft noch 90 Sekunden nach. ${it.care}!`, bad: 1 }); } else if (!e.charge) { e.warn = 2; this.emit('alert', { t: `${it.name} steht still. ${it.care}!`, bad: 1 }); } else if (e.charge < .15 && !e.warn) { e.warn = 1; this.emit('alert', { t: `${it.name} geht zur Neige. Bald ${it.care.toLowerCase().replace('plasma', 'Plasma').replace('zellen', 'Zellen')}.` , bad: 1 }); } } }
     for (const e of racks) for (const d of e.devs) if (info(d.item).kind === 'pdu') { if (d.on && d.load > this.leistCap(d)) { d.over = (d.over || 0) + dt; if (d.over > 4) { d.trip = true; d.over = 0; d.back = 30; this.emit('alert', { t: 'Eine Stromleiste ist überlastet und abgeschaltet.', bad: 1 }); } } else d.over = 0; if (d.trip && this.ab('wieder') && (d.back = (d.back ?? 30) - dt) <= 0) { d.trip = false; d.over = -30; this.emit('zurueck', d.id); } }
   }
+  // Ein Meisterstück läuft. Solange kommt nichts Zufälliges dazwischen: keine Störung, kein Virus, kein Besuch, kein neuer Angriff, kein Einsatz
+  get ernst() { const s = this.s; return !!(s.probe || s.flut?.nacht || s.abend?.turn || s.film?.prem || s.test || s.rnacht || s.haus?.voll || s.sturm || s.stunde || s.ssturm || s.allein || s.fin?.st === 'ort' && this.aufMond()); }
   tick(dt) {
     const s = this.s; s.stats.time += dt; this.update(dt); this.zeitTick(dt); if ((this.stT = (this.stT || 0) + dt) > 1) { this.stT = 0; this.checkBounties(); this.newServers(); this.droneCheck(); }
     // Störungen
     const all = [...this.dev.values()].filter(x => isServer(x.d) && x.d.on);
     this.heatTick(dt);
-    if (all.length >= 3 && !this.busy && !s.probe) s.nextEvent -= dt * (1 - this.shield) * this.mod('fault') * this.risk;
+    if (all.length >= 3 && !this.busy && !this.ernst) s.nextEvent -= dt * (1 - this.shield) * this.mod('fault') * this.risk;
     this.flutTick(dt); this.netTick(dt); this.archTick(dt); this.abendTick(dt); this.luftTick(dt); this.filmTick(dt); this.wegeTick(dt); this.towerTick(dt); this.hausTick(dt); this.teamTick(dt); this.wallTick(dt); this.gewTick(dt); this.sturmTick(dt); this.einTick(dt); this.wolkeTick(dt); this.orbTick(dt); this.mondTick(dt); this.finTick(dt); this.planTick(dt); this.work(dt); this.runDrones(dt); this.ghostTick(dt); this.stormTick(dt); this.cityTick(dt); this.ticketTick(dt); this.megaTick(dt); this.probeTick(dt);
     if (s.nextEvent <= 0 && this.hacked) s.nextEvent = 45; // erst den Virus loswerden, dann kommt die nächste Störung
     if (s.nextEvent <= 0 && all.length) {
