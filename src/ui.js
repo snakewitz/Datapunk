@@ -173,6 +173,7 @@ export class UI {
   hush() { this.queue = this.queue.filter(q => q.cls !== 'chat'); if (this.now?.cls === 'chat') this.now.left = 0; } // im Gespräch braucht es keine Blase obendrauf
   say(html, cls = '', ms = 2400) { if (cls === 'chat' && this.isOpen && !this.cmd && this.tab === 'chat') return; const m = { html, cls, ms }, i = cls === 'gold' ? (this.queue.length ? 0 : -1) : this.queue.findIndex(q => q.quest || (cls === 'bad' && q.cls !== 'bad')); if (this.queue.some(q => q.html === html) || this.now?.html === html) return; i < 0 ? this.queue.push(m) : this.queue.splice(i, 0, m); }
   pump(dt) {
+    if (this.hold && this.now?.el && this.now.cls !== 'bad' && this.now.left > .05) { const m = this.now; if (m.left > m.ms / 2000) this.queue.unshift({ html: m.html, cls: m.cls, ms: m.ms }); m.left = 0; } // ein Minispiel geht auf: Die Nachricht wartet, bis es vorbei ist
     if (this.now) { if (this.now.quest && $('hud').hidden) return; if ((this.now.left -= dt) > 0) return; const el = this.now.el; if (el) { el.classList.add('out'); setTimeout(() => el.remove(), 180); this.gap = .22; } this.now = null; }
     if ((this.gap = (this.gap || 0) - dt) > 0 || this.hold || this.isOpen && document.querySelector('.pick')) return; if ($('hud').hidden && !this.isOpen) return; const i = this.queue.findIndex(q => !q.quest || !$('hud').hidden); if (i < 0) return; const m = this.now = this.queue.splice(i, 1)[0];
     if (m.quest) { m.left = 1.7; this.card(true); this.h.sound('accept'); return; }
