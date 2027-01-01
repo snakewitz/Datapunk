@@ -15,6 +15,7 @@ import { TICKETS } from './ticket.js';
 import { PROBE } from './probe.js';
 import { ARCHIV } from './archiv.js';
 import { WASSER, KELLER } from './wasser.js';
+import { GAST } from './abend.js';
 import { uebernahme } from './alt.js';
 
 export const baseId = k => k.split('|')[0];
@@ -45,6 +46,7 @@ export function newState(chrome = 0, stats) {
 }
 
 const OC = .08; // Leistung je Taktstufe
+export const TAKT = [2, 6, 9, 12, 16]; // ab diesen Leveln geht jeweils eine Stufe mehr
 // Virus: ein gemeinsamer Zähler für alle Infektionen, damit er nie schneller springt, als man säubern kann
 export const VIRUS = { calm: 720, first: 150, step: 120, rest: 90, max: 3, safe: 420 }; // Sekunden Ruhe zwischen zwei Ausbrüchen, bis zum ersten Sprung, zwischen Sprüngen, mindestens Ruhe nach dem Säubern; höchstens so viele zugleich; so lange ist ein gesäuberter Server geschützt
 // Überhitzung: ab at Grad, nach wait Sekunden, zwischen zwei Racks gap, nach dem Abkühlen rest Sekunden Ruhe bei höchstens cap Grad
@@ -335,12 +337,13 @@ export class Game {
   cablesOf(uid) { return this.s.cables.filter(c => c.a.startsWith(uid + ':') || c.b.startsWith(uid + ':')); }
 
   // ---------- Bauen ----------
-  give(k, n = 1) { this.s.inv[k] = (this.s.inv[k] || 0) + n; this.emit('inv'); }
-  take(k) { if (!this.s.inv[k]) return false; if (!--this.s.inv[k]) delete this.s.inv[k]; this.emit('inv'); return true; }
+  // Beutekisten kommen durch die Lieferklappe. s.kist merkt sich für jede, von wem sie ist
+  give(k, n = 1, von) { this.s.inv[k] = (this.s.inv[k] || 0) + n; if (k === 'crate') { for (let i = 0; i < n; i++) (this.s.kist ||= []).push(von || 'Ohne Absender'); this.emit('kiste', { n, von: this.s.kist.at(-1) }); } this.emit('inv'); }
+  take(k) { if (!this.s.inv[k]) return false; if (!--this.s.inv[k]) delete this.s.inv[k]; if (k === 'crate') { this.s.kist?.shift(); this.emit('kiste', {}); } this.emit('inv'); return true; }
   canPlace(k, cx, cz, rot, self = null) { // self: das Stück, das gerade umzieht, steht sich nicht selbst im Weg
     const r = this.room, isTray = baseId(k) === 'tray', low = baseId(k) === 'gully', cells = isTray || low ? [[cx, cz]] : footprint(cx, cz, rot, info(k).kind === 'deko'), F = !isTray && !low && info(k).kind !== 'deko' && DIRS[rot & 3].n; if (F && cells.some(([x, z]) => x + F[0] < 0 || z + F[1] < 0 || x + F[0] >= r.w || z + F[1] >= r.d)) return false; // Front an der Wand: da käme kein Kabel mehr heran
     return cells.every(([x, z]) => x >= 0 && z >= 0 && x < r.w && z < r.d && (isTray ? !this.trays.has(x + ',' + z) : low && this.gullies.has(x + ',' + z) ? false
-      : [undefined, self || undefined].includes(this.cells.get(x + ',' + z)) && !this.messAt.has(x + ',' + z) && !RESERVED.some(([a, b, c, d]) => x >= a && x <= c && z >= b && z <= d)));
+      : [undefined, self || undefined].includes(this.cells.get(x + ',' + z)) && !this.messAt.has(x + ',' + z) && (isTray || !(z === r.d - 1 && x >= 1 && x <= 3)) && !RESERVED.some(([a, b, c, d]) => x >= a && x <= c && z >= b && z <= d)));
   }
   place(k, cx, cz, rot) {
     if (!this.s.inv[k] || !this.canPlace(k, cx, cz, rot)) return null; this.take(k);
@@ -369,7 +372,7 @@ export class Game {
   // Vormontiert: die besten passenden Teile aus dem Gepäck stecken gleich mit drin
   stock(d) { for (const p of SLOTS) { if (d.parts[p]) continue; const k = Object.keys(this.s.inv).filter(k => ITEMS[k]?.part === p && !this.misfit(d, k)).sort((a, b) => ITEMS[b].val - ITEMS[a].val)[0]; if (k && this.take(k)) d.parts[p] = k; } }
   // Passt dieses Teil in dieses Gehäuse? Sonst der Grund
-  misfit(d, k) { const it = ITEMS[k], g = info(d.item), max = g.max + this.ab('passt'); return it.part === 'hdd' && d.rolle !== 'archiv' ? 'Platten gehören in Server mit der Karte „Archiv“' : it.part === 'npu' ? g.ki ? '' : `${g.name} hat keinen Platz für KI-Chips. Die gibt es ab Gehäuse Mk3` : it.tier > max ? `${g.name} kann nur Teile bis Stufe ${max}` : ''; }
+  misfit(d, k) { const it = ITEMS[k], g = info(d.item), max = g.max + this.ab('passt'); return it.part === 'hdd' && !this.hatArch(d) ? 'Platten gehören in Server mit der Karte „Archiv“' : it.part === 'npu' ? g.ki ? '' : `${g.name} hat keinen Platz für KI-Chips. Die gibt es ab Gehäuse Mk3` : it.tier > max ? `${g.name} kann nur Teile bis Stufe ${max}` : ''; }
   install(d, k) {
     const it = info(k), e = this.dev.get(d.id).e; if (!it.part || !isServer(d)) return { err: 'Passt hier nicht' };
     { const err = this.misfit(d, k); if (err) return { err }; }
@@ -417,13 +420,15 @@ export class Game {
   serverWatt(d) { return Math.round((info(d.item).watt + Object.values(d.parts).reduce((a, k) => a + ITEMS[k].watt, 0)) * (1 + (this.ab('sanft') ? .025 : .05) * this.ocLv(d)) * (d.rolle === 'archiv' ? .5 : 1) * this.mod('watt') * (this.ab('spar') ? .9 : 1) * Math.max(.6, 1 - this.card('watt'))); }
   // Wie viel schon mit den eigenen Händen getan ist. Danach schalten sich Besucher und Nebenschauplätze frei (alte Spielstände bringen ihren Schub mit)
   get deeds() { const t = this.s.stats; return (t.harvests || 0) + t.cables + t.sorted + t.repairs + (t.ocs || 0) * 3; }
-  // Übertakten: je Stufe +8 % Leistung und +5 % Verbrauch, höchstens Stufe 5, mit der passenden Fähigkeit 6
-  get ocMax() { return this.ab('takt6') ? 6 : 5; }
+  // Übertakten: je Stufe +8 % Leistung und +5 % Verbrauch, höchstens so hoch, wie das Level erlaubt, mit der passenden Fähigkeit eine mehr
+  // Wie hoch ein Server getaktet werden kann, wächst mit dem Level: eine kurze Runde je Stufe, aber nicht alle fünf am ersten Abend
+  get ocMax() { return Math.max(1, TAKT.filter(l => this.s.level >= l).length) + (this.ab('takt6') ? 1 : 0); }
+  ocNext() { return TAKT[this.ocMax - (this.ab('takt6') ? 1 : 0)] || 0; } // ab welchem Level es weitergeht, 0: nie
   ocOpen() { return this.s.level >= 2 || (this.s.stats.ocs || 0) > 0; }
   ocLv(d) { return d.parts?.oc ? ITEMS[d.parts.oc].tier : 0; }
   ocCost(d) { const l = this.ocLv(d); return l >= this.ocMax ? null : Math.round((ITEMS[d.item].price + SLOTS.reduce((a, p) => a + (d.parts[p] ? ITEMS[d.parts[p]].price : 0), 0)) * .06 * (l + 1)); }
   canOc(d) { return isServer(d) && d.on && this.ocOpen() && !this.broken(d.id) && this.ocLv(d) < this.ocMax; }
-  overclock(d, rank, got = 0, auto = false) { if (!this.canOc(d)) return null; const c = this.ocCost(d); if (this.s.credits < c) return null; const back = Math.round(c * Math.min(.75, { S: .4, A: .2, B: .1, C: 0 }[rank] + got * .04)), s = rank === 'S'; this.s.credits -= c - back; d.parts.oc = 'oc' + Math.min(this.ocMax, this.ocLv(d) + (s && this.ab('hand') ? 2 : 1)); const core = s ? this.sRank() : 0; if (!auto) { this.s.stats.ocs = (this.s.stats.ocs || 0) + 1; this.tat('takt', { S: 4, A: 3.2, B: 2.6, C: 2 }[rank], 'oc' + this.ocLv(d)); } this.update(0); this.emit('ent', this.dev.get(d.id).e); return { l: this.ocLv(d), back, core, s }; }
+  overclock(d, rank, got = 0, auto = false) { if (!this.canOc(d)) return null; const c = this.ocCost(d); if (this.s.credits < c) return null; const back = Math.round(c * Math.min(.75, { S: .4, A: .2, B: .1, C: 0 }[rank] + got * .08)), s = rank === 'S'; this.s.credits -= c - back; d.parts.oc = 'oc' + Math.min(this.ocMax, this.ocLv(d) + (s && this.ab('hand') ? 2 : 1)); const core = s ? this.sRank() : 0; if (!auto) { this.s.stats.ocs = (this.s.stats.ocs || 0) + 1; this.tat('takt', { S: 4, A: 3.2, B: 2.6, C: 2 }[rank], 'oc' + this.ocLv(d)); } this.update(0); this.emit('ent', this.dev.get(d.id).e); return { l: this.ocLv(d), back, core, s }; }
   rowBonus(e) { // Racks in exakter Reihe, gleiche Ausrichtung
     let n = 0; const [ux, uz] = e.rot % 2 ? [0, 2] : [2, 0];
     for (const s of [1, -1]) for (let i = 1; i < 6; i++) { const q = this.cells.get((e.cx + ux * i * s) + ',' + (e.cz + uz * i * s)); if (q && q.kind === 'rack' && q.rot === e.rot && q.cx === e.cx + ux * i * s && q.cz === e.cz + uz * i * s) n++; else break; }
@@ -445,9 +450,9 @@ export class Game {
     for (const e of racks) { e.heat = 0; for (const d of e.devs) if (isServer(d)) {
       const ps = this.src(d.id + ':p'), ns = this.src(d.id + ':n'), pd = ps ? this.dev.get(+ps)?.d : null, gn = pd ? this.ent.get(pd.gen) : genOf(d.id + ':p'), nd = ns && ns !== 'UPL' ? this.dev.get(+ns)?.d : null;
       d.pow = pd ? pd.on : !!gn?.on; d.net = !!ns && (ns === 'UPL' || !!nd?.on);
-      d.ready = d.pow && d.net && this.serverRate(d) > 0; d.on = d.ready && !d.nass && (!d.fault && !d.hack || d.res > 0); d.nd = nd?.id;
+      d.ready = d.pow && d.net && this.serverRate(d) > 0; d.on = d.ready && !d.nass && !(d.boot > 0) && (!d.fault && !d.hack || d.res > 0); d.nd = nd?.id;
       if (d.pow && d.parts.cpu) { const w = this.serverWatt(d); watt += w; e.heat += w * this.mod('heat'); gn.load += w; if (pd) pd.load += w; }
-      if (d.on && !d.rolle) { const r = this.serverRate(d); comp += r; if (nd) nd.load += r; } } }
+      if (d.on && !d.rolle) { const r = this.serverRate(d); comp += r; if (nd) nd.load += r; } else if (d.on && d.rolle === 'spiel' && nd) nd.load += this.serverRate(d) * Math.min(1, (d.gast || 0) / Math.max(1, this.plaetze(d))); } }
     this.watt = watt; this.wattCap = gens.reduce((a, e) => a + (e.on ? info(e.item).cap : 0), 0); this.gens = gens; this.comp = comp; this.compCap = Math.round(UPLINK[s.uplink].c * this.mod('up') * (this.ab('puffer') ? 1.25 : 1));
     const upF = comp > this.compCap ? this.compCap / comp : 1;
     // Kühlung
@@ -481,7 +486,7 @@ export class Game {
     const all = [...this.dev.values()].filter(x => isServer(x.d) && x.d.on);
     this.heatTick(dt);
     if (all.length >= 3 && !this.busy && !s.probe) s.nextEvent -= dt * (1 - this.shield) * this.mod('fault') * this.risk;
-    this.flutTick(dt); this.netTick(dt); this.archTick(dt); this.work(dt); this.runDrones(dt); this.ghostTick(dt); this.stormTick(dt); this.cityTick(dt); this.ticketTick(dt); this.probeTick(dt);
+    this.flutTick(dt); this.netTick(dt); this.archTick(dt); this.abendTick(dt); this.work(dt); this.runDrones(dt); this.ghostTick(dt); this.stormTick(dt); this.cityTick(dt); this.ticketTick(dt); this.probeTick(dt);
     if (s.nextEvent <= 0 && this.hacked) s.nextEvent = 45; // erst den Virus loswerden, dann kommt die nächste Störung
     if (s.nextEvent <= 0 && all.length) {
       s.nextEvent = (230 + this.rnd() * 190) * (this.ab('ruhe') ? 1.33 : 1) * (1 + this.leg('calm'));
@@ -520,7 +525,7 @@ export class Game {
   questP() { const [a, b] = this.quest.p(this); return [Math.min(a, b), b]; }
   checkQuest(force) {
     const [a, b] = this.questP(); if (a < b && !force) return false; const q = this.quest; this.s.quest++; this.questT = 0; const v = this.questPay(q); if (v) this.earn(v, 'extra'); this.merk('Ziel: ' + q.t);
-    for (const k of q.items || []) this.give(k); if (q.core) this.addCores(q.core); this.emit('quest', { ...q, c: v }); return true;
+    for (const k of q.items || []) this.give(k, 1, `Ziel „${q.t}“`); if (q.core) this.addCores(q.core); this.emit('quest', { ...q, c: v }); return true;
   }
   questPay(q = this.quest) { return q.big ? Math.round(this.lohn(q.c)) : q.c; } // große Ziele zahlen in Minuten Einkommen
   clean(id) {
@@ -642,6 +647,6 @@ export class Game {
   // ---------- Neustart ----------
   chromeGain() { const v = this.s.runEarned; return Math.floor(v < 1e8 ? Math.sqrt(v / 500000) : 14.14 * (v / 1e8) ** .27); } // jenseits von 100 Millionen wächst es langsamer
   canMove() { return !!(this.s.alt || this.s.ende) && this.s.level >= 8 && this.chromeGain() > 0; } // neue Spielstände erst nach dem Finale
-  relocate(to = 's7') { if (!this.canMove() || !SECTORS[to]) return false; const st = this.s.stats; st.moves++; { const { light, firm } = this.s; const { alt, m, erst, zeit, first, drone, rep, genSeen, hi, hunt, pity, fun, gal, boss, bossAt, chat, dive, brain, spent, look, fans, foto, seen, tenLv, sector = 's7' } = this.s, crate = this.s.inv.crate || 0, done = { ...this.s.done, [sector]: Math.min(STARS, (this.s.done?.[sector] || 0) + 1) }, rare = [...RARE, ...LEGS].filter(k => this.s.inv[k] || this.s.ents.some(e => e.item === k)); this.s = Object.assign(newState(this.s.chrome + this.chromeGain(), st), { light, firm, alt, m, erst, zeit, first, drone, rep, genSeen, hi, hunt, pity, fun, gal, boss, bossAt, chat, dive, brain, spent, look, fans, foto, seen, tenLv, done, sector: to, home: { own: 0, at: {}, ok: this.s.home?.ok || {}, li: {} }, mega: this.s.mega, finds: this.s.finds, board: this.s.board }); Object.assign(this.s.light, { a: SECTORS[to].a, b: SECTORS[to].b }); this.storm = 0; for (const k of rare) this.s.inv[k] = 1; if (crate) this.s.inv.crate = crate; this.grow(); this.moveIn(); this.ghostOn = false; } this.s.quest = GOAL; this.s.qid = ''; this.s.mess = this.s.mess.slice(0, 5); this.rebuild(); this.rollOffers(); return true; }
+  relocate(to = 's7') { if (!this.canMove() || !SECTORS[to]) return false; const st = this.s.stats; st.moves++; { const { light, firm } = this.s; const { alt, m, erst, zeit, first, drone, rep, genSeen, hi, hunt, pity, fun, gal, boss, bossAt, chat, dive, brain, spent, look, fans, foto, seen, tenLv, sector = 's7' } = this.s, crate = this.s.inv.crate || 0, kist = this.s.kist, done = { ...this.s.done, [sector]: Math.min(STARS, (this.s.done?.[sector] || 0) + 1) }, rare = [...RARE, ...LEGS].filter(k => this.s.inv[k] || this.s.ents.some(e => e.item === k)); this.s = Object.assign(newState(this.s.chrome + this.chromeGain(), st), { light, firm, alt, m, erst, zeit, first, drone, rep, genSeen, hi, hunt, pity, fun, gal, boss, bossAt, chat, dive, brain, spent, look, fans, foto, seen, tenLv, done, sector: to, home: { own: 0, at: {}, ok: this.s.home?.ok || {}, li: {} }, mega: this.s.mega, finds: this.s.finds, board: this.s.board }); Object.assign(this.s.light, { a: SECTORS[to].a, b: SECTORS[to].b }); this.storm = 0; for (const k of rare) this.s.inv[k] = 1; if (crate) this.s.inv.crate = crate, this.s.kist = kist; this.grow(); this.moveIn(); this.ghostOn = false; } this.s.quest = GOAL; this.s.qid = ''; this.s.mess = this.s.mess.slice(0, 5); this.rebuild(); this.rollOffers(); return true; }
 }
-for (const M of [KOENNEN, TICKETS, PROBE, ARCHIV, WASSER, GROW, BRAIN, NETWORK, PLACE, LEGEND, MEGAS, FINDER, CITYLIFE]) for (const k in M) if (Object.hasOwn(Game.prototype, k)) throw Error('Doppelter Name in der Simulation: ' + k); else Object.defineProperty(Game.prototype, k, Object.getOwnPropertyDescriptor(M, k)); // ein Teil darf dem anderen nichts überschreiben
+for (const M of [KOENNEN, TICKETS, PROBE, ARCHIV, WASSER, GAST, GROW, BRAIN, NETWORK, PLACE, LEGEND, MEGAS, FINDER, CITYLIFE]) for (const k in M) if (Object.hasOwn(Game.prototype, k)) throw Error('Doppelter Name in der Simulation: ' + k); else Object.defineProperty(Game.prototype, k, Object.getOwnPropertyDescriptor(M, k)); // ein Teil darf dem anderen nichts überschreiben

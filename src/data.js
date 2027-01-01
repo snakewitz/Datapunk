@@ -1,5 +1,5 @@
 // Alle Spielinhalte & Balancing-Werte an einer Stelle.
-export const VERSION = '7.1';    // steht im Titelbild und in der Pause, bei jedem Update erhöhen
+export const VERSION = '7.2';    // steht im Titelbild und in der Pause, bei jedem Update erhöhen
 export const G = 0.025;          // Kabelraster in Metern
 export const CELL = 24;          // Rasterpunkte pro Bodenkachel (0,6 m)
 export const U = 5;              // Rasterpunkte pro Höheneinheit
@@ -103,7 +103,7 @@ export const ITEMS = {
   g_moon: { cat: 'energie', name: 'Mondkern', price: 260000000000, lvl: 23, kind: 'gen', h: 2.1, cap: 2400000, sockets: 12, desc: 'Schwebt, summt und zieht die Kaffeetasse an. Versorgt eine Kleinstadt, zum Beispiel deine.' },
   g_nova: { cat: 'energie', name: 'Zahme Supernova', price: 9000000000000, lvl: 28, kind: 'gen', h: 2.2, cap: 9000000, sockets: 12, care: 'Supernova streicheln', dur: 2400, refill: 0, desc: 'Explodiert seit drei Jahren, ganz langsam. Mag es, wenn man sie lobt.' },
   scrap: { cat: 'schrott', name: 'Schrottkiste', price: 90, lvl: 1, desc: '10 gemischte Teile vom Schwarzmarkt. Am Sortiertisch ausleeren.' },
-  crate: { cat: 'job', name: 'Beutekiste', price: 0, lvl: 99, desc: 'Dreimal zuschlagen, drei Karten umdrehen.' },
+  crate: { cat: 'job', name: 'Beutekiste', price: 0, lvl: 99, desc: 'Einmal zuschlagen, drei Karten umdrehen.' },
   shards:{ cat: 'job', name: 'Datensplitter-Kiste', price: 0, lvl: 99, desc: 'Kundenauftrag für den Sortiertisch.' },
 };
 // Teile: elf Stufen. Prozessoren und Grafikkarten gibt es ab Stufe 2 auch als leise (weniger Strom) und als wilde Ausgabe (mehr Leistung, viel mehr Strom)

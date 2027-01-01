@@ -76,6 +76,6 @@ export const FINDER = {
   found(k) { return !!this.s.finds?.[k]; },
   foundN(p) { let n = 0; for (const k in this.s.finds || {}) if (FINDS[k] && (!p || FINDS[k].p === p)) n++; return n; },
   spot(k) { // gibt zurück, was es dafür gab
-    const f = FINDS[k]; if (!f) return null; const q = this.s.finds ||= {}; if (q[k]) { q[k]++; return { again: 1 }; } q[k] = 1; const core = f.rare ? 6 : 2, v = Math.round(this.huntPay() * (f.rare ? 4 : 1.2)); this.addCores(core); this.earn(v); this.s.stats.finds = this.foundN(); const all = this.foundN(f.p) === 5; if (all) { this.addCores(5); this.give('crate', 2); } if (Object.keys(FINDS).filter(x => FINDS[x].rare && q[x]).length >= 5) this.legGive('l_disc'); if (this.foundN() >= FINDN) this.legGive('l_eye'); return { core: core + (all ? 5 : 0), v, all, rare: f.rare };
+    const f = FINDS[k]; if (!f) return null; const q = this.s.finds ||= {}; if (q[k]) { q[k]++; return { again: 1 }; } q[k] = 1; const core = f.rare ? 6 : 2, v = Math.round(this.huntPay() * (f.rare ? 4 : 1.2)); this.addCores(core); this.earn(v); this.s.stats.finds = this.foundN(); const all = this.foundN(f.p) === 5; if (all) { this.addCores(5); this.give('crate', 2, 'Alles entdeckt an diesem Ort'); } if (Object.keys(FINDS).filter(x => FINDS[x].rare && q[x]).length >= 5) this.legGive('l_disc'); if (this.foundN() >= FINDN) this.legGive('l_eye'); return { core: core + (all ? 5 : 0), v, all, rare: f.rare };
   },
 };

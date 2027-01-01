@@ -27,6 +27,8 @@ export const QUESTS = [
   Z('archiv', 'Was, wenn alles weg ist?', 'Die Leute am Kanal bringen dir, was sie auf keinen Fall verlieren dürfen. Sechs Sammlungen, und jede liegt an zwei Orten.', g => [own(g) >= 2 ? 6 : Math.min(6, g.doppelt()), 6], 5, 3, 1),
   Z('flut', 'Die Hochwassernacht', 'Der Hafen braucht jemanden, der auch dann noch alles hat, wenn das Wasser höher steht als je zuvor.', g => [g.s.m.flut || own(g) >= 2 ? 1 : 0, 1], 5, 2, 1),
   Z('cafe', 'Jubel über dem Wasser', 'Jeden Abend hört man sie bis in den Keller. Drüben am Ufer ist ein Café, und hinten wäre noch Platz.', g => [own(g) >= 2 ? 1 : 0, 1], 5, 3, 2),
+  Z('abend', 'Wenn alle gleichzeitig kommen', 'Tagsüber ist es still. Und dann geht die Sonne unter, und die ganze Uferstraße will spielen. Drei Abende, an denen niemand flucht.', g => [own(g) >= 3 ? 3 : Math.min(3, g.s.abend?.n || 0), 3], 5, 3, 1),
+  Z('turnier', 'Der Turnierabend', 'Zweihundert Leute, eine Nacht, kein einziger Ruckler. An Platz 7 sitzt jemand und wettet dagegen.', g => [g.s.m.turnier || own(g) >= 3 ? 1 : 0, 1], 5, 2, 1),
   Z('augen', 'Die Stadt schaut zurück', 'Da draußen winkt jemand. Seit Jahren. Du hast nur nie genau hingesehen.', g => [Math.min(3, g.foundN()), 3], 5, 3, 2),
   Z('halb', 'Die halbe Stadt hängt an dir', 'Sechs Viertel, ein Name an der Wand. Deiner.', g => [distCount(g), 6], 8, 4, 3),
   Z('tafel', 'Dein Name in Neon', 'Gegenüber steht eine Tafel leer. Sie wartet auf jemanden mit zu viel Selbstvertrauen.', g => [g.s.board ? 1 : 0, 1], 8, 4, 3),

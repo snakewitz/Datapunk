@@ -68,7 +68,7 @@ export const NETWORK = { // Methoden für die Simulation. s.net = { d: { Viertel
     for (const [k, p] of L) { const n = this.distNeed(k, calm); let q = 0; if (DIST[k].arch) { q = Math.min(n, this.archTB()); if (N.d[k].tb) { const z = Math.min(R, n - q); q += z; R -= z; } } else { q = Math.min(R, n); R -= q; } v += q * p; if (out) out[k] = { q, n, v: q * p }; } if (out) out.rest = R; return v + R * SPOT * (1 + this.card('rest'));
   },
   get netMult() { return this.mult * (this.s.food > 0 ? 1.25 : 1) * (this.s.rest > 0 ? 1.1 : 1); },
-  netPay() { const m = this.netMult; this.flow = {}; this.web = this.deal(this.rate * this.free, this.flow) * m; this.income = this.web + (this.archV || 0); this.gross = this.free === 1 ? this.income : this.deal(this.rate) * m + (this.archV || 0); if (this.storm > 0) this.extra = this.web - this.deal(this.rate * this.free, null, true) * m; },
+  netPay() { const m = this.netMult; this.flow = {}; this.web = this.deal(this.rate * this.free, this.flow) * m; const nb = (this.archV || 0) + (this.gastV || 0); this.income = this.web + nb; this.gross = this.free === 1 ? this.income : this.deal(this.rate) * m + (this.archV || 0); /* der Andrang am Abend zählt nicht zum Alltag */ if (this.storm > 0) this.extra = this.web - this.deal(this.rate * this.free, null, true) * m; },
   netTick(dt) {
     if (!(this.rate > 0) && !(this.web > 0)) return; if (this.web > 0) this.earn(this.web * dt, 'web'); if (this.storm > 0) this.stormV += Math.max(0, this.extra || 0) * dt;
     for (const k in this.s.net.d) { const f = this.flow?.[k], q = this.s.net.d[k]; if (!f || q.l >= TRUST || this.storm > 0 && this.wave === k) continue; q.x += dt / this.distTime(k) * this.fillGrow(f); if (q.x >= 1) this.distUp(k); }
@@ -86,7 +86,7 @@ export const NETWORK = { // Methoden für die Simulation. s.net = { d: { Viertel
   redraw() { const P = this.s.net.pick[0]; if (!P || P.neu || !this.ab('neu')) return false; P.neu = 1; P.o = this.drawCards(); this.emit('inv'); return true; },
   pickCard(i) {
     const N = this.s.net, P = N.pick[0], c = P?.o[i]; if (!c) return null; N.pick.shift(); const [k, r] = c, C = CARDS[k], v = C.v[r], q = this.distOn(P.d); this.s.stats.cards = (this.s.stats.cards || 0) + 1; let got = 0;
-    if (k === 'price') q.pp = (q.pp || 0) + v; else if (k === 'need') q.pn = (q.pn || 0) + v; else if (k === 'cash') { got = Math.round((this.gross || 0) * 60 * v); this.earn(got, 'web'); } else if (k === 'core') this.addCores(v); else if (k === 'crate') { this.give('crate', v); this.emit('inv'); } else N.c[k] = (N.c[k] || 0) + v;
+    if (k === 'price') q.pp = (q.pp || 0) + v; else if (k === 'need') q.pn = (q.pn || 0) + v; else if (k === 'cash') { got = Math.round((this.gross || 0) * 60 * v); this.earn(got, 'web'); } else if (k === 'core') this.addCores(v); else if (k === 'crate') { this.give('crate', v, 'Karte „Beutezug“'); } else N.c[k] = (N.c[k] || 0) + v;
     this.update(0); this.emit('card', { k, r, d: P.d, got }); return { k, r, d: P.d, got };
   },
   get risk() { let f = 1; for (const k in this.s.net.d) f *= DIST[k].risk || 1; return f * Math.max(.4, 1 - this.card('calm')); },

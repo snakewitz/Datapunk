@@ -4,7 +4,7 @@ import { ITEMS, LEVEL_XP, MAXLV, EIN, SOLL, ortOf } from './data.js';
 
 // Tätigkeiten: Name und Punkte je Mal
 export const TAT = {
-  kabel: { n: 'Kabel verlegen', p: 2 }, bau: { n: 'Server bauen', p: 30 }, teil: { n: 'Teile einbauen', p: 3 }, sort: { n: 'Sortieren', p: 1 }, fix: { n: 'Störungen beheben', p: 3 }, takt: { n: 'Übertakten', p: 2.5 }, ticket: { n: 'Tickets lösen', p: 26 }, arch: { n: 'Daten einlagern', p: 7 },
+  kabel: { n: 'Kabel verlegen', p: 2 }, bau: { n: 'Server bauen', p: 30 }, teil: { n: 'Teile einbauen', p: 3 }, sort: { n: 'Sortieren', p: 1 }, fix: { n: 'Störungen beheben', p: 3 }, takt: { n: 'Übertakten', p: 2.5 }, ticket: { n: 'Tickets lösen', p: 26 }, arch: { n: 'Daten einlagern', p: 7 }, gast: { n: 'Gäste versorgen', p: 24 },
   job: { n: 'Aufträge', p: 12 }, jagd: { n: 'Kopfgelder', p: 10 }, putz: { n: 'Aufräumen', p: 4 }, strom: { n: 'Strom machen', p: 2 }, netz: { n: 'Viertel anschließen', p: 60 }, kern: { n: 'Besonderes', p: 10 }, meister: { n: 'Meisterstücke', p: 250 },
 };
 export const kn = n => n * 10; // ◈ steht für Können: so viel bringt eine Belohnung „n“ mindestens
@@ -21,7 +21,7 @@ export const TAFEL = {
   werk: F('bau', 1, 'Gutes Werkzeug', 'Alle Minispiele sind eine Stufe leichter.', { up: ['repair', 1] }),
   vorbau: F('bau', 1, 'Vormontiert', 'Stellst du ein Gehäuse ins Rack, stecken die besten Teile aus deinem Gepäck gleich mit drin.'),
   eisen: F('bau', 1, 'Altes Eisen', 'Verkaufen bringt 75 statt 60 %.'),
-  takt6: F('bau', 2, 'Sechster Takt', 'Übertakten geht bis Stufe 6 statt 5.'),
+  takt6: F('bau', 2, 'Sechster Takt', 'Übertakten geht immer eine Stufe höher, als dein Level erlaubt.'),
   finger: F('bau', 2, 'Ruhige Finger', 'Am Sortiertisch zählt der erste Fehlgriff je Kiste nicht.'),
   kiste: F('bau', 2, 'Tiefer Griff', 'In jeder Schrottkiste stecken zwei brauchbare Teile mehr.'),
   hand: F('bau', 3, 'Meisterhand', 'Rang S beim Übertakten gibt gleich zwei Takte auf einmal.'),

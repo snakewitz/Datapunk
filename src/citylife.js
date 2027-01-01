@@ -15,7 +15,7 @@ export const CITYLIFE = {
     if ((this.yearT = (this.yearT ?? 2) - dt) > 0) return; this.yearT = .2; const s = this.s, d = this.clock(), y = newYear(d); if (s.ny === y || (s.showT ?? 0) > 1e8) return; const left = (new Date(y, 0, 1) - d) / 1000;
     if (eve(d) && left <= NYZ && left > 3) { if (this.showOn) this.showEnd(this.showOn); this.callShow('neujahr'); } else if (jan(d) && !this.busy && !this.showOn && this.deeds >= 14 && (this.yearN = (this.yearN || 0) + 1) > 8) this.callShow('neujahr'); else if (!eve(d) || left > 60) this.yearT = 5;
   },
-  yearGift() { const s = this.s, d = this.clock(), y = newYear(d); if (s.ny === y || !jan(d) && !(eve(d) && new Date(y, 0, 1) - d < 6e4)) return 0; s.ny = y; this.addCores(10); s.inv.crate = (s.inv.crate || 0) + 1; this.emit('inv'); return 10; },
+  yearGift() { const s = this.s, d = this.clock(), y = newYear(d); if (s.ny === y || !jan(d) && !(eve(d) && new Date(y, 0, 1) - d < 6e4)) return 0; s.ny = y; this.addCores(10); this.give('crate', 1, 'Frohes neues Jahr'); return 10; },
   cityTick(dt) {
     this.yearTick(dt); const s = this.s; if (this.party > 0 && !this.busy && (this.party -= dt) <= 0) this.callShow('feuer'); if (this.showOn) { if ((this.showL -= dt) <= 0) this.showEnd(this.showOn); }
     else if (!this.busy && this.deeds >= 14) { s.showT = (s.showT ?? 70) - dt * this.mod('luck'); if (s.showT <= 0) { const sp = s.room > 8, L = Object.keys(EVENTS).filter(k => k !== s.showWas && EVENTS[k][2] <= s.level && (!sp || EVENTS[k][3])); const d = this.clock(); this.callShow(eve(d) && this.rnd() < .5 ? 'feuer' : L[Math.floor(this.rnd() * L.length)]); if (eve(d)) s.showT *= .5; } }

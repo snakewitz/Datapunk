@@ -29,7 +29,7 @@ export const PLACE = {
     if (r.w < this.room.w && s.ents.some(e => this.cellsOf(e).some(([x, z]) => x >= r.w || z >= r.d))) return 'Deine Sachen passen dort nicht hinein'; return null;
   },
   // Was ein neuer Ort außer Geld verlangt: in der Garage die Nachtprobe und Wohnturm 9, danach zwei der drei Ziele am jetzigen Ort
-  moveAsk(i) { const s = this.s; if (i === 1) return [{ t: 'Nachtprobe geschafft', ok: !!s.m.probe }, { t: 'Wohnturm 9 am Netz', ok: !!this.distOn('wohn') }]; if (i === 2) return [{ t: 'Hochwassernacht überstanden', ok: !!s.m.flut }, { t: 'Vertrauen 2 im Hafen', ok: this.trust('hafen') >= 2 }]; const n = this.homeN(i - 1); return [{ t: `Zwei von drei Zielen hier, ${Math.min(2, n)} geschafft`, ok: n >= 2 }]; },
+  moveAsk(i) { const s = this.s; if (i === 1) return [{ t: 'Nachtprobe geschafft', ok: !!s.m.probe }, { t: 'Wohnturm 9 am Netz', ok: !!this.distOn('wohn') }]; if (i === 2) return [{ t: 'Hochwassernacht überstanden', ok: !!s.m.flut }, { t: 'Vertrauen 2 im Hafen', ok: this.trust('hafen') >= 2 }]; if (i === 3) return [{ t: 'Turnierabend geschafft', ok: !!s.m.turnier }, { t: 'Vertrauen 2 in den Spielhallen', ok: this.trust('spiel') >= 2 }]; const n = this.homeN(i - 1); return [{ t: `Zwei von drei Zielen hier, ${Math.min(2, n)} geschafft`, ok: n >= 2 }]; },
   cellsOf(e) { const c = []; for (const [k, v] of this.cells) if (v === e) c.push(k.split(',').map(Number)); return c.length ? c : [[e.cx, e.cz]]; },
   // Die Spedition baut alles am selben Fleck wieder auf. Nur Kabel an Süd- und Ostwand kommen zurück ins Gepäck.
   moveTo(i) {

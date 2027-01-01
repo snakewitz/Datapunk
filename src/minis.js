@@ -16,7 +16,7 @@ export const MINIS = {
   spark: { n: 'Übertakten', d: 'Funken durchlenken', ex: 'oc' },
   crank: { n: 'Anlasser', d: 'Maus im Kreis drehen', ex: 'crank' },
   melt: { n: 'Schmelze', d: 'Pumpen und schmieden', ex: 'melt' },
-  crate: { n: 'Beutekiste', d: 'Dreimal zuschlagen', ex: 'crate' },
+  crate: { n: 'Beutekiste', d: 'Im richtigen Moment zuschlagen', ex: 'crate' },
   spray: { n: 'Graffiti', d: 'Schablonen aussprühen', ex: 'spray' },
   arcade: { n: 'Funkenflug', d: 'Spiel vom Automaten', ex: 'arcade' },
   mine: { n: 'Datenmine', d: 'Würfel finden, tauchen', ex: 'mine' },

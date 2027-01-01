@@ -16,7 +16,7 @@ export const BOUNTY = {
   cranks: { t: n => n > 1 ? `Wirf ${n} Mal eine Stromquelle an` : 'Wirf eine Stromquelle mit dem Anlasser an', n: [1, 2], art: 'cranks', on: gens },
   tickets: { t: n => n > 1 ? `Lös ${n} Tickets` : 'Lös ein Ticket', n: [1, 2], art: 'repairs', on: g => g.s.stats.tickets > 0 },
   melts: { t: () => 'Verschmilz drei gleiche Teile', n: [1], art: 'melts', on: g => has(g, 'd_melt') },
-  ocs: { t: n => n > 1 ? `Übertakte ${n} Mal einen Server` : 'Übertakte einen Server', n: [1, 2], art: 'ocs', on: g => g.s.stats.ocs > 0 },
+  ocs: { t: n => n > 1 ? `Übertakte ${n} Mal einen Server` : 'Übertakte einen Server', n: [1, 2], art: 'ocs', on: g => g.s.stats.ocs > 0 && [...g.dev.values()].filter(x => g.canOc(x.d)).length > 2 },
   gates: { t: n => `Schaff ${n} Engstellen am Spielautomaten`, n: [15, 30, 45], art: 'sorted', on: g => has(g, 'd_game') },
   sprays: { t: () => 'Besprüh ein Rack', n: [1], art: 'sprays', on: g => g.s.stats.sprays > 0 },
   couriers: { t: () => 'Schnapp dir das Paket einer Kurierdrohne', n: [1], art: 'moves', on: g => g.s.stats.couriers > 0 },
@@ -30,14 +30,14 @@ export const HUNT = { // Methoden für die Simulation
   huntPay() { return Math.round(this.lohn(.7) * (1 + this.leg('hunt'))); },
   newBounty(not = []) { const L = Object.keys(BOUNTY).filter(k => !not.includes(k) && (!BOUNTY[k].on || BOUNTY[k].on(this))), k = L[Math.floor(this.rnd() * L.length)], N = BOUNTY[k].n; return { k, n: N[Math.floor(this.rnd() * N.length)], from: this.s.stats[k] || 0 }; },
   checkBounties() {
-    const s = this.s; if (!this.huntOpen()) return []; const done = []; s.hunt.forEach((b, i) => { if (this.huntHave(b) < b.n) return; const v = this.huntPay(); this.earn(v, 'jagd'); this.tat('jagd', 1, 'jagd:' + b.k); this.give('crate'); s.stats.bounties = (s.stats.bounties || 0) + 1; done.push({ t: BOUNTY[b.k].t(b.n), v, k: b.k }); s.hunt[i] = this.newBounty(s.hunt.map(x => x.k)); });
+    const s = this.s; if (!this.huntOpen()) return []; const done = []; s.hunt.forEach((b, i) => { if (this.huntHave(b) < b.n) return; const v = this.huntPay(); this.earn(v, 'jagd'); this.tat('jagd', 1, 'jagd:' + b.k); this.give('crate', 1, `Kopfgeld „${BOUNTY[b.k].t(b.n)}“`); s.stats.bounties = (s.stats.bounties || 0) + 1; done.push({ t: BOUNTY[b.k].t(b.n), v, k: b.k }); s.hunt[i] = this.newBounty(s.hunt.map(x => x.k)); });
     while (s.hunt.length < this.huntMax) s.hunt.push(this.newBounty(s.hunt.map(x => x.k))); if (done.length) this.emit('bounty', done); return done;
   },
   canSwap() { return (this.s.swapAt || 0) <= this.s.stats.time; },
   swapBounty(i) { const s = this.s; if (!s.hunt[i] || !this.canSwap()) return false; s.hunt[i] = this.newBounty(s.hunt.map(x => x.k)); s.swapAt = s.stats.time + 120; return true; },
   // Drei Karten: luck 0 bis 3 kommt aus den Volltreffern beim Aufbrechen
   openCrate(luck = 0) {
-    const s = this.s; if (!s.inv.crate) return null; this.take('crate'); if (this.br('crate') && this.rnd() < .25) { this.give('crate'); this.emit('refill'); } s.stats.crates = (s.stats.crates || 0) + 1; s.pity = (s.pity || 0) + 1; const cash = this.lohn(.25), pick = a => a[Math.floor(this.rnd() * a.length)], out = [], R = [];
+    const s = this.s; if (!s.inv.crate) return null; this.take('crate'); if (this.br('crate') && this.rnd() < .25) { this.give('crate', 1, 'Doppelter Boden'); this.emit('refill'); } s.stats.crates = (s.stats.crates || 0) + 1; s.pity = (s.pity || 0) + 1; const cash = this.lohn(.25), pick = a => a[Math.floor(this.rnd() * a.length)], out = [], R = [];
     for (let i = 0; i < 3; i++) { const x = this.rnd(); R.push(x < .012 + .008 * luck ? 3 : x < .1 + .035 * luck ? 2 : x < .42 + .05 * luck ? 1 : 0); } if (Math.max(...R) < 1) R[Math.floor(this.rnd() * 3)] = 1; if (s.pity > PITY && !R.includes(3)) R[Math.floor(this.rnd() * 3)] = 3; if (R.includes(3)) s.pity = 0;
     const money = (r, m) => { const v = Math.round(cash * m); this.earn(v, 'jagd'); return { r, v }; }, cores = (r, n) => { this.addCores(n); return { r, core: n }; }, item = (r, k, n = 1) => { this.give(k, n); return { r, k, n }; };
     const part = up => { const T = ['cpu', 'ram', 'gpu'].filter(t => ITEMS[t + 1].lvl <= s.level), t = pick(T.length ? T : ['cpu', 'ram']); let q = 1; while (ITEMS[t + (q + 1)]?.lvl <= s.level + up) q++; return t + q; };

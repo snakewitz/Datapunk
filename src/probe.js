@@ -16,6 +16,6 @@ export const PROBE = { // Methoden für die Simulation. s.probe = { t Sekunden g
   probeTouch(t) { if (this.s.probe && TOUCH[t]) this.probeStop(TOUCH[t]); },
   probeTick(dt) {
     const s = this.s, q = s.probe; if (!q) return; const on = this.probeOn(); if (on < q.n) { const g = (this.gens || []).find(e => !e.on), d = [...this.dev.values()].find(x => x.d.parts && !x.d.on && x.d.parts.cpu)?.d; return void this.probeStop(g ? `${ITEMS[g.item].name} ist ausgegangen.` : d?.pow === false ? 'Ein Server hatte keinen Strom mehr.' : 'Ein Server ist ausgefallen.', 1); }
-    q.t += dt; if (q.t < NACHT.t) return; delete s.probe; const first = !s.m.probe; s.m.probe = { t: Math.round(s.stats.time), n: on }; const v = Math.round(this.lohn(first ? 6 : 2)); this.earn(v, 'extra'); if (first) { this.tat('meister', 1, 'm:probe'); this.merk('Meisterstück: Nachtprobe'); this.give('crate', 2); } this.emit('probe', { st: 'gut', v, n: on, first });
+    q.t += dt; if (q.t < NACHT.t) return; delete s.probe; const first = !s.m.probe; s.m.probe = { t: Math.round(s.stats.time), n: on }; const v = Math.round(this.lohn(first ? 6 : 2)); this.earn(v, 'extra'); if (first) { this.tat('meister', 1, 'm:probe'); this.merk('Meisterstück: Nachtprobe'); this.give('crate', 2, 'Nachtprobe'); } this.emit('probe', { st: 'gut', v, n: on, first });
   },
 };

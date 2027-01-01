@@ -6,13 +6,14 @@ const min = v => (v * 60).toLocaleString('de-DE', { maximumFractionDigits: v * 6
 // h: alles, was main.js dafür hergibt
 export class Keller {
   constructor(h) { Object.assign(this, h); this.nassN = 0; this.nassT = 0; this.trT = 0; this.frT = 0; this.sicher = null; this.hoeren(); }
-  karteHint(k) { const d = this.ziel(); return d ? k('K', `Karte „${ROLLEN[this.game.istArch(d) ? 'antwort' : 'archiv'].n}“`) : ''; }
+  karteHint(k) { const d = this.ziel(); const g = this.game; return d ? k('K', `Karte „${ROLLEN[g.naechste(d)].n}“`) + (g.zweiOpen() && d.zwei ? k('Umschalt K', `„${ROLLEN[g.naechste(d, 1)].n}“`) : '') : ''; }
   ziel() { const a = this.aim(); return a.dev && a.reach && this.game.rolleOpen() && a.dev.parts && !this.game.broken(a.dev.id) ? a.dev : null; }
   // K: Karte wechseln. Liegt noch etwas im Archiv, fragt es einmal nach
-  karte() {
+  karte(andere) {
     const d = this.ziel(), g = this.game; if (!d) { const a = this.aim(); if (a.dev?.parts && a.reach && !g.rolleOpen()) { this.S('bad'); this.ui.toast('Rollenkarten gibt es ab dem Kellergewölbe', '', 2600); } return; }
-    if (g.istArch(d)) { const n = new Set(g.fach(d.id).filter(Boolean).map(q => q.c)).size; if (n && !(this.sicher?.id === d.id && performance.now() - this.sicher.t < 4000)) { this.sicher = { id: d.id, t: performance.now() }; this.S('bad'); return this.ui.toast(`${n === 1 ? 'Hier liegt noch eine Sammlung' : `Hier liegen noch ${n} Sammlungen`}. Noch einmal K räumt sie aus`, 'bad', 3600); } g.setRolle(d, 'antwort'); }
-    else { g.setRolle(d, 'archiv'); if (!d.parts.hdd) this.ui.toast('Jetzt fehlt noch eine Platte. Die gibt es im Shop bei den Teilen', 'good', 4200); } this.save();
+    const r = g.naechste(d, andere), leer = g.istArch(d) && !(g.zweiOpen() && !andere); // mit zweitem Schacht bleibt das Archiv stecken und alles liegt, wo es lag
+    if (g.istArch(d)) { const n = !leer ? 0 : new Set(g.fach(d.id).filter(Boolean).map(q => q.c)).size; if (n && !(this.sicher?.id === d.id && performance.now() - this.sicher.t < 4000)) { this.sicher = { id: d.id, t: performance.now() }; this.S('bad'); return this.ui.toast(`${n === 1 ? 'Hier liegt noch eine Sammlung' : `Hier liegen noch ${n} Sammlungen`}. Noch einmal K räumt sie aus`, 'bad', 3600); } g.setRolle(d, r); }
+    else { g.setRolle(d, r); if (r === 'archiv' && !d.parts.hdd) this.ui.toast('Jetzt fehlt noch eine Platte. Die gibt es im Shop bei den Teilen', 'good', 4200); } this.save();
   }
   // Südwand anklicken: erst klingt es nur hohl, später steht dort Tomas' Sender
   klopfen() {
@@ -31,7 +32,7 @@ export class Keller {
   }
   hoeren() {
     const { game, ui, S, bang, devPos, cr, save, world } = this, neu = () => { if (ui.isOpen) ui.render(true); }, im = (...a) => game.on(...a);
-    im('rolle', ({ d, r }) => { S('mount'); S('hit', 1); world.pop(game.dev.get(d.id).e.id, d.id, 2); bang(devPos(d), 'KARTE STECKT!', ROLLEN[r].n, 'sm'); if (r === 'archiv' && !game.s.tut.arch) { game.s.tut.arch = 1; ui.say('<b>Das ist jetzt ein Archiv</b>Es rechnet nicht, es bewahrt auf. Klick den Server an und leg die erste Sammlung hinein.', 'gold', 5600); } neu(); });
+    im('rolle', ({ d, r }) => { S('mount'); S('hit', 1); world.pop(game.dev.get(d.id).e.id, d.id, 2); bang(devPos(d), 'KARTE STECKT!', ROLLEN[r].n, 'sm'); if (r === 'spiel' && !game.s.tut.gast) { game.s.tut.gast = 1; ui.say('<b>Dieser Server bedient jetzt Gäste</b>Abends bringt das viel, tagsüber wenig. Je kürzer der Weg bis zum Uplink, desto besser läuft es.', 'gold', 6000); } if (r === 'archiv' && !game.s.tut.arch) { game.s.tut.arch = 1; ui.say('<b>Das ist jetzt ein Archiv</b>Es rechnet nicht, es bewahrt auf. Klick den Server an und leg die erste Sammlung hinein.', 'gold', 5600); } neu(); });
     im('archiv', () => save()); im('archweg', n => ui.toast(n === 1 ? 'Eine Sammlung liegt wieder im Eingang' : `${n} Sammlungen liegen wieder im Eingang`, '', 3000));
     im('archneu', c => { if (!game.platten().length || this.mini()) return; const I = game.sammInfo(c); S('pop', 2); ui.toast(`Neu im Eingang: „${I.n}“ von ${I.w}`, 'good', 3000); });
     im('frage', ({ c }) => { const I = game.sammInfo(c); S('msg'); ui.say(`<b>${I.w}</b>will „${I.n}“ zurück, aber die Platte läuft gerade nicht. Sobald sie wieder da ist, geht alles von allein raus.`, '', 4600); });

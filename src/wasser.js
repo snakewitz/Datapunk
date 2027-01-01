@@ -38,6 +38,6 @@ export const WASSER = { // Methoden für die Simulation. s.flut = { ph Phase, t 
   // Am nassen Server halten: seine Daten kommen aus der zweiten Kopie zurück
   holBar(d) { return !!d?.schlamm && !d.nass && this.s.flut?.nacht === 2; },
   hol(d) { if (!this.holBar(d)) return false; delete d.schlamm; this.tat('arch', 2); this.update(0); this.emit('geholt', { d, rest: this.schlamm().length }); if (!this.schlamm().length) this.hochGut(); return true; },
-  hochGut() { const s = this.s, first = !s.m.flut; s.flut.nacht = 0; s.m.flut = { t: Math.round(s.stats.time), n: this.doppelt() }; const v = Math.round(this.lohn(first ? 8 : 3)); this.earn(v, 'extra'); if (first) { this.tat('meister', 1, 'm:flut'); this.merk('Meisterstück: Hochwassernacht'); this.give('crate', 3); } this.emit('hoch', { st: 'gut', v, first }); },
+  hochGut() { const s = this.s, first = !s.m.flut; s.flut.nacht = 0; s.m.flut = { t: Math.round(s.stats.time), n: this.doppelt() }; const v = Math.round(this.lohn(first ? 8 : 3)); this.earn(v, 'extra'); if (first) { this.tat('meister', 1, 'm:flut'); this.merk('Meisterstück: Hochwassernacht'); this.give('crate', 3, 'Hochwassernacht'); } this.emit('hoch', { st: 'gut', v, first }); },
   hochEnde(why) { const f = this.s.flut; f.nacht = 0; for (const { d } of this.schlamm()) delete d.schlamm; this.update(0); this.emit('hoch', { st: 'aus', why }); }, // nichts geht verloren: Der Hafen hatte für die Übung noch eine dritte Kopie
 };

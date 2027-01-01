@@ -48,7 +48,7 @@ Dann `http://localhost:8080` öffnen.
 | `src/weather.js` | Wetter als Klang: Regen, Tropfen, Dachrinne, Wind, nasse Straße, Donner |
 | `src/neon.js` | Leuchtschilder: gebogene Glasröhren, Buchstabenkästen, Halter und Wandschein |
 | `src/command.js` | Kommandozentrale an der Wand: Monitore, Pult, Tastatur, Werkzeug |
-| `src/wallart.js` | Graffiti, Plakate, Rolltor, Warnschilder und die Schriften dafür |
+| `src/wallart.js` | Plakate, Rolltor, Warnschilder und die Schriften dafür |
 | `src/street.js` | Nachbarschaft vor dem Fenster: Häuser mit Zimmern, Neonschilder, Nudelbar, nasse Gasse |
 | `src/life.js` | Schwebebahn, Hologramm-Wal, Blitze |
 | `src/toon.js` | Comicmomente im Raum: gerechnete Puffwolken mit Wort und Figuren am Objekt. `ACTS` legt Wörter und Effekte je Handgriff fest, `PUFF` die Animationen fürs Aufgehen und Verpuffen |
@@ -61,6 +61,7 @@ Dann `http://localhost:8080` öffnen.
 | `src/archiv.js`, `src/archivgame.js` | Archiv im Kellergewölbe: Rollenkarten, Platten mit Fächern, Sammlungen, zweite Kopie, dazu die Archivwand als Comicspiel |
 | `src/wasser.js`, `src/flut.js` | Hochwasser: Regeln mit der Hochwassernacht als Meisterstück, dazu die steigende Wasserfläche mit Treibgut |
 | `src/keller.js`, `src/versteck.js` | Was das Gewölbe sagt und zeigt, und was hinter der Südwand liegt |
+| `src/abend.js`, `src/gaeste.js`, `src/cafe.js` | Netzcafé: Regeln für Gäste, Antwortzeit, Abendwelle und Turnierabend, der Saal hinter Glas und was das Café sagt und zeigt |
 | `src/thermo.js` | Wärmebild (H), sobald die Fähigkeit steckt |
 | `src/zeitview.js` | Spielzeiten im Testmenü: was man wo wie lange macht. Liegt nur im Spielstand |
 | `src/platz.js`, `src/alt.js` | Zwei Spielstände und die Übernahme alter Stände |
@@ -74,6 +75,7 @@ Dann `http://localhost:8080` öffnen.
 | `src/look.js`, `src/skin.js` | Werkstatt: Aussehen für Kabel, Racks und Hand |
 | `src/route.js`, `src/routegame.js` | Netzknacker: Leitungsrätsel für Aufträge |
 | `src/gfx.js`, `src/gfxpanel.js` | Grafiktest (Taste O): fünf Hauptregler (`MIX`), alle Feinheiten, Shadereingriffe, Werte als Text, Test: `tests/e2e/gfx.cjs` |
+| `src/klappe.js` | Lieferklappe in der Südwand: Beutekisten kommen hier an, jede mit Absender (`s.kist`), Test: `tests/e2e/crate.cjs` |
 | `src/minis.js` | Alle Minispiele zum Üben im Testmenü, Test: `tests/e2e/minis.cjs` |
 | `src/rent.js`, `src/sign.js` | Mieter: Wünsche, Miete und das Schild auf dem Rack |
 | `src/foto.js`, `src/camera.js` | Kabelfotos: Sucher, Bewertung und Fans |
@@ -97,8 +99,8 @@ Dann `http://localhost:8080` öffnen.
 ## Tests
 
 - `npm test` prüft die Spielregeln.
-- `node tests/balance.mjs [ziel|gruend|opti|laufen|ungesch] h=45` rechnet das ganze Spiel mit fünf Spielertypen durch. Die Sekunden je Handgriff sind angenommen, nicht gemessen. Ergebnis der Version 7.0: [rechnung70.md](docs/fortschritt/rechnung70.md)
-- `node tests/e2e/play.cjs` spielt den Einstieg im Browser durch, `node tests/e2e/garage.cjs` Tickets, Tafel, Nachtprobe und beide Spielstände, `node tests/e2e/keller.cjs` Archivwand, Wasser und Hochwassernacht, `node tests/e2e/esc.cjs` prüft die Esc-Taste, `node tests/e2e/hud.cjs` die Meldungen, `node tests/e2e/lab.cjs` das Testmenü, `node tests/e2e/menu.cjs` alle Menüs, `node tests/e2e/full.cjs` Vollbild, Drohnen und Wetterklang, `node tests/e2e/lift.cjs` das Umstellen, `node tests/e2e/duck.cjs` das Ducken, `node tests/e2e/sort.cjs` den Sortiertisch, `node tests/e2e/fix.cjs` die Störungs-Minispiele, `node tests/e2e/cable.cjs` Kabeldurchführungen, Brücken und Rack-Ränge, `node tests/e2e/grow.cjs` Geist, Drohnen und Schmelze, `node tests/e2e/crank.cjs` Anlasser, `node tests/e2e/strip.cjs` Aufrüsten, Leeren und Bodenkanal, `node tests/e2e/clone.cjs` Klonen, Aufstellen und Kurierdrohne, `node tests/e2e/spark.cjs` Übertakten und Spielautomat, `node tests/e2e/crate.cjs` Kopfgelder und Beutekiste, `node tests/e2e/touch.cjs` Einrichtung, Radio und Datensturm, `node tests/e2e/spray.cjs` Graffiti, `node tests/e2e/boss.cjs` Endgegner, `node tests/e2e/chat.cjs` Nachrichten, `node tests/e2e/mine.cjs` Datenmine, `node tests/e2e/brain.cjs` Chromhirn, `node tests/e2e/look.cjs` Werkstatt, `node tests/e2e/route.cjs` Netzknacker, `node tests/e2e/rent.cjs` Mieter, `node tests/e2e/foto.cjs` die Kamera, `node tests/e2e/dex.cjs` die Entdecken-Seite, `node tests/e2e/spin.cjs` die Kabelspinne und `node tests/e2e/city.cjs` Wetter und Aussicht (alle brauchen Playwright und einen Server auf Port 8099).
+- `node tests/balance.mjs [ziel|gruend|opti|laufen|ungesch] h=45` rechnet das ganze Spiel mit fünf Spielertypen durch. Die Sekunden je Handgriff sind angenommen, nicht gemessen. Ergebnisse: [7.0](docs/fortschritt/rechnung70.md), [7.1](docs/fortschritt/rechnung71.md), [7.2](docs/fortschritt/rechnung72.md)
+- `node tests/e2e/play.cjs` spielt den Einstieg im Browser durch, `node tests/e2e/garage.cjs` Tickets, Tafel, Nachtprobe und beide Spielstände, `node tests/e2e/keller.cjs` Archivwand, Wasser und Hochwassernacht, `node tests/e2e/cafe.cjs` Saal, Umleitung und Turnierabend, `node tests/e2e/esc.cjs` prüft die Esc-Taste, `node tests/e2e/hud.cjs` die Meldungen, `node tests/e2e/lab.cjs` das Testmenü, `node tests/e2e/menu.cjs` alle Menüs, `node tests/e2e/full.cjs` Vollbild, Drohnen und Wetterklang, `node tests/e2e/lift.cjs` das Umstellen, `node tests/e2e/duck.cjs` das Ducken, `node tests/e2e/sort.cjs` den Sortiertisch, `node tests/e2e/fix.cjs` die Störungs-Minispiele, `node tests/e2e/cable.cjs` Kabeldurchführungen, Brücken und Rack-Ränge, `node tests/e2e/grow.cjs` Geist, Drohnen und Schmelze, `node tests/e2e/crank.cjs` Anlasser, `node tests/e2e/strip.cjs` Aufrüsten, Leeren und Bodenkanal, `node tests/e2e/clone.cjs` Klonen, Aufstellen und Kurierdrohne, `node tests/e2e/spark.cjs` Übertakten und Spielautomat, `node tests/e2e/crate.cjs` Kopfgelder und Beutekiste, `node tests/e2e/touch.cjs` Einrichtung, Radio und Datensturm, `node tests/e2e/spray.cjs` Graffiti, `node tests/e2e/boss.cjs` Endgegner, `node tests/e2e/chat.cjs` Nachrichten, `node tests/e2e/mine.cjs` Datenmine, `node tests/e2e/brain.cjs` Chromhirn, `node tests/e2e/look.cjs` Werkstatt, `node tests/e2e/route.cjs` Netzknacker, `node tests/e2e/rent.cjs` Mieter, `node tests/e2e/foto.cjs` die Kamera, `node tests/e2e/dex.cjs` die Entdecken-Seite, `node tests/e2e/spin.cjs` die Kabelspinne und `node tests/e2e/city.cjs` Wetter und Aussicht (alle brauchen Playwright und einen Server auf Port 8099).
 
 Bis zur ersten stabilen Version müssen alte Spielstände nach großen Updates nicht weiterlaufen. Kleine Änderungen an `src/data.js` lassen die IDs bestehender Gegenstände trotzdem besser in Ruhe.
 

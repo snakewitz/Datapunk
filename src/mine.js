@@ -31,6 +31,6 @@ export const DIVE = { // Methoden für die Simulation. s.dive = { n Vorrat, t le
   diveGift(d) { return { core: d % 3 === 0 ? Math.min(4, d / 3) : 0, crate: d % 5 === 0 ? 1 : 0 }; }, // Bonus für eine ganze Schicht
   // Auftauchen: alles behalten. Untergehen: die Hälfte vom Geld und vom Können, Kisten sinken.
   diveEnd({ layers = 0, coins = 0, core = 0, crate = 0, dead = false }) {
-    const q = this.diveSync(), k = dead ? .5 : 1, v = Math.round(coins * k), c = Math.floor(core * k), b = dead ? 0 : crate, rec = layers > q.best; if (rec) q.best = layers; this.earn(v); if (c) this.addCores(c); if (b) this.give('crate', b); this.s.stats.layers = (this.s.stats.layers || 0) + layers; this.s.stats.dives = (this.s.stats.dives || 0) + 1; return { v, core: c, crate: b, rec, best: q.best, dead };
+    const q = this.diveSync(), k = dead ? .5 : 1, v = Math.round(coins * k), c = Math.floor(core * k), b = dead ? 0 : crate, rec = layers > q.best; if (rec) q.best = layers; this.earn(v); if (c) this.addCores(c); if (b) this.give('crate', b, 'Aus der Datenmine'); this.s.stats.layers = (this.s.stats.layers || 0) + layers; this.s.stats.dives = (this.s.stats.dives || 0) + 1; return { v, core: c, crate: b, rec, best: q.best, dead };
   },
 };
