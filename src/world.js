@@ -9,7 +9,8 @@ import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { G, CELL, U, RACK_BASE, ITEMS, CABLE, UPLINK } from './data.js';
 import { City } from './city.js';
-import { Street } from './street.js'; import { Viertel } from './viertel.js'; import { schrank } from './lager.js'; import { tauschModell, vorhangModell } from './klima.js';
+import { Street } from './street.js'; import { Ende } from './ende.js';
+import { Viertel } from './viertel.js'; import { schrank } from './lager.js'; import { tauschModell, vorhangModell } from './klima.js';
 import { Life } from './life.js';
 import { makeNear } from './near.js';
 import { makeSpace } from './space.js';
@@ -202,7 +203,7 @@ export class World {
     if (this.sign) { this.sign.traverse(o => { o.geometry?.dispose(); if (o.material && o.material !== this.kitOn) { o.material.map?.dispose(); o.material.dispose(); } }); this.sign.removeFromParent(); }
     const S = signGeo(this.g.s.firm), g = this.sign = new THREE.Group(), add = (ge, m) => { const o = new THREE.Mesh(ge, m); g.add(o); return o; }; g.position.set(1.85, 2.44, 0); const b = add(S.kit, this.kitOn); b.castShadow = b.receiveShadow = true; g.gas = add(S.main, gasMat('#ffc21a', 1.55)); add(S.line, gasMat('#19d8ff', 1.25)); const h = g.halo = add(new THREE.PlaneGeometry(3, 1.1), new THREE.MeshBasicMaterial({ map: haloTex(S), color: '#ffb52a', transparent: true, opacity: .55, blending: THREE.AdditiveBlending, depthWrite: false })); h.position.z = .004; this.roomG.add(g); (this.trophy ||= new Trophies(this)).build();
   }
-  makeCity() { this.city = new City(); Object.assign(this.city.u, this.wmir.u); this.city.street = new Street(this.city); this.city.life = new Life(this.city); this.city.viertel = new Viertel(this.city, () => this.g); patchCity(this.city); this.scene.add(this.city.g); }
+  makeCity() { this.city = new City(); Object.assign(this.city.u, this.wmir.u); this.city.street = new Street(this.city); this.city.life = new Life(this.city); this.city.viertel = new Viertel(this.city, () => this.g); this.city.ende = new Ende(this.city, () => this.g); patchCity(this.city); this.scene.add(this.city.g); }
 
   // ---------- Feste Einrichtung ----------
   makeFixtures() {

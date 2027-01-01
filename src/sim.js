@@ -27,6 +27,7 @@ import { NOTFALL, FREMD } from './einsatz.js';
 import { WOLKE, WOLKEN, LUFT, SCHIENE, TAG } from './wolken.js';
 import { ORBITAL, ORBIT } from './orbit.js';
 import { MONDREGEL } from './mond.js';
+import { FINALE } from './finale.js';
 const TAGL = TAG.lang;
 import { FILMREGEL, FILM } from './film.js';
 import { uebernahme } from './alt.js';
@@ -497,7 +498,7 @@ export class Game {
     const all = [...this.dev.values()].filter(x => isServer(x.d) && x.d.on);
     this.heatTick(dt);
     if (all.length >= 3 && !this.busy && !s.probe) s.nextEvent -= dt * (1 - this.shield) * this.mod('fault') * this.risk;
-    this.flutTick(dt); this.netTick(dt); this.archTick(dt); this.abendTick(dt); this.luftTick(dt); this.filmTick(dt); this.wegeTick(dt); this.towerTick(dt); this.hausTick(dt); this.teamTick(dt); this.wallTick(dt); this.gewTick(dt); this.sturmTick(dt); this.einTick(dt); this.wolkeTick(dt); this.orbTick(dt); this.mondTick(dt); this.planTick(dt); this.work(dt); this.runDrones(dt); this.ghostTick(dt); this.stormTick(dt); this.cityTick(dt); this.ticketTick(dt); this.megaTick(dt); this.probeTick(dt);
+    this.flutTick(dt); this.netTick(dt); this.archTick(dt); this.abendTick(dt); this.luftTick(dt); this.filmTick(dt); this.wegeTick(dt); this.towerTick(dt); this.hausTick(dt); this.teamTick(dt); this.wallTick(dt); this.gewTick(dt); this.sturmTick(dt); this.einTick(dt); this.wolkeTick(dt); this.orbTick(dt); this.mondTick(dt); this.finTick(dt); this.planTick(dt); this.work(dt); this.runDrones(dt); this.ghostTick(dt); this.stormTick(dt); this.cityTick(dt); this.ticketTick(dt); this.megaTick(dt); this.probeTick(dt);
     if (s.nextEvent <= 0 && this.hacked) s.nextEvent = 45; // erst den Virus loswerden, dann kommt die nächste Störung
     if (s.nextEvent <= 0 && all.length) {
       s.nextEvent = (230 + this.rnd() * 190) * (this.ab('ruhe') ? 1.33 : 1) * (1 + this.leg('calm'));
@@ -664,4 +665,4 @@ export class Game {
   canMove() { return !!(this.s.alt || this.s.ende) && this.s.level >= 8 && this.chromeGain() > 0; } // neue Spielstände erst nach dem Finale
   relocate(to = 's7') { if (!this.canMove() || !SECTORS[to]) return false; const st = this.s.stats; st.moves++; { const { light, firm } = this.s; const { alt, m, erst, zeit, first, drone, rep, genSeen, hi, hunt, pity, fun, gal, boss, bossAt, chat, dive, brain, spent, look, fans, foto, seen, tenLv, sector = 's7' } = this.s, crate = this.s.inv.crate || 0, kist = this.s.kist, done = { ...this.s.done, [sector]: Math.min(STARS, (this.s.done?.[sector] || 0) + 1) }, rare = [...RARE, ...LEGS].filter(k => this.s.inv[k] || this.s.ents.some(e => e.item === k)); this.s = Object.assign(newState(this.s.chrome + this.chromeGain(), st), { light, firm, alt, m, erst, zeit, first, drone, rep, genSeen, hi, hunt, pity, fun, gal, boss, bossAt, chat, dive, brain, spent, look, fans, foto, seen, tenLv, done, sector: to, home: { own: 0, at: {}, ok: this.s.home?.ok || {}, li: {} }, mega: this.s.mega, finds: this.s.finds, board: this.s.board }); Object.assign(this.s.light, { a: SECTORS[to].a, b: SECTORS[to].b }); this.storm = 0; for (const k of rare) this.s.inv[k] = 1; if (crate) this.s.inv.crate = crate, this.s.kist = kist; this.grow(); this.moveIn(); this.ghostOn = false; } this.s.quest = GOAL; this.s.qid = ''; this.s.mess = this.s.mess.slice(0, 5); this.rebuild(); this.rollOffers(); return true; }
 }
-for (const M of [KOENNEN, TICKETS, PROBE, WEGE, RENNEN, HAUS, TEAM, WACHE, BLITZ, NOTFALL, WOLKE, ORBITAL, MONDREGEL, ARCHIV, WASSER, GAST, WAERME, FILMREGEL, BAUPLAN, LAGER, GROW, BRAIN, NETWORK, PLACE, LEGEND, MEGAS, FINDER, CITYLIFE]) for (const k in M) if (Object.hasOwn(Game.prototype, k)) throw Error('Doppelter Name in der Simulation: ' + k); else Object.defineProperty(Game.prototype, k, Object.getOwnPropertyDescriptor(M, k)); // ein Teil darf dem anderen nichts überschreiben
+for (const M of [KOENNEN, TICKETS, PROBE, WEGE, RENNEN, HAUS, TEAM, WACHE, BLITZ, NOTFALL, WOLKE, ORBITAL, MONDREGEL, FINALE, ARCHIV, WASSER, GAST, WAERME, FILMREGEL, BAUPLAN, LAGER, GROW, BRAIN, NETWORK, PLACE, LEGEND, MEGAS, FINDER, CITYLIFE]) for (const k in M) if (Object.hasOwn(Game.prototype, k)) throw Error('Doppelter Name in der Simulation: ' + k); else Object.defineProperty(Game.prototype, k, Object.getOwnPropertyDescriptor(M, k)); // ein Teil darf dem anderen nichts überschreiben

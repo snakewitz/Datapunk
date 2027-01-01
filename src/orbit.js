@@ -54,7 +54,7 @@ export const ORBITAL = { // s.orb = { u Umlauf 0..1, n Umläufe, fl Flügel, w W
   },
   // ---------- Strahlung und Abstimmen ----------
   hart(d) { return (info(d.parts?.cpu).tier || 0) < KIPP.ab; },
-  kippRate(d) { const t = info(d.parts?.cpu).tier || 0; return t < KIPP.ab ? 0 : this.s.ssturm && this.s.ssturm.t > STURM.warn ? 60 / STURM.kippt * Math.min(1.3, .7 + .1 * (t - KIPP.ab)) : KIPP.je * (t - KIPP.ab + 1) * (this.imLicht() ? 1.6 : .7); },
+  kippRate(d) { const t = info(d.parts?.cpu).tier || 0; return t < KIPP.ab ? 0 : this.s.ssturm && this.s.ssturm.t > STURM.warn ? 60 / STURM.kippt * (this.s.m.ssturm ? 1 : .86 ** Math.min(8, this.s.orb?.sfehl || 0)) * Math.min(1.3, .7 + .1 * (t - KIPP.ab)) : KIPP.je * (t - KIPP.ab + 1) * (this.imLicht() ? 1.6 : .7); },
   stimmOpen() { return this.orbitOpen() && this.s.level >= KIPP.lv; },
   // Je drei Server mit der Karte „Stimme“ bilden eine Runde, möglichst aus drei verschiedenen Racks. Hilft Rin, reicht für die letzte Runde ein Paar
   runden() {
@@ -99,7 +99,7 @@ export const ORBITAL = { // s.orb = { u Umlauf 0..1, n Umläufe, fl Flügel, w W
   sturm9Start() { if (this.sturm9Why()) return false; this.s.ssturm = { t: 0, soll: 0, ok: 0, hand: 0 }; this.emit('ssturm', { st: 'warn' }); return true; },
   sturm9Lohn() { return Math.round(this.lohn(this.s.m.ssturm ? 3 : 14)); },
   sturm9Tick(dt) { const S = this.s.ssturm; if (!S) return; if (!this.oben9()) { delete this.s.ssturm; return; } const v = S.t; S.t += dt; if (v < STURM.warn && S.t >= STURM.warn) this.emit('ssturm', { st: 'da' }); if (S.t < STURM.warn) return; const R = this.runden(); S.soll += dt * Math.max(STURM.drei, R.length); S.ok += dt * R.filter(r => r.ok).length; if (S.t >= STURM.warn + STURM.t) this.sturm9Aus(S.ok / S.soll); },
-  sturm9Aus(q) { const s = this.s, S = s.ssturm; if (!S) return; delete s.ssturm; for (const { d } of this.dev.values()) delete d.kipp; const ok = q >= STURM.quote, first = ok && !s.m.ssturm; let v = 0; if (ok) { v = this.sturm9Lohn(); s.m.ssturm = { t: Math.round(s.stats.time), q: Math.round(q * 100) }; this.earn(v, 'extra'); if (first) { this.tat('meister', 1, 'm:ssturm'); this.merk('Meisterstück: Der Sonnensturm'); this.give('crate', 3, 'Der Sonnensturm'); } } this.emit('ssturm', { st: ok ? 'gut' : 'aus', v, first, q: Math.round(q * 100) }); },
+  sturm9Aus(q) { const s = this.s, S = s.ssturm; if (!S) return; delete s.ssturm; for (const { d } of this.dev.values()) delete d.kipp; if (q < STURM.quote) this.orbInit().sfehl = (s.orb.sfehl || 0) + 1; /* jeder neue Anlauf ist etwas milder */ const ok = q >= STURM.quote, first = ok && !s.m.ssturm; let v = 0; if (ok) { v = this.sturm9Lohn(); s.m.ssturm = { t: Math.round(s.stats.time), q: Math.round(q * 100) }; this.earn(v, 'extra'); if (first) { this.tat('meister', 1, 'm:ssturm'); this.merk('Meisterstück: Der Sonnensturm'); this.give('crate', 3, 'Der Sonnensturm'); } } this.emit('ssturm', { st: ok ? 'gut' : 'aus', v, first, q: Math.round(q * 100) }); },
   // ---------- Takt ----------
   orbTick(dt) {
     if (!this.orbitOpen()) return; const o = this.orbInit(); this.fuhreTick(dt); this.aukTick(dt); if (!this.oben9()) { if (o.folg !== undefined) o.sum = 0; return; } const hell = this.imLicht(); o.u += dt / UM.lang; if (o.folg) o.w = Math.round(hell ? this.sonnenW() : -UM.an);

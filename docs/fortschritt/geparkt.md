@@ -1,21 +1,8 @@
-# Geparkt: Hotel, Sendeturm, Wolken, Orbitalaufzug, Mond, Finale
+# Die Orte 7 bis 11 und das Finale
 
-Angehalten am 1. Januar 2027. Zuerst sollen die Orte 1 bis 6 (Garage bis Tower) in Ruhe gespielt werden. Dieses Dokument hält fest, wie die Orte 7 bis 11 gebaut werden sollen, was davon schon programmiert ist und was fehlt. Weiter geht es erst, wenn der Auftrag dazu kommt.
+Am 1. Januar 2027 kurz geparkt, dann auf Wunsch weitergebaut. Hotel, Sendeturm, Plattform, Orbitalaufzug, Mond und das Finale kamen zusammen mit 8.1 heraus. Offen ist das Danach (8.2), siehe unten.
 
-Grundlage bleibt `konzept.md` (Freischaltungen, Geheimnisse, Zeiten). Hier stehen die Entscheidungen, die beim Bauen dazugekommen sind, und der Plan für das, was noch nicht existiert.
-
-## Wo der Code liegt
-
-Alles steht in einem Commit „Geparkt: …“ auf dem Arbeitszweig `claude/ecstatic-archimedes-hr55zc`, nicht auf `main`. Live sind im Spiel die alten Fassungen dieser Orte.
-
-So geht es weiter:
-
-1. Arbeitszweig mit `main` zusammenführen und den Einheitentest laufen lassen.
-2. Ort für Ort im Browser ansehen, dann den Spieltest des Ortes, dann `lab`, `cmd`, `look`.
-3. Für eine einzelne Freigabe die späteren Orte im Code lassen, aber ihre Umbauten hinter dem Umzug verschlossen halten. Einfacher ist es, 7.6 bis 7.9 zusammen freizugeben.
-4. Je Version: `VERSION` in `src/data.js`, Zeile in der README, Rechnung in `docs/fortschritt/`, `stadt.md`, voller Testlauf.
-
-Nichts davon wurde bisher im Browser angesehen. Alle Einheitentests waren grün, die Testspieler kamen durch Hotel, Sendeturm und Wolken. Zeiten stammen aus `tests/balance.mjs` und sind gerechnet, nicht gemessen.
+Grundlage bleibt `konzept.md` (Freischaltungen, Geheimnisse, Zeiten). Hier stehen die Entscheidungen, die beim Bauen dazugekommen sind.
 
 ## 7.6 Hotel in der Turmbrücke
 
@@ -31,7 +18,6 @@ Nichts davon wurde bisher im Browser angesehen. Alle Einheitentests waren grün,
 - **Meisterstück „Volles Haus“:** sechs Mieter, 170 Sekunden Nacht, höchstens 18 laute Sekunden.
 - **Umzug weiter:** volles Haus und Vertrauen 2 der Traumsalons.
 - **Gerechnet:** 1,8 bis 4,9 Stunden, siehe `rechnung-hotel.md`.
-- **Offen:** ansehen (Seite, Geräuschkarte, Hauben, Kapseln, Nachtlicht, Samis Werkplatz, Schild, `chil_s`), Spieltest `hotel` erstmals laufen lassen.
 
 ## 7.7 Sendeturm
 
@@ -48,7 +34,6 @@ Nichts davon wurde bisher im Browser angesehen. Alle Einheitentests waren grün,
 - **Stadt:** Stadtwache mit Gleitern und Suchscheinwerfern, Kurogane-Labor mit Strahl über dem Dach.
 - **Meisterstück „Der Sturm“:** Alle sechs Maschen nacheinander in zufälliger Reihenfolge, dazwischen schlagen Blitze ein. Verloren ist die Nacht, wenn drei Server angesteckt sind oder drei Quellen vom Blitz getroffen werden. Voraussetzung: alle sechs Maschen bekannt, Wachen bei 100 %, kein Loch im Wall, ein Blitzfänger.
 - **Gerechnet:** 1,5 bis 2,1 Stunden, siehe `rechnung77.md`.
-- **Offen:** ansehen (Seite, Angriff, fremde Räume, Reiseanimation, Ringe, Mastmodell, Gleiter, Turm und Strahl, tote Frequenz), Spieltest `sender`.
 
 ## 7.8 Plattform über den Wolken
 
@@ -63,7 +48,6 @@ Nichts davon wurde bisher im Browser angesehen. Alle Einheitentests waren grün,
 - **Stadt:** eine riesige Androidin sitzt auf dem Dach des Werks, schläft ohne dich, wacht mit dem Anschluss auf und winkt alle 34 bis 60 Sekunden.
 - **Meisterstück „Die teuerste Stunde“:** vier Minuten lang genau so viel Strom geben, wie gebraucht wird, während ein Kopf fertig lernt. 85 % reichen.
 - **Gerechnet:** zielstrebig 2,2 Stunden, gründlich 2,9 (vor der letzten Preisänderung), Optimierer 2,6, lässt laufen 4,2, ungeschickt 2,9. Alle bestehen die teuerste Stunde mit 85 bis 93 %.
-- **Offen:** alles ansehen, Spieltest, `rechnung78.md`, Zeichen und Shopbilder der neuen Geräte, README.
 
 ## 7.9 Orbitalaufzug
 
@@ -80,9 +64,10 @@ Nichts davon wurde bisher im Browser angesehen. Alle Einheitentests waren grün,
 - **Meisterstück „Der Sonnensturm“:** eine Minute Warnung, zweieinhalb Minuten Sturm, mindestens drei Runden, 85 % der Antworten müssen stimmen. Umgekippte richtet ein Klick auf.
 - **Umzug weiter:** Sturm und zwei Kisten Vorrat (je 320 kg, ab Level 30).
 - **Stadt:** das Seil steht immer am Horizont, mit dem Anschluss laufen Lichter hinauf, ab fünf ruhigen Fuhren mehr Kabinen.
-- **Offen:** ansehen, Spieltest, und der Testspieler bleibt hängen: Er hatte nur 30 von 34 Servern und eine von drei Runden. Ursache war teils der Testspieler selbst (er nahm Karten „Stimme“ wieder weg, behoben) und teils der fehlende Platz oder Aufbau, das ist noch zu prüfen. Großprojekt „zweiter Mond“ fehlt noch. Danach `rechnung79.md`, README.
 
-## 8.0 Mondstation (noch nicht programmiert)
+## 8.0 Mondstation
+
+Gebaut in `mond.js` (Regeln), `mondview.js` (Seite), `mondstation.js` (Raum), Test `mond.cjs`. Der Plan von damals:
 
 **Frage des Ortes:** Kommst du allein zurecht? **Neue Dateien:** `mond.js` (Regeln), `mondview.js` (Seite „Station“), `kolonie.js` (Kuppeln und Licht draußen), `css/mond.css`, Test `mond.cjs`. Raumnummer 10, Zustand `s.mond`, rund 38 Server, Level 31 bis 33.
 
@@ -100,7 +85,9 @@ Nichts davon wurde bisher im Browser angesehen. Alle Einheitentests waren grün,
 **Stadt:** Mondfähre als Viertel, Landelichter am Krater im Mond, ab Stufe 4 regelmäßige Fracht. Von der Erde aus leuchtet auf dem Mond ein Punkt.
 **Testmenü:** Abschnitt „Mond“ mit Fähre landen, Staub, Teil kaputt, Kette auslösen, Kuppel fertig, Nacht beginnen, Meisterstück, gleich geschafft. Szene `mond`.
 
-## 8.1 Das Finale (noch nicht programmiert)
+## 8.1 Das Finale
+
+Gebaut in `finale.js` (Rätsel und Ablauf), `finaleview.js` (Seite), `ende.js` (was danach in der Stadt zu sehen ist), Test `finale.cjs`. Der Plan von damals:
 
 Öffnet, wenn alle elf Meisterstücke geschafft sind. Dateien: `finale.js`, `css/finale.css`, Test `finale.cjs`. Dauer rund 25 Minuten, jederzeit unterbrechbar, jeder Abschnitt wird gespeichert.
 

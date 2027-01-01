@@ -21,6 +21,7 @@ import { Game, newState, info, isServer } from './sim.js';
 import { ITEMS, ROOMS, UPLINK, LEVEL_XP } from './data.js';
 import { UM, FL, KIPP, STURM } from './orbit.js';
 import { MT, KISTEN, PAN, PANNE, ALLEIN } from './mond.js';
+import { MEISTER, GRIFFE, ENDEN } from './finale.js';
 import { ALT, SATZ, SAMML } from './archiv.js';
 import { KELLER } from './wasser.js';
 import { QUESTS } from './quests.js';
@@ -176,6 +177,11 @@ export const LAB = [
     Ketten: { mo_kett: ['Drei gute Ketten stecken', mond10(g => { if (!g.kettenOpen()) g.s.level = PANNE.lv; Object.keys(PAN).forEach((k, i) => g.ketteSetz(i, k, PAN[k][2])); return true; })] },
     Kuppeln: { mo_kup: ['Nächste Kuppel fertig', mond10(g => g.kuppelFertig() || 'Alle sechs leuchten schon.')], mo_kern: ['Der Kern meldet sich', mond10((g, m) => { m.kern = 1; g.emit('kern', {}); return true; })] },
     Allein: { mo_al: ['Starten', g => g.alleinWhy() || g.alleinStart(), 'Szene „Mondstation“ ist bereit'], mo_ag: ['Gleich geschafft', g => { const A = g.s.allein; if (!A) return 'Läuft gerade nicht.'; A.n = Math.max(1, A.n); A.ok = A.n; A.t = ALLEIN.t - .5; return true; }], mo_a0: ['Zurücksetzen', g => { delete g.s.m.allein; delete g.s.allein; return true; }] },
+  }),
+  lab('finale', 'Finale', '#ffffff', 'Die lange Nacht, jeder Griff einzeln, drei Enden', {
+    Ablauf: { fi_an: ['Alles bereit machen', mond10((g, m) => { for (const k of MEISTER) g.s.m[k] ||= { t: 1 }; m.kup = 6; m.kern = 1; delete g.s.allein; return true; }), 'Danach im Reiter „Die Stadt“ beginnen'], fi_w: ['Diesen Griff überspringen', g => { const f = g.s.fin; if (!g.finDa()) return 'Läuft gerade nicht.'; if (f.st === 'ort') g.finGeschafft(); else if (f.st === 'dunkel') f.t = 99; else if (!g.finWeiter()) return 'Hier musst du dich entscheiden.'; return true; }], fi_weg: ['Zurücksetzen', g => { delete g.s.fin; delete g.s.ende; return true; }] },
+    Griffe: Object.fromEntries(GRIFFE.map((q, i) => ['fi_' + i, [q.o, mond10(g => { g.s.fin = { st: 'ort', i, t: 0, nein: 1 }; g.finRaetsel(1); return true; }), q.t]])),
+    Enden: Object.fromEntries(Object.entries(ENDEN).map(([k, e]) => ['fi_e' + k, [e.n, g => { g.s.ende = k; g.emit('finale', { st: 'ende', k }); return true; }]])),
   }),
   lab('bag', 'Gepäck', '#3dff9e', 'Sachen geschenkt bekommen', {
     Lagerschrank: { ls_da: ['Schrank ins Gepäck', g => g.lagerDa() || g.s.inv.d_lager ? 'Du hast schon einen.' : (g.give('d_lager'), true)], ls_voll: ['Halb füllen', g => { const L = g.lagerInit(), K = ['cpu1', 'ram1', 'gpu1', 'cpu2', 'ram2', 'gpu2', 'cpu3', 'ram3']; for (let i = 0, n = Math.ceil(g.lagerMax() / 2) - g.lagerN(); i < n; i++) L.i[K[i % 8]] = (L.i[K[i % 8]] || 0) + 1; g.emit('lager', {}); return true; }, 'Mit Teilen der ersten drei Stufen'], ls_lv: ['Größte Stufe', g => { g.lagerInit().lv = 4; g.emit('lager', {}); return true; }, '1.500 Plätze'], ls_leer: ['Ausleeren', g => { g.lagerInit().i = {}; g.emit('lager', {}); return true; }] },

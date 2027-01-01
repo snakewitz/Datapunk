@@ -30,6 +30,6 @@ Drei Regeln:
 | Kurogane-Labor | Jemand hört mit | Abgeschirmte Leitung | Nachts steht ein Strahl über dem Dach | Er antwortet | 7.7, gebaut: schwarzer Turm steht immer da, der Strahl kommt mit dem Anschluss |
 | Androidenwerk | Die Köpfe sind leer | Angelernte Köpfe | Eine riesige Androidin auf dem Dach des Werks wacht auf und schaut sich um | Ab und zu winkt sie herüber | 7.8, gebaut: Sie sitzt immer da, ohne dich schläft sie. Statt Figuren auf der Straße, weil die als auftauchende Männchen gestört haben |
 | Orbitalaufzug | Der Takt ist verloren | Die Kabinen am Seil | Die Lichter am Seil laufen in deinem Rhythmus | Mehr Kabinen ab fünf ruhigen Fuhren | 7.9, gebaut |
-| Mondfähre | Keine Landehilfe | Anflug | Landelichter am Krater | Regelmäßige Fracht | 8.0 |
+| Mondfähre | Keine Landehilfe | Anflug | Landelichter am Krater | Regelmäßige Fracht | 8.1 |
 
 Gebaut wird eine Antwort immer zusammen mit dem Ort, an dem man sie am besten sieht. Im Quelltext liegt das in `src/viertel.js`.

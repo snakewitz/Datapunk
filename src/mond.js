@@ -24,14 +24,14 @@ export const TW = 10, TH = 4, KISTEN = [
 ];
 export const drehen = (f, r) => { let L = f; for (let i = 0; i < r % 4; i++) L = L.map(([x, y]) => [-y, x]); const a = Math.min(...L.map(q => q[0])), b = Math.min(...L.map(q => q[1])); return L.map(([x, y]) => [x - a, y - b]); };
 // Sechs Kuppeln, jede fragt noch einmal ab, was du an einem Ort gelernt hast. f: [Ist, Soll], min: so viele Minuten muss es gelten
-const srv = g => [...g.dev.values()].filter(x => x.d.parts?.cpu), heiss = g => Math.max(20, ...g.s.ents.filter(e => e.devs?.length).map(e => e.temp || 20));
+const srv = g => [...g.dev.values()].filter(x => x.d.parts?.cpu), kuehl = g => g.s.ents.filter(e => e.kind === 'rack' && !e.ten && e.devs.some(d => d.parts?.cpu && d.on) && (e.temp || 20) < 45).length;
 export const KUPPELN = [
   { n: 'Erste Kuppel', o: 'Wie in der Garage', d: 'Sie wollen nur Licht und Strom, der nicht flackert.', t: 'Freie Stromleistung', e: 'kW', f: g => [Math.round((g.wattCap - g.watt) / 1000), 150], min: 3 },
   { n: 'Saatgut', o: 'Wie im Keller', d: 'Hier wächst etwas, das es unten nicht mehr gibt. Es soll in den Tresor.', t: 'Belegte Fächer im Tresor', e: 'Fächer', f: g => [g.tresorVoll(), 12], min: 2 },
   { n: 'Werkstatt', o: 'Wie im Netzcafé', d: 'Zwölf Leute, ein Netz und keine Geduld.', t: 'Laufende Server', e: 'Server', f: g => [srv(g).filter(x => x.d.on).length, 26], min: 4 },
-  { n: 'Gewächshaus', o: 'Wie im Glashaus', d: 'Tomaten mögen es warm, Racks nicht.', t: 'Wärmstes Rack unter 45 °C', e: '°C', f: g => [Math.round(heiss(g)), 45], um: 1, min: 4 },
+  { n: 'Gewächshaus', o: 'Wie im Glashaus', d: 'Tomaten mögen es warm, Racks nicht.', t: 'Racks unter 45 °C', e: 'Racks', f: g => [kuehl(g), 5], min: 4 },
   { n: 'Krankenstation', o: 'Wie im Stellwerk', d: 'Hier darf nichts ausfallen. Gar nichts.', t: 'Server mit zwei sauberen Wegen', e: 'Server', f: g => [g.zweiL().filter(d => d.on).length, 10], min: 4 },
-  { n: 'Schule', o: 'Wie im Tower', d: 'Elf Kinder, die noch nie eine Straße gesehen haben. Sie fragen alles.', t: 'Ordnung deiner Kabel', e: '%', f: g => [Math.round(g.order), 90], min: 4 },
+  { n: 'Schule', o: 'Wie im Tower', d: 'Elf Kinder, die noch nie eine Straße gesehen haben. Sie fragen alles.', t: 'Ordnung deiner Kabel', e: '%', f: g => [Math.round(g.order), 80], min: 4 },
 ];
 const POST = ['Juno: „Ich winke dir jeden Abend. Du siehst es drei Sekunden später, oder?“', 'Herr Sato: „Der Topf steht noch. Deiner.“', 'Sami: „Ich hab heute ein ganzes Rack allein verkabelt. Ohne zu fluchen. Fast.“', 'Zero: „Ruhig hier unten. Verdächtig ruhig.“', 'Mika: „In der Garage regnet es wieder rein. Ich hab einen Eimer hingestellt.“', 'Vesna: „Der Walzer läuft noch. Jede Nacht um drei.“', 'Oma aus Wohnturm 9: „Zieh dich warm an da oben.“'];
 export const MONDREGEL = { // s.mond = { u, n Nächte, ft Fähre, ld Landungen, L Liste, R Staub, E Ersatzteile, K Ketten, lauf, pt, T Tresor { i: [x, y, r] }, ki Kisten da, kup fertige Kuppeln, kt, spar, leer }
@@ -85,7 +85,7 @@ export const MONDREGEL = { // s.mond = { u, n Nächte, ft Fähre, ld Landungen, 
   // ---------- Die Kolonie ----------
   kolonieOpen() { return this.mondOpen() && this.tresorVoll() >= 8; },
   kuppel() { return KUPPELN[this.mondInit().kup] || null; },
-  kuppelOk() { const k = this.kuppel(); if (!k) return false; const [a, b] = k.f(this); return k.um ? a < b : a >= b; },
+  kuppelOk() { const k = this.kuppel(); if (!k) return false; const [a, b] = k.f(this); return a >= b; },
   kuppelFertig() { const m = this.mondInit(), k = this.kuppel(); if (!k) return false; m.kup++; m.kt = 0; const v = Math.round(this.lohn(3)); this.earn(v, 'extra'); this.trustAdd('mond', .5); this.tat('job', 2.5, 'kuppel' + m.kup); this.merk('Kuppel am Netz: ' + k.n); this.emit('kuppel', { k, n: m.kup, v, alle: m.kup === KUPPELN.length }); return true; },
   // ---------- Meisterstück: Allein ----------
   alleinWhy() { const s = this.s, m = this.mondInit(); return !this.aufMond() ? 'Das geht nur auf dem Mond' : s.allein ? 'Läuft schon' : s.level < ALLEIN.lv ? `Ab Level ${ALLEIN.lv}` : m.kup < ALLEIN.kup ? `Dafür müssen ${ALLEIN.kup} Kuppeln leuchten` : ['teil', 'staub', 'haengt'].find(k => !this.ketteGut(k)) ? `Dir fehlt noch eine Kette für: ${PAN[['teil', 'staub', 'haengt'].find(k => !this.ketteGut(k))][0]}` : m.E < ALLEIN.E ? `Leg dir ${ALLEIN.E} Ersatzteile hin, bisher sind es ${m.E}` : this.pannen().length ? 'Bring zuerst alles zum Laufen' : ''; },
@@ -101,6 +101,6 @@ export const MONDREGEL = { // s.mond = { u, n Nächte, ft Fähre, ld Landungen, 
     if (hell) this.akkuTu(MT.sonne * dt / 40); else { const w = this.mondKW() * dt / 40; if (w > 0) { const k = -this.akkuTu(-w); if (k < w * .5 && !m.leer) { m.leer = 1; this.emit('mondtag', { st: 'leer' }); } } }
     if (hell && !this.mondHell()) { this.ketteNacht('nacht'); this.emit('mondtag', { st: 'nacht', n: m.n }); } if (m.u >= 1) { m.u -= 1; m.n++; const war = m.leer; delete m.leer; this.ketteNacht('tag'); if (!m.K.some(q => q?.w === 'tag')) m.spar = 0; this.emit('mondtag', { st: 'tag', war, n: m.n }); }
     for (const { d } of this.pannen()) d.panne.t += dt; if (!this.s.allein && (m.ft -= dt) <= 0) this.landen(); this.ketteTick(dt); if ((m.pt -= dt) <= 0) { m.pt = PANNE.t * (.8 + this.rnd() * .5); this.panne(this.rnd() < .55 ? 'teil' : 'haengt'); }
-    if (this.kolonieOpen() && this.kuppel() && this.kuppelOk() && !this.s.allein) { m.kt += dt; if (m.kt >= this.kuppel().min * 60) this.kuppelFertig(); } this.alleinTick(dt); if (m.kup >= KUPPELN.length && !m.kern && this.distOn('mond')) { m.kern = 1; this.merk('Der Kern meldet sich'); this.emit('kern', {}); }
+    if (this.kolonieOpen() && this.kuppel() && this.kuppelOk() && !this.s.allein) { m.kt += dt; if (m.kt >= this.kuppel().min * 60) this.kuppelFertig(); } this.alleinTick(dt); if (m.kup >= KUPPELN.length && !m.kern) { m.kern = 1; this.merk('Der Kern meldet sich'); this.emit('kern', {}); }
   },
 };

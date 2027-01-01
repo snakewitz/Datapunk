@@ -57,6 +57,7 @@ export const QUESTS = [
   Z('kette10', 'Ein System, das sich selbst heilt', 'Erst aus, dann anfassen, dann wieder an. Sag es den Karten, dann musst du es nie wieder selbst tun.', g => [Math.min(3, g.mondOpen() ? ['teil', 'staub', 'haengt'].filter(k => g.ketteGut(k)).length : 0), 3], 6, 4, 2),
   Z('kolonie10', 'Licht für Licht', 'Sechs dunkle Kuppeln, und in jeder wartet jemand. Du weißt längst, was sie brauchen.', g => [g.s.mond?.kup || 0, 6], 8, 5, 3),
   Z('allein', 'Allein', 'Eine ganze Nacht, und du darfst nichts anfassen. Zeig, dass du gut vorgesorgt hast.', g => [g.s.m.allein ? 1 : 0, 1], 8, 4, 3),
+  Z('ende', 'Die lange Nacht', 'Unten flackert die Stadt. Von hier oben sieht es aus, als würde jemand Kerzen auspusten.', g => [g.s.ende ? 1 : 0, 1], 10, 5, 3),
   Z('augen', 'Die Stadt schaut zurück', 'Da draußen winkt jemand. Seit Jahren. Du hast nur nie genau hingesehen.', g => [Math.min(3, g.foundN()), 3], 5, 3, 2),
   Z('halb', 'Die halbe Stadt hängt an dir', 'Sechs Viertel, ein Name an der Wand. Deiner.', g => [distCount(g), 6], 8, 4, 3),
   Z('tafel', 'Dein Name in Neon', 'Gegenüber steht eine Tafel leer. Sie wartet auf jemanden mit zu viel Selbstvertrauen.', g => [g.s.board ? 1 : 0, 1], 8, 4, 3),
