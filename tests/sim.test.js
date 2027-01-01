@@ -16,7 +16,7 @@ const reif = g => { g.s.alt = 1; g.s.level = Math.max(9, g.s.level); g.s.runEarn
 // Zählt mit, wie viel ◈ Können es als Belohnung gab
 const kern = g => { const q = { n: 0 }; g.on('cores', n => q.n += n); return q; };
 // Die Auszugsprobe: alles, was ein Ort zum Weiterziehen verlangt
-const darfRaus = (g, i) => { if (i === 1) { g.s.m.probe = { t: 1, n: 5 }; g.s.net.d.wohn ||= { l: 1, x: 0 }; } else if (i === 2) { g.s.m.flut = { t: 1, n: 6 }; (g.s.net.d.hafen ||= { l: 2, x: 0 }).l = 2; } else if (i === 3) { g.s.m.turnier = { t: 1, luft: 9 }; (g.s.net.d.spiel ||= { l: 2, x: 0 }).l = 2; } else { g.homeInit(); g.s.home.ok[i - 1] = [1, 1, 0]; } };
+const darfRaus = (g, i) => { if (i === 1) { g.s.m.probe = { t: 1, n: 5 }; g.s.net.d.wohn ||= { l: 1, x: 0 }; } else if (i === 2) { g.s.m.flut = { t: 1, n: 6 }; (g.s.net.d.hafen ||= { l: 2, x: 0 }).l = 2; } else if (i === 3) { g.s.m.turnier = { t: 1, luft: 9 }; (g.s.net.d.spiel ||= { l: 2, x: 0 }).l = 2; } else if (i === 4) { g.s.m.premiere = { t: 1, rest: 9 }; (g.s.net.d.film ||= { l: 2, x: 0 }).l = 2; } else { g.homeInit(); g.s.home.ok[i - 1] = [1, 1, 0]; } };
 // Verlegt ein Kabel über Zwischenpunkte wie der Spieler
 export const lay = (g, a, b, via = []) => { let cur = g.port.get(a).g, pts = [cur], prev; for (const t of [...via, g.port.get(b).g]) { const r = g.routes(prev, cur, t, g.port.get(a).type, a, b)[0]; pts.push(...r.pts.slice(1)); prev = pts.at(-2); cur = t; } return g.addCable(a, b, pts); };
 const B = (g, i = 0) => { let e = g.s.ents.find(e => e.item === 'g_anti'); if (!e) { g.give('g_anti'); e = g.place('g_anti', 9, 1, 0) || g.place('g_anti', 9, 0, 0); } return e.id + ':o' + i; };

@@ -9,7 +9,7 @@ import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { G, CELL, U, RACK_BASE, ITEMS, CABLE, UPLINK } from './data.js';
 import { City } from './city.js';
-import { Street } from './street.js'; import { Viertel } from './viertel.js'; import { schrank } from './lager.js';
+import { Street } from './street.js'; import { Viertel } from './viertel.js'; import { schrank } from './lager.js'; import { tauschModell, vorhangModell } from './klima.js';
 import { Life } from './life.js';
 import { makeNear } from './near.js';
 import { makeSpace } from './space.js';
@@ -278,6 +278,7 @@ export class World {
     const raw = add, box = (w, h, d, x = 0, y = 0, z = 0) => bev(w, h, d, x, y, z, Math.min(.012, w * .2, h * .2, d * .2)), met = (c, r = .4) => skin(c, r), glow = (c, i = 1.8) => new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(i) }), cyl = (a, b, h, y, n = 24) => new THREE.CylinderGeometry(a, b, h, n).translate(0, y, 0);
     add = (ge, m, sh) => raw(m.isMeshStandardMaterial ? proj(ge) : ge, m, sh);
     if (k === 'd_melt') { const f = furnace(this.kitOn); f.g.traverse(m => { if (m.isMesh && m.parent) m.userData.src = 1; }); for (const m of [...f.g.children]) { const o = raw(m.geometry, m.material, m.castShadow); o.position.copy(m.position); } f.face.draw('sleep', '#ffb52e'); return null; }
+    if (k === 'tausch') return tauschModell(raw, this.kitOn); if (k === 'vorhang') return vorhangModell(raw, this.kitOn);
     if (k.startsWith('l_')) return legendDeko(k, raw, this.kitOn);
     if (/^d_(cat|lava|koi|bot|radio|seat)$/.test(k)) return rareDeko(k, raw, this.kitOn);
     if (k === 'd_plant') { add(cyl(.2, .15, .34, .17), met('#20232e')); add(cyl(.205, .205, .02, .32), glow('#12dfff')); add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([V(0, .3, 0), V(.09, .5, .02), V(-.05, .68, 0), V(.03, .85, 0)]), 16, .028, 8), std({ color: '#5b3b2c', roughness: .9 })); for (const [x, y, z, r, c] of [[-.12, .84, .03, .15, '#ff5c93'], [.12, .92, -.03, .17, '#ff2f6d'], [.02, 1.0, .06, .12, '#ff8fb4'], [.14, .7, .05, .09, '#ff5c93']]) add(new THREE.IcosahedronGeometry(r, 1).scale(1.15, .6, 1).translate(x, y, z), std({ color: c, emissive: c, emissiveIntensity: .35, roughness: .8, flatShading: true })); }
@@ -438,6 +439,7 @@ flyTo(id, bin) { const m = this.sortM.get(id); if (m) m.userData.fly = { b: BINS
 
   // Minispiel auf eigener Bühne: der Raum ruht so lange
   renderSub(dt, t) { this.rp.scene = this.sub.scene; this.rp.camera = this.sub.cam; const gu = this.grade.uniforms; gu.t.value = t % 10; gu.toon.value = this.toon; gu.heat.value = Math.max(0, this.heat - .35) / .65; this.r.getDrawingBufferSize(gu.res.value); gu.hit.value = Math.max(0, gu.hit.value - dt * 2.5); this.shadows(); this.comp.render(dt); }
+  dachfenster(i) { this.dach?.zieh(i); } pflanzen() { if (this.dach) this.dach.bz = 1; }
   syncAll() { this.city.turm(this.g.distOn('wohn'), 1); for (const r of this.ents.values()) this.bin(r.g); this.ents.clear(); for (const m of this.cableM.values()) { this.traffic.drop(m.userData.slot); this.bin(m); } this.cableM.clear(); this.bin(this.holdM); this.holdM = null; this.buildRoom(); this.syncPanels(); this.g.s.ents.forEach(e => this.syncEnt(e)); this.syncCables(); this.syncSort(); for (const m of this.messM.values()) this.bin(m); this.messM.clear(); this.syncMess(); }
   // Comicflamme mit Taktstufe an der Front übertakteter Server
   flame(l) {

@@ -26,7 +26,7 @@ export class Glashaus {
   bildText(d, name) { const g = this.game; if (d.rolle !== 'bild') return null; const miss = [!d.parts.cpu && 'CPU', !d.parts.ram && 'RAM', !d.pow && 'Strom', !d.net && 'Netzwerk'].filter(Boolean), kopf = `<b>${name}</b>`; if (d.boot > 0) return kopf + `<em>Startet neu, noch ${Math.ceil(d.boot)} s</em>`; if (miss.length) return kopf + `<span class="bad">Fehlt: ${miss.join(', ')}</span>`; return kopf + `<span class="ok">${Math.round(g.bildKraft(d))} Bilder je Sekunde</span>\n<em>${d.parts.gpu ? '' : 'Mit einer GPU geht das viel schneller, '}${Math.round(g.serverWatt(d))} W</em>`; }
   hoeren() {
     const { game, ui, S, cr, save, world } = this, neu = () => { if (ui.isOpen) ui.render(true); }, im = (...a) => game.on(...a), coins = n => ui.coins(innerWidth / 2, innerHeight * .4, n, 100, 50), tut = k => game.s.tut[k] ? false : (game.s.tut[k] = 1);
-    im('fenster', q => { S('fenster'); world.dachfenster?.(q.i, q.an); if (q.an && game.rain) ui.toast('Draußen regnet es, unter dem Fenster wird es nass', 'bad', 3000); save(); neu(); });
+    im('fenster', q => { S('fenster'); world.dachfenster(q.i); if (q.an && game.rain) ui.toast('Draußen regnet es, unter dem Fenster wird es nass', 'bad', 3000); save(); neu(); });
     im('stand', q => { S('good', Math.min(6, q.n)); world.city.stand?.(q.n); if (q.erst) ui.say(`<b>${q.t} wird mit deiner Wärme geheizt</b>Was hier oben nur gestört hat, macht unten die Suppe warm. Der Markt zahlt dafür.`, 'gold', 6400); else ui.toast(`Auch hier ist es jetzt warm: ${q.t}`, 'good', 2800); neu(); });
     im('marktnacht', () => { S('jackpot'); world.city.wave('#ffb02e'); ui.say('<b>Marktnacht</b>Alle zehn Stände dampfen. Unten tanzen sie im Regen, und die Lampions brennen mit deiner Wärme.', 'gold', 7000); coins(20); save(); });
     im('film', q => {
@@ -39,6 +39,6 @@ export class Glashaus {
       else if (q.st === 'aus') { S('bad'); ui.say(`<b>Der Film lief heute nicht</b>${q.why} Die Studios verschieben auf morgen und geben dir etwas mehr Spielraum.`, '', 6800); }
       else { S('jackpot'); world.city.film?.(game.s.film.zuletzt, 1); world.city.wave('#ff8a1f'); ui.say(`<b>${q.first ? 'Meisterstück: die Premiere' : 'Wieder pünktlich zur Premiere'}</b>Auf allen Hochhäusern läuft der Film, den deine Karten berechnet haben. +${cr(q.v)}${q.first ? ' und 3 Beutekisten' : ''}`, 'gold', 7000); coins(36); } save(); neu();
     });
-    im('blume', () => { S('skill'); world.pflanzen?.(1); ui.say('<b>Die Pflanze blüht</b>Zehn Minuten war es im ganzen Haus kühl genug. Ihr Licht färbt ab jetzt jedes Rack, das du willst.', 'gold', 7000); save(); });
+    im('blume', () => { S('skill'); world.pflanzen(); ui.say('<b>Die Pflanze blüht</b>Zehn Minuten war es im ganzen Haus kühl genug. Ihr Licht färbt ab jetzt jedes Rack, das du willst.', 'gold', 7000); save(); });
   }
 }
