@@ -19,7 +19,7 @@ export const LOOKS = {
     deep: { n: 'Tiefsee', d: 'Petrol mit Metallflocken.', c: 6, F: S('#12a5a8', .5, .28), N: S('#0d6675', .5, .34), S: S('#3df0c8', .5, .3), T: '#3df0c8' },
     copper: { n: 'Kupferkessel', d: 'Warm, schwer, ein bisschen altmodisch.', c: 9, F: S('#e8864a', .55, .27), N: S('#b4582f', .5, .34), S: S('#ffb88a', .55, .24), T: '#f0b184' },
     gold: { n: 'Goldbarren', d: 'Unnötig. Genau deshalb.', c: 16, F: S('#ffc94a', .55, .2), N: S('#d79a24', .5, .27), S: S('#ffe6a6', .55, .18), T: '#0b0914' },
-    bluete: { n: 'Blütenlicht', d: 'Die Farbe der Pflanze aus dem Glashaus.', c: 0, nur: 'blume', F: S('#2f2a52', .4, .34), N: S('#1a1730', .35, .5), S: S('#c79bff', .3, .3), T: '#ffb0e6' },
+    bluete: { n: 'Blütenlicht', d: 'Die Farbe der Pflanze aus dem Glashaus.', c: 0, nur: 'blume', wie: 'Wartet im Glashaus', F: S('#2f2a52', .4, .34), N: S('#1a1730', .35, .5), S: S('#c79bff', .3, .3), T: '#ffb0e6' },
     mix: { n: 'Bunter Haufen', d: 'Jedes Rack bekommt einen anderen Lack.', c: 10 } } },
   hand: { n: 'Deine Hand', w: 'Zu sehen in jedem Minispiel.', L: {
     std: { n: 'Serienmodell', d: 'Zuverlässig, etwas laut.', c: 0 },
