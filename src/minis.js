@@ -20,6 +20,7 @@ export const MINIS = {
   spray: { n: 'Graffiti', d: 'Schablonen aussprühen', ex: 'spray' },
   arcade: { n: 'Funkenflug', d: 'Spiel vom Automaten', ex: 'arcade' },
   mine: { n: 'Datenmine', d: 'Würfel finden, tauchen', ex: 'mine' },
+  rennen: { n: 'Das Rennen', d: 'Im Ring drücken', c: '#c9a0ff', art: '<path d="M8 6h6v3h40l-8 13 8 13H14v23H8zM20 15v6h7v-6zM34 15v6h7v-6zM27 21v7h7v-7z" fill-rule="evenodd"/>' },
   gleis: { n: 'Großer Ausfall', d: 'Züge aufs richtige Gleis', c: '#ffb02e', art: '<path d="M6 46h16l16-26h16v8H42L30 47v7H6zM30 46h24v8H35zM10 10h18v18H10zM15 15v8h8v-8z" fill-rule="evenodd"/>' },
   boss: { n: 'Endgegner', d: 'Bomben zurückwerfen', ex: 'boss' },
 };

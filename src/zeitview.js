@@ -1,7 +1,7 @@
 // Spielzeiten fürs Testmenü: was man an welchem Ort wie lange macht, was Geld bringt, wann etwas Neues kam. Alles liegt nur im eigenen Spielstand.
 import { ROOMS } from './data.js';
 import { TAT } from './koennen.js';
-const NAME = { lauf: 'Nur zuschauen', geh: 'Herumlaufen', kabel: 'Kabel ziehen', bau: 'Bauen und einräumen', kauf: 'Einkaufen', zentrale: 'Monitorwand', tablet: 'Tablet', chat: 'Nachrichten', sort: 'Sortiertisch', fix: 'Störungen beheben', takt: 'Übertakten', ticket: 'Tickets', route: 'Netzknacker', tauch: 'Datenmine', boss: 'Endgegner', kurbel: 'Stromquellen laden', putz: 'Aufräumen', schmelz: 'Schmelze', kiste: 'Beutekisten', spray: 'Graffiti', spiel: 'Spielautomat', foto: 'Fotografieren', schau: 'Am Fenster', test: 'Testmenü' };
+const NAME = { lauf: 'Nur zuschauen', geh: 'Herumlaufen', kabel: 'Kabel ziehen', bau: 'Bauen und einräumen', kauf: 'Einkaufen', zentrale: 'Monitorwand', tablet: 'Tablet', chat: 'Nachrichten', sort: 'Sortiertisch', fix: 'Störungen beheben', takt: 'Übertakten', ticket: 'Tickets', route: 'Netzknacker', tauch: 'Datenmine', boss: 'Endgegner', rennen: 'Rennen fahren', gross: 'Große Ausfälle', archiv: 'Archivwand', kurbel: 'Stromquellen laden', putz: 'Aufräumen', schmelz: 'Schmelze', kiste: 'Beutekisten', spray: 'Graffiti', spiel: 'Spielautomat', foto: 'Fotografieren', schau: 'Am Fenster', test: 'Testmenü' };
 const GELD = { web: 'Stadtnetz', job: 'Aufträge', ticket: 'Tickets', jagd: 'Kopfgelder', fix: 'Reparaturen', sort: 'Sortieren', miete: 'Mieten', extra: 'Extras', quest: 'Quests', verkauf: 'Verkäufe' };
 const zeit = t => t >= 3600 ? `${Math.floor(t / 3600)} h ${Math.floor(t / 60 % 60)} min` : t >= 60 ? `${Math.floor(t / 60)} min` : `${Math.round(t)} s`;
 // n Zeilen mit Balken, die größten zuerst

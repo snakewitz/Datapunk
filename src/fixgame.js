@@ -11,6 +11,7 @@ import { Mine } from './minegame.js';
 import { Ticket } from './ticketgame.js';
 import { Route } from './routegame.js';
 import { WeichenSpiel } from './weichengame.js';
+import { RennSpiel } from './renngame.js';
 import { LOOKS } from './look.js';
 import { Spark, Arcade } from './sparkgame.js';
 import { SHAPE, DX, DY, puzzle, flow } from './puzzle.js';
@@ -32,6 +33,7 @@ export const FIX = {
   mine: { t: 'Datenmine', d: 'Deck Platten auf. Die Zahl sagt, wie viele Fallen direkt danebenliegen. Finde alle vier Datenwürfel, dann tauch tiefer oder bring die Beute heim.', win: 'Aufgetaucht' },
   archiv: { t: 'Archivwand', d: 'Zieh Sammlungen aus dem Eingang in freie Fächer. Das Mausrad dreht sie.', win: 'Verstaut' },
   ticket: { t: 'Prüfgerät', d: 'Miss nach, bis nur ein Verdächtiger übrig ist. Dann tausch ihn aus.', win: 'Fehler gefunden' },
+  rennen: { t: 'Das Rennen', d: 'Drück genau dann, wenn dein Läufer durch einen Ring schießt. Der Rest hängt an deiner Leitung.', win: 'Im Ziel' },
   gleis: { t: 'Großer Ausfall', d: 'Oben laufen drei Dienste zugleich weiter, unten können sie warten. Wer es eilig hat, hält nur Sekunden durch.', win: 'Alles verteilt' },
   arcade: { t: 'Funkenflug', d: 'Halten steigt, loslassen sinkt. Drei Leben, kein Ziel. Wie weit kommst du?', win: 'Highscore' },
 };
@@ -165,7 +167,7 @@ class Virus {
 }
 
 // ---------- Bühne ----------
-const CLS = { short: Short, load: Load, heat: Heat, virus: Virus, get archiv() { return Archiv; }, get melt() { return Melt; }, get crank() { return Crank; }, get spark() { return Spark; }, get arcade() { return Arcade; }, get crate() { return Crate; }, get spray() { return Spray; }, get boss() { return Boss; }, get mine() { return Mine; }, get route() { return Route; }, get gleis() { return WeichenSpiel; }, get ticket() { return Ticket; } }, WORD = { S: 'Makellos', A: 'Stark', B: 'Läuft wieder', C: 'Gerade so' };
+const CLS = { short: Short, load: Load, heat: Heat, virus: Virus, get archiv() { return Archiv; }, get melt() { return Melt; }, get crank() { return Crank; }, get spark() { return Spark; }, get arcade() { return Arcade; }, get crate() { return Crate; }, get spray() { return Spray; }, get boss() { return Boss; }, get mine() { return Mine; }, get route() { return Route; }, get gleis() { return WeichenSpiel; }, get rennen() { return RennSpiel; }, get ticket() { return Ticket; } }, WORD = { S: 'Makellos', A: 'Stark', B: 'Läuft wieder', C: 'Gerade so' };
 export class FixGame {
   // h: sound(name, n), done(uid, kind, rank, bonus) → [Zeilen], save(), at(uid) → Weltpunkt des Geräts
   constructor(world, game, h) { Object.assign(this, { world, game, h, on: false, k: 0, cur: { x: 0, y: 0 }, down: false, shake: 0, glitch: 0, arcI: 0, focus: 0, G: {} }); this.time = { value: 0 }; this.el = document.getElementById('sort'); this.pw = document.getElementById('pows'); this.heat = this.slam = 0; }

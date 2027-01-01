@@ -24,7 +24,7 @@ Drei Regeln:
 | Filmstudios | Die Rechenzeit wurde zu teuer | Bildberechnung | Trailer auf den Hochhäusern, den deine Karten gerechnet haben | Abspann mit deinem Namen | 7.3 |
 | Klinikviertel | Landesystem ohne Wartung | Landelichter und Flugfreigabe | Der Rettungshubschrauber landet nachts | Ab Stufe 4 ein zweiter Hubschrauber | gebaut |
 | Magnetbahn | Die Weichen stehen auf Handbetrieb | Weichen und Fahrplan | Der Nachtzug fährt hell am Fenster vorbei | Im Stellwerk richtet er sich nach dem Fahrplan, der den Boden beben lässt | gebaut |
-| Börse | Die Konzerne haben die kurzen Leitungen | Handel | Dein Name läuft über die große Tafel | Platz nach oben | 7.5 |
+| Börse | Die Konzerne haben die kurzen Leitungen | Handel | Dein Name läuft über die große Tafel | Platz nach oben | gebaut |
 | Traumsalons | Die Träume ruckeln | Träume | Die Fenster der Brücke schimmern | Farben wechseln mit dem Traum | 7.6 |
 | Stadtwache | Die Kameras sehen weg | Leitstelle | Blaulichter fahren nach deinen Karten | Ruhigere Straßen | 7.7 |
 | Kurogane-Labor | Jemand hört mit | Abgeschirmte Leitung | Nachts steht ein Strahl über dem Dach | Er antwortet | 7.7 |

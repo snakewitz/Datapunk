@@ -14,6 +14,7 @@ import { KOENNEN } from './koennen.js';
 import { TICKETS } from './ticket.js';
 import { PROBE } from './probe.js';
 import { WEGE } from './wege.js';
+import { RENNEN } from './rennen.js';
 import { ARCHIV } from './archiv.js';
 import { WASSER, KELLER } from './wasser.js';
 import { GAST } from './abend.js';
@@ -277,10 +278,10 @@ export class Game {
   addCable(kA, kB, pts, color = 0) {
     const p = this.port.get(kA), q = this.port.get(kB); if (!this.compatible(p, q)) return { err: 'Passt nicht zusammen' };
     pts = Game.simplify(pts); if (p.io === 'in') pts = pts.slice().reverse();
-    const len = this.expand(pts).e.length * G, cost = this.ab('rest') ? 0 : Math.max(1, Math.ceil(len * CABLE_COST));
+    const glas = this.s.glasAn && p.type === 'net' && this.faserOpen(), len = this.expand(pts).e.length * G, cost = glas ? Math.ceil(len * this.faserPreis()) : this.ab('rest') ? 0 : Math.max(1, Math.ceil(len * CABLE_COST));
     if (this.s.credits < cost) return { err: 'Zu wenig Credits' };
     this.s.credits -= cost;
-    const c = { id: this.id(), type: p.type, color, a: p.io === 'out' ? kA : kB, b: p.io === 'out' ? kB : kA, pts, cost };
+    const c = { id: this.id(), type: p.type, color, a: p.io === 'out' ? kA : kB, b: p.io === 'out' ? kB : kA, pts, cost }; if (glas) c.glas = 1;
     { const q = this.evalPath(pts, p.type, c.a, c.b); if (this.bridgeable(q)) { c.br = q.at; for (const _ of q.at) this.take('bridge'); } }
     this.s.cables.push(c); this.s.stats.cables++; this.indexCables(); this.update(0); let fresh; { const n = this.s.cables.length; fresh = n > this.s.peakC; this.s.peakC = Math.max(n, this.s.peakC); if (c.q.stars === 3 && fresh) this.s.stats.star3 = (this.s.stats.star3 || 0) + 1; if (fresh) this.tat('kabel', [.5, 1, 2, 3][c.q.stars], `kabel:${c.type}${c.q.stars === 3 ? 3 : ''}`); if (c.q.hid && fresh) this.s.stats.ports = (this.s.stats.ports || 0) + 1; }
     if (c.q.stars === 3) this.jobProgress('neat', 1);
@@ -467,7 +468,7 @@ export class Game {
     // Kühlung
     let coolCap = 0, heat = 0;
     for (const e of racks) for (const d of e.devs) if (info(d.item).kind === 'cooler') { const c = this.ent.get(+this.src(d.id + ':in')); d.on = !!c?.on && !d.nass; d.ch = d.on ? c.id : 0; if (d.on) c.use += Math.min(info(d.item).cap, e.heat); }
-    this.free = this.freeShare(); this.rate = 0; this.hot = 0;
+    this.bodenC = null; this.free = this.freeShare(); this.rate = 0; this.hot = 0;
     for (const e of racks) {
       const K = info(e.item || 'rack'); e.rb = { S: .15, A: .08, B: .03 }[e.rank] || 0; e.cap = 600 * (K.air || 1) * (this.ab('luft') ? 1.4 : 1) * (this.aisle(e) ? 1.25 : 1) + (K.ice || 0); e.row = this.rowBonus(e);
       for (const d of e.devs) if (d.ch) { const c = this.ent.get(d.ch), cc = info(c.item).cap; e.cap += info(d.item).cap * Math.min(1, cc / Math.max(1, c.use)); }
@@ -475,9 +476,9 @@ export class Game {
       e.zu = this.zuluft(e); const target = Math.min(112, e.zu + e.heat / e.cap * 45); // heißer wird es nicht, vorher drosselt alles auf ein Viertel
       e.temp += (target - e.temp) * Math.min(1, dt / 12); if (e.rest > 0) e.temp = Math.min(e.temp, HEAT.cap);
       e.eff = e.temp > 72 ? Math.max(.25, 1 - (e.temp - 72) / 45) : 1; if (e.temp > 72) this.hot++;
-      for (const d of e.devs) if (isServer(d)) { d.rate = 0; if (!d.on && d.wart > 0 && !d.rolle) { d.rate = (d.wr || 0) * upF; this.rate += d.rate; continue; } /* der Ausweichplatz arbeitet für ihn */ if (!d.on || d.rolle) continue;
+      const st = e.stand = this.stand(e); for (const d of e.devs) if (isServer(d)) { d.rate = 0; if (!d.on && d.wart > 0 && !d.rolle) { d.rate = (d.wr || 0) * upF; this.rate += d.rate; continue; } /* der Ausweichplatz arbeitet für ihn */ if (!d.on || d.rolle) continue;
         const nd = d.nd && this.dev.get(d.nd).d, sf = nd && nd.load > this.swCap(nd) ? this.swCap(nd) / nd.load : 1;
-        d.rate = this.serverRate(d) * e.eff * upF * sf * (1 + e.row) * (1 + e.rb + this.hidBonus(e)) * (1 + (K.plus || 0)) * this.mod('rate'); this.rate += d.rate; }
+        d.rate = this.serverRate(d) * e.eff * upF * sf * (1 + e.row) * (1 + e.rb + this.hidBonus(e)) * (1 + (K.plus || 0)) * this.mod('rate') * st; this.rate += d.rate; }
     }
     this.coolCap = coolCap; this.heat = heat; this.archV = this.archPay(); this.netPay();
     if (!dt) return;
@@ -495,7 +496,7 @@ export class Game {
     const all = [...this.dev.values()].filter(x => isServer(x.d) && x.d.on);
     this.heatTick(dt);
     if (all.length >= 3 && !this.busy && !s.probe) s.nextEvent -= dt * (1 - this.shield) * this.mod('fault') * this.risk;
-    this.flutTick(dt); this.netTick(dt); this.archTick(dt); this.abendTick(dt); this.luftTick(dt); this.filmTick(dt); this.wegeTick(dt); this.planTick(dt); this.work(dt); this.runDrones(dt); this.ghostTick(dt); this.stormTick(dt); this.cityTick(dt); this.ticketTick(dt); this.probeTick(dt);
+    this.flutTick(dt); this.netTick(dt); this.archTick(dt); this.abendTick(dt); this.luftTick(dt); this.filmTick(dt); this.wegeTick(dt); this.towerTick(dt); this.planTick(dt); this.work(dt); this.runDrones(dt); this.ghostTick(dt); this.stormTick(dt); this.cityTick(dt); this.ticketTick(dt); this.probeTick(dt);
     if (s.nextEvent <= 0 && this.hacked) s.nextEvent = 45; // erst den Virus loswerden, dann kommt die nächste Störung
     if (s.nextEvent <= 0 && all.length) {
       s.nextEvent = (230 + this.rnd() * 190) * (this.ab('ruhe') ? 1.33 : 1) * (1 + this.leg('calm'));
@@ -658,4 +659,4 @@ export class Game {
   canMove() { return !!(this.s.alt || this.s.ende) && this.s.level >= 8 && this.chromeGain() > 0; } // neue Spielstände erst nach dem Finale
   relocate(to = 's7') { if (!this.canMove() || !SECTORS[to]) return false; const st = this.s.stats; st.moves++; { const { light, firm } = this.s; const { alt, m, erst, zeit, first, drone, rep, genSeen, hi, hunt, pity, fun, gal, boss, bossAt, chat, dive, brain, spent, look, fans, foto, seen, tenLv, sector = 's7' } = this.s, crate = this.s.inv.crate || 0, kist = this.s.kist, done = { ...this.s.done, [sector]: Math.min(STARS, (this.s.done?.[sector] || 0) + 1) }, rare = [...RARE, ...LEGS].filter(k => this.s.inv[k] || this.s.ents.some(e => e.item === k)); this.s = Object.assign(newState(this.s.chrome + this.chromeGain(), st), { light, firm, alt, m, erst, zeit, first, drone, rep, genSeen, hi, hunt, pity, fun, gal, boss, bossAt, chat, dive, brain, spent, look, fans, foto, seen, tenLv, done, sector: to, home: { own: 0, at: {}, ok: this.s.home?.ok || {}, li: {} }, mega: this.s.mega, finds: this.s.finds, board: this.s.board }); Object.assign(this.s.light, { a: SECTORS[to].a, b: SECTORS[to].b }); this.storm = 0; for (const k of rare) this.s.inv[k] = 1; if (crate) this.s.inv.crate = crate, this.s.kist = kist; this.grow(); this.moveIn(); this.ghostOn = false; } this.s.quest = GOAL; this.s.qid = ''; this.s.mess = this.s.mess.slice(0, 5); this.rebuild(); this.rollOffers(); return true; }
 }
-for (const M of [KOENNEN, TICKETS, PROBE, WEGE, ARCHIV, WASSER, GAST, WAERME, FILMREGEL, BAUPLAN, LAGER, GROW, BRAIN, NETWORK, PLACE, LEGEND, MEGAS, FINDER, CITYLIFE]) for (const k in M) if (Object.hasOwn(Game.prototype, k)) throw Error('Doppelter Name in der Simulation: ' + k); else Object.defineProperty(Game.prototype, k, Object.getOwnPropertyDescriptor(M, k)); // ein Teil darf dem anderen nichts überschreiben
+for (const M of [KOENNEN, TICKETS, PROBE, WEGE, RENNEN, ARCHIV, WASSER, GAST, WAERME, FILMREGEL, BAUPLAN, LAGER, GROW, BRAIN, NETWORK, PLACE, LEGEND, MEGAS, FINDER, CITYLIFE]) for (const k in M) if (Object.hasOwn(Game.prototype, k)) throw Error('Doppelter Name in der Simulation: ' + k); else Object.defineProperty(Game.prototype, k, Object.getOwnPropertyDescriptor(M, k)); // ein Teil darf dem anderen nichts überschreiben

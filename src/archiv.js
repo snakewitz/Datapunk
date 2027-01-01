@@ -2,7 +2,7 @@
 // Verloren geht nie etwas. Wer eine zweite Kopie in ein anderes Rack legt, bekommt mehr und kann in Ruhe umbauen.
 import { ITEMS, EIN, SOLL } from './data.js';
 export const GW = 6, GH = 4, ALT = 2400, EINGANG = 5; // Fächer je Platte, Sekunden bis zum vollen Alterswert, so viele Sammlungen warten höchstens
-export const ROLLEN = { antwort: { n: 'Antworten', d: 'Rechnet für die Viertel. Das macht jeder Server von Haus aus.', c: '#12dfff' }, archiv: { n: 'Archiv', d: 'Rechnet nicht, sondern bewahrt auf. Braucht eine Platte und nur halb so viel Strom.', c: '#ffb02e' }, spiel: { n: 'Spiel', d: 'Bedient Gäste. Abends viel Geld, tagsüber wenig. Braucht einen kurzen Weg zum Uplink.', c: '#ff2fa8' }, bild: { n: 'Bild', d: 'Berechnet Bilder für Filmaufträge. Die Grafikkarte zählt am meisten, und es wird richtig heiß.', c: '#ff8a1f' } };
+export const ROLLEN = { antwort: { n: 'Antworten', d: 'Rechnet für die Viertel. Das macht jeder Server von Haus aus.', c: '#12dfff' }, archiv: { n: 'Archiv', d: 'Rechnet nicht, sondern bewahrt auf. Braucht eine Platte und nur halb so viel Strom.', c: '#ffb02e' }, spiel: { n: 'Spiel', d: 'Bedient Gäste. Abends viel Geld, tagsüber wenig. Braucht einen kurzen Weg zum Uplink.', c: '#ff2fa8' }, bild: { n: 'Bild', d: 'Berechnet Bilder für Filmaufträge. Die Grafikkarte zählt am meisten, und es wird richtig heiß.', c: '#ff8a1f' }, blitz: { n: 'Blitz', d: 'Fährt Rennen an der Börse. Jede Mikrosekunde zählt. Höchstens vier Server.', c: '#ffd92e' } };
 // Formen auf dem Raster, [x, y] je Fach
 export const FORMEN = [[[0, 0], [1, 0]], [[0, 0], [1, 0], [2, 0]], [[0, 0], [0, 1], [1, 1]], [[0, 0], [1, 0], [0, 1], [1, 1]], [[0, 0], [0, 1], [1, 1], [2, 1]], [[2, 0], [0, 1], [1, 1], [2, 1]], [[1, 0], [0, 1], [1, 1], [2, 1]], [[1, 0], [2, 0], [0, 1], [1, 1]], [[0, 0], [1, 0], [2, 0], [3, 0]], [[0, 0], [1, 0], [0, 1], [1, 1], [2, 1]], [[0, 0], [2, 0], [0, 1], [1, 1], [2, 1]], [[0, 0], [1, 0], [2, 0], [0, 1], [1, 1], [2, 1]]];
 // Arten: Farbe und Zeichen, damit man auf dem Regal sofort sieht, was wo liegt
@@ -44,14 +44,14 @@ export const formOf = (f, r = 0) => { let L = FORMEN[f].map(q => [...q]); for (l
 const art = k => SAMML[k]?.[0];
 
 export const ARCHIV = { // Methoden für die Simulation. d.rolle = 'archiv'; s.arch = { L: [{ id, k, f, t Alter, p, q: [Server, x, y, Drehung] }], t bis zur nächsten Sammlung, w: schon dagewesene, frage, ft }
-  rolleOpen(r = 'archiv') { return r === 'antwort' || (r === 'spiel' ? this.spielOpen() : r === 'bild' ? this.bildOpen() : this.homeInit().own >= 1 && this.s.level >= 4); },
+  rolleOpen(r = 'archiv') { return r === 'antwort' || (r === 'spiel' ? this.spielOpen() : r === 'bild' ? this.bildOpen() : r === 'blitz' ? this.blitzOpen() : this.homeInit().own >= 1 && this.s.level >= 4); },
   // Welche Karte als Nächstes kommt. Mit dem zweiten Schacht wechselt ein Server zwischen seinen beiden Karten hin und her, n: eine andere nehmen
   naechste(d, n) { const L = Object.keys(ROLLEN).filter(r => this.rolleOpen(r)), r = d.rolle || 'antwort'; if (this.zweiOpen() && d.zwei && !n) return d.zwei; let q = L[(L.indexOf(r) + 1) % L.length]; if (n && q === d.zwei) q = L[(L.indexOf(q) + 1) % L.length]; return q; },
   hatArch(d) { return d.rolle === 'archiv' || d.zwei === 'archiv'; },
   archInit() { const s = this.s; if (s.arch) return s.arch; s.arch = { L: [], t: 0, w: {}, ft: 300, n: 0 }; const h = s.net?.d?.hafen; if (h) h.tb = 1; return s.arch; }, // wer den Hafen schon vor 7.1 hatte, versorgt ihn weiter auch mit Rechenleistung
   istArch(d) { return d.rolle === 'archiv'; },
   setRolle(d, r = 'antwort') {
-    const alt = d?.rolle || 'antwort', wechsel = d?.zwei === r; if (!d?.parts || !this.rolleOpen(r) || alt === r) return false; if (this.zweiOpen()) d.zwei = alt; else { delete d.zwei; if (this.spielOpen()) d.boot = 12; } if (r === 'antwort') delete d.rolle; else d.rolle = r; if (d.parts.hdd && !this.hatArch(d)) { this.give(d.parts.hdd); delete d.parts.hdd; } if (r === 'archiv') { this.archInit(); if (!this.s.arch.L.length) this.archNeu(); this.stock(d); }
+    if (r === 'blitz' && this.blitze().length >= 4) { this.emit('blitzvoll', {}); return false; } const alt = d?.rolle || 'antwort', wechsel = d?.zwei === r; if (!d?.parts || !this.rolleOpen(r) || alt === r) return false; if (this.zweiOpen()) d.zwei = alt; else { delete d.zwei; if (this.spielOpen()) d.boot = 12; } if (r === 'antwort') delete d.rolle; else d.rolle = r; if (d.parts.hdd && !this.hatArch(d)) { this.give(d.parts.hdd); delete d.parts.hdd; } if (r === 'archiv') { this.archInit(); if (!this.s.arch.L.length) this.archNeu(); this.stock(d); }
     this.s.stats.rollen = (this.s.stats.rollen || 0) + 1; this.tat('teil', 1, 'rolle:' + r); this.merkNeu('Karte: ' + ROLLEN[r].n); this.archPut(); this.update(0); this.emit('ent', this.dev.get(d.id).e); this.emit('rolle', { d, r, wechsel }); return true;
   },
   platten() { return [...this.dev.values()].filter(x => this.istArch(x.d) && x.d.parts.hdd); },
@@ -70,7 +70,10 @@ export const ARCHIV = { // Methoden für die Simulation. d.rolle = 'archiv'; s.a
   // Herausnehmen. Gibt es noch eine Kopie, wird sie zur ersten. Sonst liegt die Sammlung wieder im Eingang und ist halb so alt
   nimm(c, w) { if (typeof c !== 'object') c = this.s.arch.L.find(q => q.id === c); if (!c?.[w]) return false; c[w] = null; if (!c.p && c.q) { c.p = c.q; c.q = null; } if (!c.p) c.t *= .5; this.update(0); this.emit('archiv', { c, w, raus: 1 }); return true; },
   // Passt die Sammlung irgendwo hin? Sucht den ersten freien Platz, hoch im Rack zuerst
-  platzFuer(c, w = 'p') { const L = this.platten().sort((a, b) => b.d.slot - a.d.slot); for (const X of L) for (let r = 0; r < 4; r++) for (let y = 0; y < GH; y++) for (let x = 0; x < GW; x++) if (!this.legWhy(c, w, X.d.id, x, y, r)) return [X.d.id, x, y, r]; return null; },
+  platzFuer(c, w = 'p') {
+    if (w === 'q' && !c.p) return null; const o = c[w === 'p' ? 'q' : 'p'], R = o && this.dev.get(o[0])?.e, F = [0, 1, 2, 3].map(r => formOf(c.f, r));
+    for (const X of this.platten().sort((a, b) => b.d.slot - a.d.slot)) { if (R && X.e === R) continue; const G = this.fach(X.d.id); for (let r = 0; r < 4; r++) for (let y = 0; y < GH; y++) for (let x = 0; x < GW; x++) if (F[r].every(([a, b]) => { const i = a + x, j = b + y, q = i < GW && j < GH ? G[j * GW + i] : 1; return !q || q.c === c && q.w === w; })) return [X.d.id, x, y, r]; } return null;
+  },
   // Fehlt ein Server oder seine Platte, sind seine Kopien weg
   archPut() { let n = 0; for (const c of this.s.arch?.L || []) for (const w of ['q', 'p']) { const o = c[w]; if (!o) continue; const X = this.dev.get(o[0]); if (X && this.hatArch(X.d) && X.d.parts.hdd) continue; c[w] = null; if (!c.p && c.q) { c.p = c.q; c.q = null; } if (!c.p) { c.t *= .5; n++; } } if (n) this.emit('archweg', n); return n; },
   archNeu() {
