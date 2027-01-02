@@ -5,6 +5,7 @@ Alle Klänge sind Aufnahmen echter Gegenstände, Orte und Instrumente. Geschnitt
 | Was | Quelle | Lizenz |
 |---|---|---|
 | Riegel, Relais, Schubladen, Metall, Luft, Servos, Donner, Räume, das Hochwasser, Stimmen und Jubel im Netzcafé und vieles mehr | Red Library und SSE Library, University of Southern California, über [archive.org](https://archive.org) | CC0 1.0 |
+| Radiorauschen mit Pfeifen zwischen den Sendern (`rauschen.ogg`) | [SSE Library: COMMUNICATIONS](https://archive.org/details/SSE_Library_COMMUNICATIONS), „Shortwave radio with electrical noises“, University of Southern California | CC0 1.0 |
 | Regen, Dachrinne, Tropfen, Serverraum, Trafo, Nacht | [radio aporee](https://aporee.org/maps/), Aufnahmen 13544 (Frank Schulte), 15326 (alas23/sala), 19027 (Frequenzverschiebung), 23977 (Matthes), 33854 (Peter Cusack), 61629 (david.j.pitt), 71303 und 73657 (jmfosterpdx), über archive.org | Public Domain Mark 1.0 |
 | Marimba, Vibrafon, Crotales, Kontrabass und kleine Gegenstände (Gummi, Kämme, Metall, Pappe, Holz) | [University of Iowa, Musical Instrument Samples](https://theremin.music.uiowa.edu/MIS.html) | frei verwendbar, ohne Einschränkung |
 | Cello, Geige, Klavier, Schlagwerk | VSCO 2 Community Edition und VCSL, Sam Gossner | CC0 1.0 |

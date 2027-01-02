@@ -29,7 +29,7 @@ export const RENNEN = { // s.boerse = { t bis zum nächsten Rennen, n, reg: was 
   // ---------- Was der Boden trägt ----------
   gewicht(e) {
     const it = ITEMS[e.item || e.kind] || {}; if (e.devs) return 160 + e.devs.reduce((a, d) => a + (d.parts ? 30 + 4 * ['cpu', 'ram', 'gpu', 'npu'].reduce((a, p) => a + (teil(d, p)?.tier || 0), 0) : kg[ITEMS[d.item]?.kind] || 20), 0);
-    if (e.kind === 'gen') return Math.round(150 + 60 * Math.log10(Math.max(10, it.cap || 10))); if (e.kind === 'chiller') return Math.round(120 + 50 * Math.log10(Math.max(10, it.cap || 10))); return e.kind === 'tray' ? 0 : 40;
+    if (e.kind === 'gen') return Math.round(150 + 60 * Math.log10(Math.max(10, it.cap || 10))); if (e.kind === 'chiller') return Math.round(120 + 50 * Math.log10(Math.max(10, it.cap || 10))); return e.kind === 'tray' || e.kind === 'hub' ? 0 : 40;
   },
   felder(e) { return e.kind === 'deko' || e.kind === 'tray' || e.kind === 'gully' ? [[e.cx, e.cz]] : e.rot % 2 ? [[e.cx, e.cz], [e.cx, e.cz + 1]] : [[e.cx, e.cz], [e.cx + 1, e.cz]]; }, // dieselben Felder wie footprint. Über einer Fuge verteilt sich die Last auf beide Platten
   // Alle Platten: { i, x, z, kg, max }. Gemerkt für einen Rechenschritt

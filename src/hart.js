@@ -1,5 +1,5 @@
 // Hartstrom: echte Harder Styles von SoundCloud. Die Songs kommen über den offiziellen SoundCloud-Player, der unsichtbar mitläuft
-// und in den Einstellungen sichtbar ist. So hört man die Originale, ohne dass fremde Musik im Spiel verteilt wird.
+// und im Kassettenfach des Radios sichtbar ist. So hört man die Originale, ohne dass fremde Musik im Spiel verteilt wird.
 const SC = 'https://w.soundcloud.com', T = n => 'https://api.soundcloud.com/tracks/' + n, P = n => 'https://soundcloud.com/' + n;
 export const STILE = {
   hard: { n: 'Hardstyle', bpm: 150, L: [P('scantraxx/sets/hardstyle-gaming'), P('dirtyworkzofficial'), P('scantraxx/sets/hardstyle-classics'), P('dirtyworkzofficial/sets/hardstyle-daily')] },
@@ -40,13 +40,8 @@ export class Hart {
   }
   tick() { if (!this.on) return; const d = now() - this.t; if (this.st === 'laden' && d > 9000) { if (this.ready && this.L && !this.tried) { this.tried = 1; this.t = now(); this.send('play'); } else if (this.ready && this.L) { this.st = 'klick'; } else this.miss(); } if (this.st === 'weg' && d > 60000) { this.fail = 0; this.next(); } }
   get beat() { return this.st === 'spielt' ? (this.pos + Math.min(1500, now() - this.at)) * this.stil.bpm / 6e4 : 0; }
-  get text() { return { laden: 'Sucht den nächsten Song', klick: 'Dein Browser wartet auf einen Klick. Drück im Player unten einmal auf Abspielen.', weg: 'SoundCloud ist gerade nicht erreichbar. Der Sender versucht es gleich noch einmal.', pause: 'Angehalten' }[this.st] || ''; }
-  // Der Player liegt über einem Platzhalter in den Einstellungen, sonst läuft er unsichtbar weiter
+  get text() { return { laden: 'Sucht den nächsten Song', klick: 'Dein Browser wartet auf einen Klick. Drück im Kassettenfach einmal auf Abspielen.', weg: 'SoundCloud ist gerade nicht erreichbar. Der Sender versucht es gleich noch einmal.', pause: 'Angehalten' }[this.st] || ''; }
+  // Der Player liegt über einem Platzhalter im Radio, sonst läuft er unsichtbar weiter
   dock(slot, clip) { if (!this.box) return; const s = this.box.style; if (!slot) { if (this.shown) { this.shown = 0; this.box.className = ''; s.cssText = ''; } return; } const r = slot.getBoundingClientRect(), c = clip.getBoundingClientRect(); this.shown = 1; this.box.className = 'on'; s.left = r.left + 'px'; s.top = r.top + 'px'; s.width = r.width + 'px'; s.height = r.height + 'px'; s.clipPath = `inset(${Math.max(0, c.top - r.top)}px 0 ${Math.max(0, r.bottom - c.bottom)}px 0)`; }
-}
-// Kasten in den Einstellungen: Stil, was läuft, eigener Link und der sichtbare Player
-export function hartBox(o, h, esc, btn) {
-  const n = h?.now, chip = (k, t) => `<button data-a="hstil" data-k="${k}" aria-pressed="${!o.hlink && (o.hstil || 'alle') === k}">${t}</button>`;
-  return `<div class="hart"><div class="stn" role="group" aria-label="Stil">${chip('alle', 'Alles gemischt')}${Object.entries(STILE).map(([k, S]) => chip(k, S.n)).join('')}</div><div class="hnow"><div id="hnow">${hartNow(h, esc)}</div>${btn('hnext', '', 'Nächster Song', null, 1, 1)}</div><div id="scslot"></div><label class="hl"><span>Eigene Playlist oder eigener Song</span><input id="hl" type="text" placeholder="https://soundcloud.com/..." value="${esc(o.hlink || '')}" spellcheck="false" autocomplete="off"></label>${btn('hlink', '', 'Übernehmen')}${o.hlink ? ' ' + btn('hstil', 'alle', 'Zurück zur Mischung', null, 1, 1) : ''}<p class="i">Die Songs kommen live von SoundCloud, deshalb braucht dieser Sender Internet.</p></div>`;
 }
 export const hartNow = (h, esc) => h?.now && h.st !== 'klick' ? `<small>${esc(h.now.s)}</small><b>${esc(h.now.t)}</b><a href="${esc(h.now.l)}" target="_blank" rel="noopener">${esc(h.now.u)} auf SoundCloud</a>` : `<small>Hartstrom</small><b>${esc(h?.text || 'Sucht den nächsten Song')}</b>`;

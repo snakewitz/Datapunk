@@ -1,4 +1,5 @@
 // Orte: umziehen, zurückziehen und sich an jedem Ort ein Zuhause machen. Drei Ziele je Ort, jedes ist ein Andenken und bringt ein klein wenig mehr Erlös.
+import { wandPlatz } from './verteil.js';
 import { ROOMS, CELL } from './data.js';
 import { LEGP } from './legends.js';
 export const HOMEB = .01; // Erlös je erreichtem Ziel
@@ -29,7 +30,7 @@ export const PLACE = {
     return null;
   },
   // Was am kleineren Ort keinen Platz hat, kommt beim Umzug ins Gepäck
-  zuGross(i) { const r = ROOMS[i]; return this.s.ents.filter(e => e.cx != null && this.cellsOf(e).some(([x, z]) => x >= r.w || z >= r.d)); },
+  zuGross(i) { const r = ROOMS[i]; return this.s.ents.filter(e => e.kind === 'hub' ? !wandPlatz(r, i, e.cx, e.cz, e.rot) : e.cx != null && this.cellsOf(e).some(([x, z]) => x >= r.w || z >= r.d)); },
   // Was ein neuer Ort außer Geld verlangt: in der Garage die Nachtprobe und Wohnturm 9, danach zwei der drei Ziele am jetzigen Ort
   moveAsk(i) { const s = this.s; if (i === 1) return [{ t: 'Nachtprobe geschafft', ok: !!s.m.probe }, { t: 'Wohnturm 9 am Netz', ok: !!this.distOn('wohn') }]; if (i === 2) return [{ t: 'Hochwassernacht überstanden', ok: !!s.m.flut }, { t: 'Vertrauen 2 im Hafen', ok: this.trust('hafen') >= 2 }]; if (i === 3) return [{ t: 'Turnierabend geschafft', ok: !!s.m.turnier }, { t: 'Vertrauen 2 in den Spielhallen', ok: this.trust('spiel') >= 2 }]; if (i === 4) return [{ t: 'Premiere geschafft', ok: !!s.m.premiere }, { t: 'Vertrauen 2 bei den Filmstudios', ok: this.trust('film') >= 2 }]; if (i === 5) return [{ t: 'Steckertest bestanden', ok: !!s.m.stecker }, { t: 'Vertrauen 2 im Klinikviertel und bei der Magnetbahn', ok: this.trust('klinik') >= 2 && this.trust('bahn') >= 2 }]; if (i === 6) return [{ t: 'In der Rennnacht unter den ersten zwei', ok: !!s.m.rennen }, { t: 'Vertrauen 4 an der Börse', ok: this.trust('boerse') >= 4 }]; if (i === 7) return [{ t: 'Eine Nacht mit vollem Haus', ok: !!s.m.voll }, { t: 'Vertrauen 2 bei den Traumsalons', ok: this.trust('traum') >= 2 }]; if (i === 8) return [{ t: 'Den Sturm überstanden', ok: !!s.m.sturm }, { t: 'Vertrauen 2 bei der Stadtwache', ok: this.trust('wache') >= 2 }]; if (i === 9) return [{ t: 'Die teuerste Stunde gemeistert', ok: !!s.m.stunde }, { t: 'Vertrauen 2 im Androidenwerk', ok: this.trust('werk') >= 2 }]; if (i === 10) return [{ t: 'Den Sonnensturm überstanden', ok: !!s.m.ssturm }, { t: `Zwei Kisten Vorrat für den Mond, ${Math.min(2, s.orb?.vor || 0)} sind oben`, ok: (s.orb?.vor || 0) >= 2 }]; const n = this.homeN(i - 1); return [{ t: `Zwei von drei Zielen hier, ${Math.min(2, n)} geschafft`, ok: n >= 2 }]; },
   cellsOf(e) { const c = []; for (const [k, v] of this.cells) if (v === e) c.push(k.split(',').map(Number)); return c.length ? c : [[e.cx, e.cz]]; },

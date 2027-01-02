@@ -28,13 +28,13 @@ export const TAFEL = {
   reserve: F('bau', 3, 'Stille Reserve', 'Fällt ein Server aus, arbeitet er noch zwei Minuten lang weiter. Zeit genug, um in Ruhe hinzugehen.'),
   passt: F('bau', 3, 'Passt schon', 'In jedes Gehäuse gehen Teile, die eine Stufe höher sind als erlaubt.'),
 
-  instinkt: F('leit', 0, 'Kabelkamm', 'G richtet alle Kabel eines Racks aus. Eins nach dem anderen gleitet auf seinen saubersten Weg.'),
+  schiene: F('leit', 0, 'Dicke Kupferschiene', 'Jeder Wandverteiler hält ein Viertel mehr aus, bei Strom und Netz.'),
   faden: F('leit', 0, 'Ruhiger Faden', 'Ein schiefes Kabel beendet deine Serie nicht mehr.'),
   rest: F('leit', 0, 'Restrolle', 'Kabel kosten nichts mehr.'),
-  weit: F('leit', 1, 'Weitblick', 'Mit einem Kabel in der Hand reichst du mehr als doppelt so weit.', { b: 'instinkt' }),
+  weit: F('leit', 1, 'Weitblick', 'Mit einem Kabel in der Hand reichst du mehr als doppelt so weit.', { up: ['route', 2] }),
   ohr: F('leit', 1, 'Gutes Gehör', 'Bei jedem Ticket hörst du sofort, was es nicht ist. Eine falsche Ursache fällt gleich weg.'),
   schott: F('leit', 1, 'Schott', 'Viren springen nicht mehr auf andere Server über.'),
-  griff: F('leit', 2, 'Ein Griff, ein Rack', 'G verkabelt ein ganzes Rack, Server für Server.', { b: 'weit' }),
+  zellen: F('leit', 2, 'Frische Zellen', 'Akkuzellen im Wandverteiler speichern die Hälfte mehr.', { b: 'schiene' }),
   breit: F('leit', 2, 'Breite Leitung', 'Jeder Switch schafft die Hälfte mehr.'),
   puffer: F('leit', 2, 'Puffer', 'Dein Uplink schafft ein Viertel mehr.'),
   doppel: F('leit', 3, 'Zwei Messspitzen', 'Das Prüfgerät misst die Nachbarstelle gleich mit.'),
@@ -76,7 +76,7 @@ export const ANDENKEN = .25;
 export const KOENNEN = { // Methoden für die Simulation. s.tafel = { Fähigkeit: 1 }, s.tat = { Tätigkeit: [Anzahl, zuletzt] }, s.erst = { Schlüssel: 1 }
   ab(k) { return !!this.s.tafel?.[k]; },
   // Die alten Implantate heißen im Code weiter so, geschaltet werden sie über die Tafel
-  up(k) { if (k === 'route') return this.ab('instinkt') + this.ab('weit') + this.ab('griff'); let n = 0; for (const [q, v] of UPS[k] || []) if (this.ab(q)) n += v; return n; },
+  up(k) { let n = 0; for (const [q, v] of UPS[k] || []) if (this.ab(q)) n += v; return n; },
   get punkte() { return Math.min(MAXLV, this.s.level); },
   get frei() { return this.punkte - Object.keys(this.s.tafel || {}).length; },
   tafelOffen() { return this.s.level >= REIHE[0]; },

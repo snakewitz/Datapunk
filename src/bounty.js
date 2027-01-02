@@ -6,6 +6,7 @@ export const BOUNTY = {
   cables: { t: n => `Verleg ${n} Kabel`, n: [4, 6, 8], art: 'cables' },
   star3: { t: n => `Verleg ${n} Kabel mit drei Sternen`, n: [3, 4, 6], art: 'cables' },
   ports: { t: n => `Führ ${n} Kabel durch Bürste oder Rangierfeld`, n: [2, 3, 4], art: 'ports', on: g => g.s.stats.ports > 0 },
+  hub: { t: () => 'Häng einen Wandverteiler an die Wand', n: [1], art: 'gens', on: g => g.hubOpen() && !g.s.stats.hub },
   sorted: { t: n => `Sortier ${n} Teile am Tisch`, n: [10, 20, 30], art: 'sorted' },
   repairs: { t: n => `Behebe ${n} Störungen`, n: [2, 3], art: 'repairs', on: g => g.s.stats.repairs > 0 },
   srank: { t: n => n > 1 ? `Hol ${n} Mal Rang S` : 'Hol einmal Rang S', n: [1, 2, 3], art: 'srank', on: g => g.s.stats.srank > 0 },

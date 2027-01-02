@@ -14,7 +14,7 @@ export const GAST = { // Methoden für die Simulation. s.abend = { ph Phase, t R
   spieler() { return [...this.dev.values()].filter(x => x.d.rolle === 'spiel'); },
   plaetze(d) { return d.parts?.cpu && d.parts.ram ? 5 * (teil(d, 'cpu') + teil(d, 'ram') + teil(d, 'gpu')) + 2 * teil(d, 'npu') : 0; }, // so viele Gäste schafft ein Server
   // Der Weg vom Server bis zum Uplink: Meter Kabel und Geräte dazwischen. null: nicht verbunden
-  weg(d) { let key = d.id + ':n', m = 0; for (let n = 0; n < 4; n++) { const c = this.used.get(key); if (!c) return null; m += c.q?.len || 1; const a = c.a.split(':')[0]; if (a === 'UPL') return { m, n }; key = a + ':in'; } return null; },
+  weg(d) { let key = d.id + ':n', m = 0; for (let n = 0; n < 4; n++) { const c = this.used.get(key); if (!c) return null; m += c.q?.len || 1; const a = c.a.split(':')[0]; if (a === 'UPL') return { m, n }; key = a + (this.ent.get(+a)?.kind === 'hub' ? this.used.has(a + ':m0') ? ':m0' : ':m1' : ':in'); } return null; },
   // Antwortzeit in Millisekunden, dazu woran sie liegt
   ping(d) {
     const w = this.weg(d); if (!w) return null; const X = this.dev.get(d.id), nd = d.nd && this.dev.get(d.nd)?.d, last = nd ? nd.load / Math.max(1, this.swCap(nd)) : 0, f = this.s.abend || {}, T = { weg: w.m * PING.meter, geraete: w.n * PING.geraet, switch: last > .85 ? Math.min(20, (last - .85) * 40) : 0, hitze: Math.max(0, (X.e.temp || 22) - 60) * .5, stau: f.stau ? PING.stau * Math.min(1, (STAU - f.stau) / 55) : 0 };

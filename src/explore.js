@@ -11,6 +11,7 @@ export const EXPLORE = {
   job: { n: 'Aufträge', how: 'Nimm an der Monitorwand einen Auftrag an und liefer pünktlich.', lv: 1, ok: st('jobs'), to: 'cmd', j: 'work', art: 'jobs', c: '#ff5c8d', go: ['jobs', 3, 2.6, n => `${n} Aufträge erledigen`] },
   rang: { n: 'Rang S', how: 'Spiel irgendein Minispiel fehlerfrei und schnell.', lv: 1, ok: st('srank'), art: 'srank', c: '#ffd92e', go: ['srank', 4, 2.2, n => `${n}-mal Rang S`] },
   power: { n: 'Stromquellen', how: 'Stell eine zweite Sorte Stromquelle auf. Jede hat ihre Eigenheiten.', lv: 1, ok: g => (g.s.stats.gens || 0) > 1, to: 'shop', art: 'gens', c: '#ffb02e', go: ['gens', 4, 1.5, n => `${n} Sorten aufstellen`, 13] },
+  hub: { n: 'Wandverteiler', how: 'Häng ihn im Raum an die Wand. Er bündelt mehrere Stromquellen und teilt sie auf deine Racks auf.', lv: 3, ok: st('hub'), to: 'shop', art: 'gens', c: '#ff8a1f' },
   gold: { n: 'Vermögen', how: 'Verdien deine ersten 2.000 Credits.', lv: 1, ok: g => g.s.stats.earned >= 2000, art: 'earned', c: '#ffd92e', go: ['earned', 25000, 12, n => `₵ ${short(n)} verdienen`] },
   sort: { n: 'Sortiertisch', how: 'Nimm einen Sortierauftrag an und kipp die Kiste am Tisch aus.', lv: 1, ok: st('sorted'), to: 'cmd', j: 'work', art: 'sorted', c: '#ff9a3d', go: ['sorted', 40, 3, n => `${n} Teile sortieren`] },
   port: { n: 'Durchführung', how: 'Klick beim Kabelziehen auf eine Bürste im Kabelkanal. R wechselt, wo das Kabel wieder herauskommt.', lv: 1, ok: st('ports'), art: 'ports', c: '#ff6fae', go: ['ports', 4, 2.2, n => `${n} Kabel durchführen`] },
